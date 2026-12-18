@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  # This is a placeholder - actual services defined in ai-devel-lab project
+  app:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+x-triggers:
+  - task: test
+    cmd: scripts/test.sh

@@ -1,0 +1,655 @@
+#!/usr/bin/env bash
+# ============================================================================
+# ai-devel-lab — CLI unica per gestire il laboratorio di sviluppo AI
+#
+# Funziona da Linux, macOS e Windows (Git Bash / WSL / MSYS2).
+#
+# Uso:
+#   ai-devel-lab                    menu interattivo (default)
+#   ai-devel-lab status             stato del lab (aggiorna config/lab-state.json)
+#   ai-devel-lab run <id> [args]    esegue un passo senza menu (01..09)
+#   ai-devel-lab doctor             diagnostica client/server
+#   ai-devel-lab shell              shell SSH sul server
+#   ai-devel-lab json               stampa lo state corrente
+#   ai-devel-lab config [show]      modifica o mostra il .env (segreti mascherati)
+#   ai-devel-lab init               crea .env da config/config.example.env
+#   ai-devel-lab version            versione
+#   ai-devel-lab help               questo aiuto
+#
+# Installazione: make install  (symlink in ~/.local/bin) oppure aggiungi bin/ al PATH
+#
+# Modalita' (LAB_MODE, default auto):
+#   local  - esegue gli script sul VPS (ROOT sotto LAB_ROOT)
+#   remote - li esegue via SSH sul server configurato (SERVER_NAME, SSH_HOST,
+#            SSH_USER, SSH_PORT, SSH_KEY)
+#   auto   - local se ROOT e' sotto LAB_ROOT, altrimenti remote
+#
+# Tutto e' parametrizzato in .env (vedi config/config.example.env).
+# State: config/lab-state.json, aggiornato a ogni apertura del menu e dopo
+# ogni azione (situazione corrente proposta all'utente).
+# ============================================================================
+
+set -u
+
+VERSION="1.1.0"
+_src="${BASH_SOURCE[0]}"
+while [ -L "$_src" ]; do
+  _dir="$(cd -P "$(dirname "$_src")" && pwd)"
+  _src="$(readlink "$_src")"
+  case "$_src" in /*) : ;; *) _src="$_dir/$_src" ;; esac
+done
+ROOT="$(cd -P "$(dirname "$_src")/.." && pwd)"
+unset _src _dir
+STATE_FILE="$ROOT/config/lab-state.json"
+
+# --- Colori (solo se terminale) ---------------------------------------------
+if [ -t 1 ]; then
+  C_RED=$'\033[0;31m'; C_GREEN=$'\033[0;32m'; C_YELLOW=$'\033[1;33m'
+  C_BLUE=$'\033[0;34m'; C_BOLD=$'\033[1m'; C_NC=$'\033[0m'
+else
+  C_RED=''; C_GREEN=''; C_YELLOW=''; C_BLUE=''; C_BOLD=''; C_NC=''
+fi
+
+log_info()  { printf '%s[INFO]%s %s\n'  "$C_GREEN"  "$C_NC" "$*"; }
+log_warn()  { printf '%s[WARN]%s %s\n'  "$C_YELLOW" "$C_NC" "$*"; }
+log_error() { printf '%s[ERROR]%s %s\n' "$C_RED"    "$C_NC" "$*"; }
+
+# --- Configurazione (.env -> default) ---------------------------------------
+if [ -f "$ROOT/.env" ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . "$ROOT/.env" 2>/dev/null || log_warn "Lettura di $ROOT/.env fallita (controlla il file)"
+  set +a
+fi
+
+PROJECT_NAME="${PROJECT_NAME:-ai-devel-lab}"
+LAB_ROOT="${LAB_ROOT:-/opt/arch}"
+WORKSPACE_PATH="${WORKSPACE_PATH:-$LAB_ROOT/devel/workspace}"
+PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
+SERVER_NAME="${SERVER_NAME:-srv1619230}"
+SERVER_IP="${SERVER_IP:-100.89.99.65}"
+SSH_USER="${SSH_USER:-agent}"
+SSH_HOST="${SSH_HOST:-$SERVER_IP}"
+SSH_PORT="${SSH_PORT:-22}"
+SSH_KEY="${SSH_KEY:-$HOME/.ssh/ed25519.hostinger.agent}"
+LAB_MODE="${LAB_MODE:-auto}"
+
+# --- Rilevamento client e modalita' -----------------------------------------
+detect_os() {
+  case "$(uname -s 2>/dev/null)" in
+    Linux)
+      if grep -qi microsoft /proc/version 2>/dev/null; then
+        printf 'Windows (WSL)'
+      else
+        printf 'Linux'
+      fi
+      ;;
+    Darwin) printf 'macOS' ;;
+    MINGW*|MSYS*|CYGWIN*) printf 'Windows (Git Bash)' ;;
+    *) printf 'unknown' ;;
+  esac
+}
+
+case "$LAB_MODE" in
+  local|remote) MODE="$LAB_MODE" ;;
+  *)
+    case "$ROOT" in
+      "$LAB_ROOT"/*) MODE="local" ;;
+      *)             MODE="remote" ;;
+    esac
+    ;;
+esac
+
+SSH_ARGS=(-o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new -p "$SSH_PORT")
+if [ -n "$SSH_KEY" ] && [ -f "$SSH_KEY" ]; then
+  SSH_ARGS+=(-i "$SSH_KEY")
+fi
+
+TARGET="${SSH_USER}@${SSH_HOST}"
+
+# --- State file (config/lab-state.json) --------------------------------------
+STATE_KEYS="schema project version updated_at client_os mode server target reachable docker containers_running last_action last_action_at last_backup step_01 step_02 step_03 step_04 step_05 step_06 step_07 step_08 step_09"
+
+json_esc() {
+  printf '%s' "$1" | tr -d '\r' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
+}
+
+st_set() { # key value
+  printf -v "ST_$1" '%s' "$2"
+}
+
+st_get() { # key
+  local _n="ST_$1"
+  printf '%s' "${!_n:-}"
+}
+
+state_load() {
+  st_set schema 2
+  st_set project "$PROJECT_NAME"
+  st_set version "$VERSION"
+  st_set updated_at ""
+  st_set client_os ""
+  st_set mode "$MODE"
+  st_set server "$SERVER_NAME"
+  st_set target ""
+  st_set reachable "unknown"
+  st_set docker "unknown"
+  st_set containers_running "0"
+  st_set last_action ""
+  st_set last_action_at ""
+  st_set last_backup ""
+  local id
+  for id in 01 02 03 04 05 06 07 08 09; do st_set "step_$id" "unknown"; done
+
+  [ -f "$STATE_FILE" ] || return 0
+  local k v line
+  for k in $STATE_KEYS; do
+    line="$(grep -E "^[[:space:]]*\"$k\"[[:space:]]*:" "$STATE_FILE" 2>/dev/null | head -n 1)"
+    [ -n "$line" ] || continue
+    v="${line#*: }"
+    v="${v#\"}"
+    v="${v%,}"
+    v="${v%\"}"
+    # unescape JSON semplice (\", \\)
+    v="$(printf '%s' "$v" | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g')"
+    st_set "$k" "$v"
+  done
+
+  # versione e schema sempre quelli del CLI corrente
+  st_set schema 2
+  st_set version "$VERSION"
+}
+
+state_write() {
+  local tmp="$STATE_FILE.tmp" k v sep
+  mkdir -p "$(dirname "$STATE_FILE")" 2>/dev/null || true
+  {
+    printf '{\n'
+    for k in $STATE_KEYS; do
+      v="$(json_esc "$(st_get "$k")")"
+      if [ "$k" = "step_09" ]; then sep=""; else sep=","; fi
+      printf '  "%s": "%s"%s\n' "$k" "$v" "$sep"
+    done
+    printf '}\n'
+  } > "$tmp" && mv "$tmp" "$STATE_FILE"
+}
+
+# --- Esecuzione: locale o remota ---------------------------------------------
+shq() {
+  printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+
+run_script() { # <nome-script.sh> [argomenti...]
+  local name="$1"; shift
+  if [ "$MODE" = "local" ]; then
+    ( cd "$ROOT" && bash "scripts/$name" "$@" )
+  else
+    local args="" a
+    for a in "$@"; do args="$args $(shq "$a")"; done
+    ssh "${SSH_ARGS[@]}" "$TARGET" "cd $(shq "$PROJECT_PATH") && bash $(shq "scripts/$name")$args"
+  fi
+}
+
+# --- Passi del lab -----------------------------------------------------------
+step_name() {
+  case "$1" in
+    01) printf '01-config-iniziale.sh' ;;
+    02) printf '02-creazione-containers.sh' ;;
+    03) printf '03-config-finale.sh' ;;
+    04) printf '04-aggiornamenti.sh' ;;
+    05) printf '05-backup.sh' ;;
+    06) printf '06-knowledge-shared.sh' ;;
+    07) printf '07-cd-ci-pipeline.sh' ;;
+    08) printf '08-llm-providers.sh' ;;
+    09) printf '09-ide-permesi.sh' ;;
+    *)  return 1 ;;
+  esac
+}
+
+step_label() {
+  case "$1" in
+    01) printf 'Configurazione iniziale' ;;
+    02) printf 'Creazione container' ;;
+    03) printf 'Configurazione finale' ;;
+    04) printf 'Aggiornamenti' ;;
+    05) printf 'Backup' ;;
+    06) printf 'Knowledge condivisa' ;;
+    07) printf 'Pipeline CI/CD' ;;
+    08) printf 'Provider LLM' ;;
+    09) printf 'Permessi IDE/ADE' ;;
+    *)  printf '%s' "$1" ;;
+  esac
+}
+
+record_action() { # id label
+  st_set "step_$1" "done"
+  local now
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  st_set last_action "$1 $(step_label "$1")"
+  st_set last_action_at "$now"
+  st_set updated_at "$now"
+  state_write
+}
+
+# --- Rilevamento stato (refresh) ----------------------------------------------
+refresh_state() {
+  local now probe rc
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  st_set updated_at "$now"
+  st_set client_os "$(detect_os)"
+  st_set mode "$MODE"
+
+  if [ "$MODE" = "local" ]; then
+    st_set target "$(hostname 2>/dev/null || printf localhost) (locale)"
+    st_set server "$SERVER_NAME"
+    st_set reachable "yes"
+    if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+      st_set docker "yes"
+      st_set containers_running "$(docker ps -q 2>/dev/null | wc -l | tr -d ' ')"
+    else
+      st_set docker "no"
+      st_set containers_running "0"
+    fi
+  else
+    st_set target "${TARGET}:${SSH_PORT} (${SERVER_NAME})"
+    st_set server "$SERVER_NAME"
+    probe="$(ssh "${SSH_ARGS[@]}" "$TARGET" 'if docker info >/dev/null 2>&1; then echo yes $(docker ps -q 2>/dev/null | wc -l); else echo no 0; fi' 2>/dev/null)"
+    rc=$?
+    if [ $rc -eq 0 ] && [ -n "$probe" ]; then
+      st_set reachable "yes"
+      # shellcheck disable=SC2086
+      set -- $probe
+      st_set docker "${1:-no}"
+      st_set containers_running "${2:-0}"
+    else
+      st_set reachable "no"
+      st_set docker "no"
+      st_set containers_running "0"
+    fi
+  fi
+
+  if [ "$(st_get reachable)" = "yes" ] && [ "$(st_get docker)" = "yes" ]; then
+    [ "$(st_get step_01)" = "done" ] || st_set step_01 "done"
+  fi
+  case "$(st_get containers_running)" in
+    ''|*[!0-9]*) : ;;
+    *)
+      if [ "$(st_get containers_running)" -ge 1 ] && [ "$(st_get step_02)" != "done" ]; then
+        st_set step_02 "done"
+      fi
+      ;;
+  esac
+
+  state_write
+}
+
+# Primo passo non completato (suggerimento per l'utente)
+next_step() {
+  local id
+  for id in 01 02 03 04 05 06 07 08 09; do
+    if [ "$(st_get "step_$id")" != "done" ]; then
+      printf '%s' "$id"
+      return 0
+    fi
+  done
+  printf ''
+}
+
+print_state() {
+  local id ns
+  printf '\n%s%s %s%s — stato lab (v%s)\n' "$C_BOLD" "$C_BLUE" "$(st_get project)" "$C_NC" "$(st_get version)"
+  printf '  Aggiornato:      %s\n' "$(st_get updated_at)"
+  printf '  Client:          %s\n' "$(st_get client_os)"
+  printf '  Modalita:        %s\n' "$(st_get mode)"
+  printf '  Server:          %s\n' "$(st_get server)"
+  printf '  Destinazione:    %s\n' "$(st_get target)"
+  printf '  Raggiungibile:   %s\n' "$(st_get reachable)"
+  printf '  Docker:          %s (container attivi: %s)\n' "$(st_get docker)" "$(st_get containers_running)"
+  printf '  Ultima azione:   %s\n' "$(st_get last_action)"
+  printf '  Ultimo backup:   %s\n' "$(st_get last_backup)"
+  printf '  Passi:\n'
+  for id in 01 02 03 04 05 06 07 08 09; do
+    printf '    %s %-28s %s\n' "$id" "$(step_label "$id")" "$(st_get "step_$id")"
+  done
+  ns="$(next_step)"
+  if [ -n "$ns" ]; then
+    printf '  %sProssimo passo consigliato: %s (%s)%s\n' "$C_BOLD" "$ns" "$(step_label "$ns")" "$C_NC"
+  else
+    printf '  %sTutti i passi risultano completati.%s\n' "$C_GREEN" "$C_NC"
+  fi
+  printf '\n'
+}
+
+# --- Esecuzione di un passo ---------------------------------------------------
+run_step() { # <id> [argomenti...]
+  local id="$1"; shift
+  local name rc
+  if [ "$id" = "shell" ]; then
+    open_shell
+    return $?
+  fi
+  if [ "$id" = "doctor" ]; then
+    doctor
+    return $?
+  fi
+  name="$(step_name "$id")" || { log_error "Passo sconosciuto: $id"; return 2; }
+  printf '%s>> %s %s%s\n' "$C_BOLD" "$name" "$*" "$C_NC"
+  run_script "$name" "$@"
+  rc=$?
+  if [ $rc -eq 0 ]; then
+    if [ "$id" = "05" ]; then
+      st_set last_backup "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    fi
+    record_action "$id" "$(step_label "$id")"
+  else
+    log_warn "Azione terminata con codice $rc"
+  fi
+  return $rc
+}
+
+# --- Shell SSH ----------------------------------------------------------------
+open_shell() {
+  if [ "$MODE" = "local" ]; then
+    exec "${SHELL:-bash}" -l
+  fi
+  if [ -n "${MSYSTEM:-}" ] && command -v winpty >/dev/null 2>&1; then
+    winpty ssh "${SSH_ARGS[@]}" "$TARGET"
+  else
+    ssh "${SSH_ARGS[@]}" "$TARGET"
+  fi
+}
+
+# --- Doctor -------------------------------------------------------------------
+doctor() {
+  local ok=0
+  printf '%s== Doctor ai-devel-lab ==%s\n' "$C_BOLD" "$C_NC"
+  printf '  Client:  %s (bash %s)\n' "$(detect_os)" "${BASH_VERSION}"
+  printf '  Modalita: %s  ->  %s\n' "$MODE" "$( [ "$MODE" = local ] && hostname || printf '%s@%s:%s (%s)' "$SSH_USER" "$SSH_HOST" "$SSH_PORT" "$SERVER_NAME" )"
+
+  if ! command -v ssh >/dev/null 2>&1; then
+    log_error "ssh non trovato nel PATH"; ok=1
+  else
+    log_info "ssh presente"
+  fi
+
+  if [ "$MODE" = "remote" ]; then
+    if [ -f "$SSH_KEY" ]; then
+      log_info "chiave SSH presente: $SSH_KEY"
+    else
+      log_warn "chiave SSH non trovata: $SSH_KEY (imposta SSH_KEY nel .env)"
+      ok=1
+    fi
+    if ssh "${SSH_ARGS[@]}" "$TARGET" 'echo ok' >/dev/null 2>&1; then
+      log_info "connessione SSH a $TARGET riuscita"
+    else
+      log_error "connessione SSH a $TARGET fallita (tailnet attivo? chiave corretta? porta $SSH_PORT?)"
+      ok=1
+    fi
+  else
+    if command -v docker >/dev/null 2>&1; then
+      if docker info >/dev/null 2>&1; then
+        log_info "docker operativo"
+      else
+        log_error "docker presente ma non accessibile (utente nel gruppo docker?)"
+        ok=1
+      fi
+    else
+      log_error "docker non installato"
+      ok=1
+    fi
+  fi
+
+  if [ ! -f "$ROOT/.env" ]; then
+    log_warn ".env assente: copia config/config.example.env in .env"
+  else
+    log_info ".env presente"
+  fi
+
+  refresh_state
+  print_state
+  return $ok
+}
+
+# --- Sottomenu -----------------------------------------------------------------
+submenu_backup() {
+  local c
+  printf '\n  Backup: 1) completo  2) configurazioni  3) dati  4) knowledge  0) indietro\n'
+  read -r -p "Scelta: " c || return 0
+  case "$c" in
+    1) run_step 05 --full ;;
+    2) run_step 05 --configs ;;
+    3) run_step 05 --data ;;
+    4) run_step 05 --knowledge ;;
+    0|*) return 0 ;;
+  esac
+}
+
+submenu_pipeline() {
+  local c
+  printf '\n  Pipeline: 1) installa  2) aggiorna  3) stato  0) indietro\n'
+  read -r -p "Scelta: " c || return 0
+  case "$c" in
+    1) run_step 07 install ;;
+    2) run_step 07 update ;;
+    3) run_step 07 status ;;
+    0|*) return 0 ;;
+  esac
+}
+
+submenu_providers() {
+  local c provider key
+  printf '\n  Provider LLM: 1) stato  2) elenco  3) test  4) aggiungi  5) rimuovi  0) indietro\n'
+  read -r -p "Scelta: " c || return 0
+  case "$c" in
+    1) run_step 08 status ;;
+    2) run_step 08 list ;;
+    3)
+      read -r -p "Provider da testare (es. openai): " provider || return 0
+      [ -n "$provider" ] && run_step 08 test "$provider"
+      ;;
+    4)
+      read -r -p "Provider (openai|groq|google|anthropic|azure|aws|ollama): " provider || return 0
+      [ -z "$provider" ] && return 0
+      read -r -s -p "API key (non visibile): " key; printf '\n'
+      [ -z "$key" ] && { log_warn "API key vuota, annullato"; return 0; }
+      run_step 08 add "$provider" "$key"
+      unset key
+      ;;
+    5)
+      read -r -p "Provider da rimuovere: " provider || return 0
+      [ -n "$provider" ] && run_step 08 remove "$provider"
+      ;;
+    0|*) return 0 ;;
+  esac
+}
+
+submenu_ide() {
+  local c name lport rport
+  printf '\n  IDE/ADE: 1) setup  2) tunnel  3) stato  4) aggiungi tunnel  0) indietro\n'
+  read -r -p "Scelta: " c || return 0
+  case "$c" in
+    1) run_step 09 setup ;;
+    2) run_step 09 tunnel ;;
+    3) run_step 09 status ;;
+    4)
+      read -r -p "Nome tunnel: " name || return 0
+      read -r -p "Porta locale: " lport || return 0
+      read -r -p "Porta remota: " rport || return 0
+      [ -n "$name" ] && [ -n "$lport" ] && [ -n "$rport" ] && run_step 09 add "$name" "$lport" "$rport"
+      ;;
+    0|*) return 0 ;;
+  esac
+}
+
+edit_env() {
+  local editor="${EDITOR:-}"
+  if [ -z "$editor" ]; then
+    if command -v nano >/dev/null 2>&1; then editor=nano
+    elif command -v vim >/dev/null 2>&1; then editor=vim
+    elif command -v vi >/dev/null 2>&1; then editor=vi
+    elif command -v notepad >/dev/null 2>&1; then editor=notepad
+    else editor=""; fi
+  fi
+  if [ -z "$editor" ]; then
+    log_warn "Nessun editor trovato: imposta EDITOR"
+    return 1
+  fi
+  if [ ! -f "$ROOT/.env" ]; then
+    cp "$ROOT/config/config.example.env" "$ROOT/.env" && chmod 600 "$ROOT/.env"
+    log_info "Creato $ROOT/.env dal template"
+  fi
+  "$editor" "$ROOT/.env"
+}
+
+# --- Menu interattivo -----------------------------------------------------------
+interactive_menu() {
+  state_load
+  while true; do
+    refresh_state
+    print_state
+    printf '%sMenu%s\n' "$C_BOLD" "$C_NC"
+    printf '  1) %s\n' "$(step_label 01)"
+    printf '  2) %s\n' "$(step_label 02)"
+    printf '  3) %s\n' "$(step_label 03)"
+    printf '  4) %s\n' "$(step_label 04)"
+    printf '  5) %s\n' "$(step_label 05)"
+    printf '  6) %s\n' "$(step_label 06)"
+    printf '  7) %s\n' "$(step_label 07)"
+    printf '  8) %s\n' "$(step_label 08)"
+    printf '  9) %s\n' "$(step_label 09)"
+    printf ' 10) Shell SSH sul server\n'
+    printf ' 11) Modifica .env\n'
+    printf ' 12) Doctor / diagnosi\n'
+    printf '  0) Esci\n'
+    local choice
+    read -r -p "Scelta: " choice || exit 0
+    printf '\n'
+    case "$choice" in
+      1) run_step 01 ;;
+      2) run_step 02 ;;
+      3) run_step 03 ;;
+      4) run_step 04 ;;
+      5) submenu_backup ;;
+      6) run_step 06 ;;
+      7) submenu_pipeline ;;
+      8) submenu_providers ;;
+      9) submenu_ide ;;
+      10) open_shell ;;
+      11) edit_env ;;
+      12) doctor ;;
+      0|q|Q) exit 0 ;;
+      *) log_warn "Scelta non valida: $choice" ;;
+    esac
+    printf '\n'
+    read -r -p "Premi INVIO per continuare..." _ || exit 0
+  done
+}
+
+init_env() {
+  if [ -f "$ROOT/.env" ]; then
+    log_warn "$ROOT/.env esiste gia' (nessuna modifica)"
+    return 0
+  fi
+  if [ ! -f "$ROOT/config/config.example.env" ]; then
+    log_error "Template mancante: $ROOT/config/config.example.env"
+    return 1
+  fi
+  cp "$ROOT/config/config.example.env" "$ROOT/.env"
+  chmod 600 "$ROOT/.env" 2>/dev/null || true
+  log_info "Creato $ROOT/.env (600) dal template — modificalo con: ai-devel-lab config"
+}
+
+show_config() {
+  if [ ! -f "$ROOT/.env" ]; then
+    log_warn "$ROOT/.env assente — crealo con: ai-devel-lab init"
+    return 0
+  fi
+  printf '%s# %s (segreti mascherati)%s\n' "$C_BOLD" "$ROOT/.env" "$C_NC"
+  local line k v
+  while IFS= read -r line; do
+    case "$line" in
+      ''|\#*) continue ;;
+    esac
+    k="${line%%=*}"
+    v="${line#*=}"
+    case "$k" in
+      *KEY*|*TOKEN*|*PASS*|*SECRET*|*PASSWORD*) v='***' ;;
+    esac
+    printf '%s=%s\n' "$k" "$v"
+  done < "$ROOT/.env"
+}
+
+usage() {
+  cat <<EOF
+ai-devel-lab v$VERSION — CLI per il laboratorio di sviluppo AI
+
+Uso:
+  ai-devel-lab                    menu interattivo (default)
+  ai-devel-lab status             stato del lab (aggiorna config/lab-state.json)
+  ai-devel-lab run <id> [args]    esegue un passo senza menu (01..09)
+  ai-devel-lab doctor             diagnostica client/server
+  ai-devel-lab shell              shell SSH sul server
+  ai-devel-lab json               stampa lo state JSON
+  ai-devel-lab config [show]      modifica (default) o mostra il .env
+  ai-devel-lab init               crea .env da config/config.example.env
+  ai-devel-lab version            versione
+  ai-devel-lab help               questo aiuto
+
+Parametri principali (.env, vedi config/config.example.env):
+  LAB_ROOT=/opt/arch   WORKSPACE_PATH   PROJECT_PATH
+  SERVER_NAME   SERVER_IP   SSH_HOST   SSH_USER   SSH_PORT   SSH_KEY
+  LAB_MODE=auto|local|remote
+EOF
+}
+
+# --- Entry point ----------------------------------------------------------------
+state_load
+
+cmd="${1:-menu}"
+case "$cmd" in
+  -h|--help|help)
+    usage
+    ;;
+  -v|--version|version)
+    printf 'ai-devel-lab %s\n' "$VERSION"
+    ;;
+  ""|menu)
+    interactive_menu
+    ;;
+  status|refresh|--status|--refresh)
+    refresh_state
+    print_state
+    ;;
+  json|--json)
+    refresh_state
+    cat "$STATE_FILE"
+    ;;
+  run|--run)
+    shift
+    [ $# -ge 1 ] || { usage; exit 2; }
+    id="$1"; shift
+    case "$id" in
+      1|2|3|4|5|6|7|8|9) id="0$id" ;;
+    esac
+    run_step "$id" "$@"
+    exit $?
+    ;;
+  doctor|--doctor)
+    doctor
+    exit $?
+    ;;
+  shell|ssh|--shell)
+    open_shell
+    ;;
+  init)
+    init_env
+    ;;
+  config|--config)
+    if [ "${2:-}" = "show" ]; then show_config; else edit_env; fi
+    ;;
+  *)
+    log_error "Comando sconosciuto: $cmd"
+    usage
+    exit 2
+    ;;
+esac

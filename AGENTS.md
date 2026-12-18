@@ -1,0 +1,52 @@
+# ai-devel-lab — istruzioni per assistenti AI
+
+Questo file guida gli assistenti AI (Hermes, OpenCode, Pi, Codex, Claude Code, Copilot, …) che lavorano su questo repository.
+
+## Cos'è il progetto
+
+Repository di automazione per un ambiente di sviluppo AI su VPS (Docker Compose + Tailscale + Caddy).
+Tutte le operazioni passano dal CLI `bin/ai-devel-lab` (comando `ai-devel-lab` dopo `make install`), che mantiene lo stato aggiornato in `config/lab-state.json`.
+
+## Regole di lavoro
+
+1. **Prima leggi `config/lab-state.json`** (o esegui `ai-devel-lab status`): contiene stato, ultimo passo eseguito, raggiungibilità del server.
+2. **Una modifica per volta**: gli script in `scripts/01..09` sono numerati per fase; non saltare l'ordine se il lab non è ancora configurato.
+3. **Mai eseguire un passo distruttivo** (02, 04, 05, cancellazioni, `docker compose down -v`) senza autorizzazione esplicita dell'utente.
+4. **Non stampare segreti**: il `.env`, `config/ssh-config` e le API key non vanno mostrati in chat, log o commit.
+5. **Modo non interattivo**: il menu è per l'umano; gli agenti usano `ai-devel-lab run <id> [args]` oppure chiamano direttamente `./scripts/<id>-*.sh` con `source .env`.
+6. **Dopo ogni modifica significativa**: aggiorna `CHANGELOG.md` (sezione Unreleased), il README se cambia l'uso, e la skill condivisa del lab se presente.
+7. **Parametrizza sempre**: nessun valore hard-coded (path, porte, IP, nomi container) fuori da `.env` / `config/config.example.env`.
+8. **Portabilità**: `bin/ai-devel-lab` e gli script devono funzionare con bash 3.2 (macOS), Linux e Git Bash/WSL su Windows. Niente `declare -A`, `mapfile`, `${var,,}`.
+9. **Verifica prima di dichiarare fatto**: `bash -n scripts/*.sh` e, se disponibile, `shellcheck`; testa `ai-devel-lab status`.
+10. **Segreti e chiavi**: stanno solo sul VPS (`SECRETS_PATH`, default `$LAB_ROOT/secrets`, file 600) o nel `.env` locale non versionato.
+11. **Nessun path fisso**: `LAB_ROOT`, `WORKSPACE_PATH`, `PROJECT_PATH` e i parametri di connessione (`SERVER_NAME`, `SSH_HOST`, `SSH_USER`, `SSH_PORT`, `SSH_KEY`) arrivano da `.env`; non scrivere `/opt/arch` o IP fissi negli script.
+
+## Comandi utili
+
+```bash
+ai-devel-lab --help               # utilizzo
+ai-devel-lab status               # stato corrente + aggiorna state
+ai-devel-lab json                 # state in JSON (per parsing)
+ai-devel-lab run 05 --full        # esegue un passo specifico
+ai-devel-lab run 08 status        # esempio con argomento
+ai-devel-lab doctor               # diagnostica client/server
+```
+
+## Mappa dei file
+
+| Percorso | Contenuto |
+|----------|-----------|
+| `bin/ai-devel-lab` | CLI unica (comando `ai-devel-lab`), gestione state, selezione modalità local/remote |
+| `scripts/01..09-*.sh` | Fasi del lab (config, container, backup, knowledge, CI/CD, LLM, IDE) |
+| `scripts/utils.sh` | Funzioni condivise degli script |
+| `config/config.example.env` | Template di parametrizzazione |
+| `config/lab-state.json` | Stato corrente (generato/aggiornato dal CLI) |
+| `docs/` | Documentazione completa |
+| `knowledge/shared/` | Skill per agenti del lab |
+
+## Contesto del lab (riferimento)
+
+- VPS: Ubuntu 24.04, stack sotto `/opt/arch`, gruppi `infra` `common` `devel` `agents` `ade` `gateway_gateway`.
+- Ingresso unico: Tailscale 443 → Caddy :4430. Porte solo su `127.0.0.1` o IP tailnet.
+- Accesso tipico dall'esterno: `ssh -i ~/.ssh/ed25519.hostinger.agent vps-agent`.
+- Registry git: Gitea (`git.lab…`, origin) + GitHub (vetrina).

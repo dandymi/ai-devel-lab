@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installa shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Sintassi bash
+        run: |
+          for f in scripts/*.sh bin/ai-devel-lab; do
+            bash -n "$f" && echo "OK $f"
+          done
+
+      - name: Shellcheck (errori)
+        run: shellcheck --severity=error scripts/*.sh bin/ai-devel-lab
+
+      - name: Controllo sintassi PowerShell
+        shell: pwsh
+        run: |
+          if (Test-Path bin/ai-devel-lab.ps1) {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path bin/ai-devel-lab.ps1),
+              [ref]$null,
+              [ref]$errors
+            ) | Out-Null
+            if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
+            Write-Host "OK bin/ai-devel-lab.ps1"
+          }
+
+  validate:
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Valida JSON
+        run: python3 -m json.tool config/lab-state.example.json >/dev/null && echo "OK lab-state.example.json"
+
+      - name: Valida YAML
+        run: |
+          pip install pyyaml
+          python3 - <<'PY'
+          import glob, sys, yaml
+          files = (glob.glob('.github/**/*.yml', recursive=True)
+                   + glob.glob('.github/**/*.yaml', recursive=True)
+                   + ['docker-compose.yml'])
+          bad = 0
+          for f in files:
+              try:
+                  list(yaml.safe_load_all(open(f, encoding='utf-8')))
+                  print('OK', f)
+              except Exception as e:
+                  print('KO', f, e)
+                  bad += 1
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: Valida docker-compose
+        run: docker compose -f docker-compose.yml config -q && echo "OK docker-compose.yml"
+
+      - name: CLI non interattiva
+        run: |
+          ./bin/ai-devel-lab --help
+          ./bin/ai-devel-lab version
+          ./bin/ai-devel-lab status
+          ./bin/ai-devel-lab json | python3 -m json.tool >/dev/null && echo "OK state JSON"
+          ./bin/ai-devel-lab config show >/dev/null 2>&1 || true

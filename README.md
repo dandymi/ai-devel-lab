@@ -1,0 +1,111 @@
+# ai-devel-lab - Ambiente di sviluppo AI completamente configurabile
+
+Progetto per gestire l'intero ciclo di vita dell'ambiente di sviluppo server-based con supporto AI.
+Tutto e' parametrizzato in `.env`: **radice del lab** (`LAB_ROOT`, default `/opt/arch`), percorsi
+(`WORKSPACE_PATH`, `PROJECT_PATH`, `BACKUP_PATH`, `KNOWLEDGE_PATH`, `SECRETS_PATH`) e
+**connessione al server** (`SERVER_NAME`, `SERVER_IP`, `SSH_HOST`, `SSH_USER`, `SSH_PORT`, `SSH_KEY`).
+
+## Struttura del progetto
+
+```
+ai-devel-lab/
+├── README.md                      # Questo file
+├── LICENSE                        # Licenza MIT
+├── AGENTS.md                      # Istruzioni per assistenti AI
+├── config/
+│   ├── config.example.env         # Template configurazione
+│   ├── lab-state.example.json     # Schema dello state
+│   └── lab-state.json             # Stato corrente (generato da ai-devel-lab)
+├── bin/
+│   ├── ai-devel-lab               # CLI unica (Linux/macOS/Git Bash)
+│   ├── ai-devel-lab.ps1 / .cmd    # Wrapper Windows (PowerShell / cmd)
+├── Makefile                       # make install | lint | test | status
+├── scripts/
+│   ├── 01-config-iniziale.sh      # Prima configurazione del server
+│   ├── 02-creazione-containers.sh # Deploy stack Docker
+│   ├── 03-config-finale.sh        # Configurazione post-deploy
+│   ├── 04-aggiornamenti.sh        # Aggiorna tutti i componenti
+│   ├── 05-backup.sh               # Sistema backup completo
+│   ├── 06-knowledge-shared.sh     # Sincronizza knowledge condivisa
+│   ├── 07-cd-ci-pipeline.sh       # Gestione pipeline CI/CD
+│   ├── 08-llm-providers.sh        # Gestione provider LLM
+│   ├── 09-ide-permesi.sh          # Configurazione IDE/ADE remoti
+│   └── utils.sh                   # Funzioni di utilità condivise
+├── docs/
+│   ├── ARCHITTETTURA.md           # Architettura del progetto
+│   ├── DEPLOYMENT.md              # Guida al deployment
+│   ├── PARAMETRIZZAZIONE.md       # Documentazione parametri
+│   ├── CLIENT-SETUP.md            # Uso da Linux, macOS, Windows
+│   └── TROUBLESHOOTING.md         # Risoluzione problemi
+├── knowledge/
+│   └── shared/SKILL/              # Skill per agenti del lab
+└── .github/
+    ├── workflows/ci.yml           # CI
+    ├── ISSUE_TEMPLATE/
+    ├── PULL_REQUEST_TEMPLATE.md
+    └── dependabot.yml
+```
+
+## Prerequisiti
+
+- VPS Ubuntu 24.04+ con accesso SSH (utente non-root in gruppo docker)
+- Linux, macOS, Windows (WSL2 o Git Bash; wrapper PowerShell incluso)
+- Docker e Docker Compose V2
+
+## Prima esecuzione
+
+```bash
+# 1. Copia il template di configurazione
+cp config/config.example.env .env
+
+# 2. Modifica .env con i tuoi valori (SSH_KEY, SSH_HOST, PROJECT_PATH, ...)
+nano .env
+
+# 3. Installa il comando nel PATH (~/.local/bin) e avvialo
+make install
+ai-devel-lab
+```
+
+Su Windows: `bin\ai-devel-lab.ps1` o `bin\ai-devel-lab.cmd` (usa Git Bash o WSL
+automaticamente). Dettagli in [`docs/CLIENT-SETUP.md`](docs/CLIENT-SETUP.md).
+
+## CLI (`ai-devel-lab`)
+
+Un solo comando per tutte le operazioni (config iniziale, container, config finale,
+aggiornamenti, backup, knowledge, CI/CD, provider LLM, IDE/ADE, shell SSH, doctor).
+
+```bash
+ai-devel-lab              # menu interattivo (default)
+ai-devel-lab status       # stato del lab + aggiorna config/lab-state.json
+ai-devel-lab run 03       # esegue un passo senza menu (01..09)
+ai-devel-lab doctor       # diagnostica client/server
+ai-devel-lab shell        # shell SSH sul server
+ai-devel-lab json         # state in JSON
+ai-devel-lab config show  # mostra .env (segreti mascherati)
+ai-devel-lab init         # crea .env dal template
+```
+
+- **Stato sempre aggiornato** in `config/lab-state.json`: a ogni apertura del menu
+  e dopo ogni azione il CLI rileva raggiungibilità del server, Docker,
+  container attivi, ultimo backup e passo eseguito, e propone il prossimo passo.
+- **Locale o remoto**: se il progetto e' sotto `LAB_ROOT` esegue gli script sul VPS,
+  altrimenti via SSH da qualsiasi postazione (`LAB_MODE=auto|local|remote`).
+- **Tutta la configurazione e' parametrizzata** in `.env`: `LAB_ROOT` (default `/opt/arch`),
+  `WORKSPACE_PATH`, `PROJECT_PATH`, `BACKUP_PATH`, `KNOWLEDGE_PATH`, `SECRETS_PATH` e la
+  connessione al server (`SERVER_NAME`, `SERVER_IP`, `SSH_HOST`, `SSH_USER`, `SSH_PORT`, `SSH_KEY`).
+- Senza installazione: `./bin/ai-devel-lab ...` funziona comunque dal repository.
+
+## Componenti principali
+
+| Componente | Porta | Descrizione |
+|------------|-------|-------------|
+| Caddy      | 4430  | Reverse proxy con TLS ACME |
+| Gitea      | 3000  | Registry Git (sviluppo) |
+| LiteLLM    | 3050  | Router provider LLM |
+| FreeLLMAPI | 3040  | Proxy API provider LLM |
+| Dev Box    | 8081  | ADE + strumenti sviluppo |
+| Vaultwarden| 8200  | Gestione segreti |
+
+## Licenza
+
+MIT License. Copyright (c) 2026 Daniele Maraschi. Vedi [`LICENSE`](LICENSE).

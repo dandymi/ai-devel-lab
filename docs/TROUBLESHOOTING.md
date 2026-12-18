@@ -1,0 +1,345 @@
+# TROUBLESHOOTING - Risoluzione Problemi
+
+Questo documento copre i problemi più comuni e le loro soluzioni.
+
+## Problemi di Avvio Container
+
+### Container non si avvia
+
+**Sintomo:** `docker compose up` fallisce o container si riavviano continuamente
+
+**Cause comuni:**
+1. Porta già in uso
+2. File segreti mancanti
+3. Configurazione errata
+
+**Soluzione:**
+```bash
+# 1. Verifica porte
+netstat -tlnp | grep -E "3000|3050|8081"
+
+# 2. Verifica segreti
+ls -la /opt/arch/secrets/
+
+# 3. Logs dettagliati
+docker compose logs --tail=100 caddy
+docker compose logs --tail=100 gitea
+
+# 4. Rimuovi volumi problematici
+docker volume prune
+docker compose down -v
+```
+
+### Out of Memory
+
+**Sintomo:** Container crasha con errore OOM
+
+**Soluzione:**
+```bash
+# 1. Verifica RAM
+docker stats --no-stream
+
+# 2. Aumenta swap
+sudo swapon --show
+free -h
+
+# 3. Limita risorse container
+# Modifica docker-compose.yml:
+# deploy:
+#   resources:
+#     limits:
+#       memory: 2G
+```
+
+## Problemi Git
+
+### Gitea non si connette
+
+**Sintomo:** Error "Connection refused" quando si clona
+
+**Soluzione:**
+```bash
+# 1. Verifica Gitea
+curl -I http://localhost:3000
+
+# 2. Verifica rete Docker
+docker network ls
+docker network inspect ai-devel-lab_devel
+
+# 3. Riavvia Gitea
+docker compose restart gitea
+
+# 4. Controlla DB
+docker exec db-postgres pg_isready -U gitea
+docker logs gitea | grep -i "database"
+```
+
+### Error SSH connessione
+
+**Sintomo:** `ssh: connect to host ... port 22: Connection refused`
+
+**Soluzione:**
+```bash
+# 1. Verifica Tailscale
+tailscale status
+
+# 2. Verifica firewall
+sudo ufw status
+
+# 3. Controlla sshd
+sudo systemctl status sshd
+
+# 4. Re-connect tailscale
+sudo tailscale up --auth-token <TOKEN>
+```
+
+## Problemi LLM
+
+### Provider non risponde
+
+**Sintomo:** Error "401 Unauthorized" o "timeout"
+
+**Soluzione:**
+```bash
+# 1. Verifica chiavi API
+source .env
+echo $OPENAI_API_KEY | head -c 10
+
+# 2. Test API diretto
+curl -H "Authorization: Bearer $OPENAI_API_KEY" \
+     https://api.openai.com/v1/models
+
+# 3. Verifica LiteLLM
+curl http://localhost:3050/health
+
+# 4. Logs
+docker compose logs litellm
+```
+
+### LiteLLM non inizializza provider
+
+**Sintomo:** Provider non visibile in dashboard
+
+**Soluzione:**
+```bash
+# 1. Controlla config
+docker exec litellm cat /app/.litellm/config.yaml
+
+# 2. Verifica variabili d'ambiente
+docker exec litellm env | grep -i key
+
+# 3. Riavvia container
+docker restart litellm
+
+# 4. Aggiorna config
+./scripts/08-llm-providers.sh update-config
+```
+
+## Problemi Backup
+
+### Backup fallisce
+
+**Sintomo:** Error "Permission denied" o "No space left"
+
+**Soluzione:**
+```bash
+# 1. Verifica spazio disco
+df -h /opt/arch
+
+# 2. Verifica permessi
+ls -la /opt/arch/backups/
+ls -la /opt/arch/secrets/
+
+# 3. Crea directory
+sudo mkdir -p /opt/arch/backups/{configs,data,knowledge}
+sudo chown agent:agent /opt/arch/backups -R
+sudo chmod 755 /opt/arch/backups
+
+# 4. Esegui backup manuale
+source .env
+./scripts/05-backup.sh --full --verbose
+```
+
+### Ripristino fallito
+
+**Sintomo:** Database non si ripristina
+
+**Soluzione:**
+```bash
+# 1. Verifica file backup
+ls -la /opt/arch/backups/data/
+
+# 2. Controlla integrità
+tar -tzf /opt/arch/backups/full/latest.tar.gz | head
+
+# 3. Ripristino graduale
+# Prima config, poi dati
+
+# 4. Log ripasso
+docker compose logs db-postgres | tail -50
+```
+
+## Problemi Tunneling IDE
+
+### VS Code non si connette
+
+**Sintomo:** "Server execution failed" o timeout
+
+**Soluzione:**
+```bash
+# 1. Test connessione SSH
+ssh -v -F config/ssh-config dev-vscode
+
+# 2. Verifica porta nel container
+docker exec dev ss -tlnp | grep 8081
+
+# 3. Controlla forward
+cat /proc/sys/net/ipv4/ip_forward
+
+# 4. Riavvia tunnel
+ssh -O exit dev-tunnel 2>/dev/null || true
+ssh -F config/ssh-config dev-tunnel
+```
+
+### Orca AppImage disconnect
+
+**Sintomo:** Connessione persa dopo poco tempo
+
+**Soluzione:**
+```bash
+# 1. Aumenta timeout SSH
+# In config/ssh-config aggiungi:
+# ServerAliveInterval 30
+# ServerAliveCountMax 3
+
+# 2. Verifica keepalive
+sudo sysctl net.core.somaxconn=65535
+
+# 3. Riavvia tunnel Orca
+./config/orca-setup.sh
+```
+
+## Problemi Caddy/TLS
+
+### Certificato non si genera
+
+**Sintomo:** "tls: failed to obtain certificate"
+
+**Soluzione:**
+```bash
+# 1. Verifica DNS
+dig CNAME git.lab.danielemaraschi.it
+
+# 2. Verifica deSEC token
+cat /opt/arch/secrets/le_desec_token | head -c 20
+
+# 3. Logs Caddy
+docker compose logs caddy
+
+# 4. Forza rinnovo
+docker exec caddy reload --config /etc/caddy/Caddyfile
+
+# 5. Controlla file Caddyfile
+cat /opt/arch/devel/workspace/myrepos/ai-devel-lab/containers/caddy/Caddyfile
+```
+
+### Mixed Content Error
+
+**Sintomo:** "Your connection is not private"
+
+**Soluzione:**
+```bash
+# 1. Verifica porte
+docker compose port caddy 4430
+
+# 2. Controlla HTTP->HTTPS redirect
+# Assicurati Caddyfile ha TLS configurato
+
+# 3. Pulisci cache browser
+# esegui: docker system prune -a
+```
+
+## Problemi Multica
+
+### Agenti non si registrano
+
+**Sintomo:** Agent appare offline in pannello
+
+**Soluzione:**
+```bash
+# 1. Verifica backend
+curl http://localhost:8080/health
+
+# 2. Verifica DB
+docker exec multica-db pg_isready
+
+# 3. Logs agenti
+docker logs opencode
+docker logs codex
+docker logs hermes
+
+# 4. Riavvia
+docker compose restart multica-backend
+```
+
+## Debug System-wide
+
+### Script di debug unificato
+
+```bash
+#!/bin/bash
+# debug-all.sh
+
+echo "=== Sistema ==="
+uname -a
+docker --version
+docker compose version
+
+echo "=== Rete ==="
+tailscale status
+docker network ls | grep ai-devel-lab
+
+echo "=== Contineri ==="
+docker compose ps
+
+echo "=== Spazio ==="
+df -h /opt/arch
+docker system df
+
+echo "=== Memoria ==="
+free -h
+
+echo "=== Logs recenti ==="
+for svc in caddy gitea litellm dev; do
+    echo "--- $svc ---"
+    docker compose logs --tail=5 $svc
+done
+```
+
+### Comandi utili
+
+```bash
+# Debug Docker
+docker system df                    # Spazio
+docker inspect <container>         # Dettagli container
+docker exec -it <container> bash   # Shell container
+
+# Debug rete
+docker network inspect <network>
+ip addr show
+tailscale status
+
+# Debug file
+ls -la /opt/arch/secrets/
+df -h /opt/arch
+```
+
+## Contatti e Supporto
+
+Se i problemi persistono:
+
+1. **Verifica stato servizi:** `docker compose ps`
+2. **Controlla log:** `docker compose logs <service>`
+3. **Verifica documentazione:** `docs/TROUBLESHOOTING.md`
+4. **Aggiorna:** `./scripts/04-aggiornamenti.sh`
+5. **Backup:** `./scripts/05-backup.sh --full`

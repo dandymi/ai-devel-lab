@@ -1,0 +1,31 @@
+# Segreti e configurazione locale
+.env
+.env.*
+!.env.example
+config/lab-state.json
+config/ssh-config
+config/vscode/
+config/orca-setup.sh
+
+# Backups e artefatti
+backups/
+*.tar.gz
+*.bak
+*.tmp
+*.log
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# IDE / editor
+.vscode/
+.idea/
+
+# Runtime
+__pycache__/
+*.pyc
+node_modules/
+venv/
