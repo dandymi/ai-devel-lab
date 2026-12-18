@@ -50,7 +50,7 @@ seguono il ciclo di vita del lab, dall'avvio su una macchina nuova alla gestione
 
 | Script | Descrizione |
 |--------|-------------|
-| `bin/ai-devel-lab` | CLI unica `ai-devel-lab`: menu, status (config/lab-state.json), run 01-09, doctor, shell, json, config; local o remote via SSH |
+| `bin/ai-devel-lab` | CLI unica `ai-devel-lab`: menu, status (config/lab-state.json), run 01-09, moduli (`modules`, `module <nome> status|apply|up|stop|logs|priority`, `plan`, `apply` in ordine di priorità), doctor, shell, json, config; local o remote via SSH |
 | `scripts/01-config-iniziale.sh` | Configurazione iniziale server |
 | `scripts/02-creazione-containers.sh` | Deploy stack Docker |
 | `scripts/03-config-finale.sh` | Configurazione post-deploy |

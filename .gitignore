@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 config/lab-state.json
+config/modules.local.conf
 config/ssh-config
 config/vscode/
 config/orca-setup.sh

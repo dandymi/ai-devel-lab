@@ -39,6 +39,7 @@ ai-devel-lab/
 ├── AGENTS.md                          # Istruzioni per assistenti AI
 ├── config/
 │   ├── config.example.env            # Template configurazione
+│   ├── modules.conf                  # Catalogo moduli (priorità, dipendenze, passi, servizi)
 │   ├── lab-state.example.json        # Schema dello state
 │   └── lab-state.json                # Stato corrente (generato da ai-devel-lab)
 ├── bin/
@@ -60,6 +61,8 @@ ai-devel-lab/
 │   ├── DEPLOYMENT.md                 # Guida al deployment
 │   ├── PARAMETRIZZAZIONE.md          # Documentazione parametri
 │   ├── CLIENT-SETUP.md               # Uso da Linux, macOS, Windows
+│   ├── MODULI.md                     # Moduli concettuali e priorità
+│   ├── SKILLS.md                     # Indice skill
 │   └── TROUBLESHOOTING.md            # Risoluzione problemi
 ├── .agents/skills/                   # Skill per agenti AI (ai-lab-dm + altre 13 famiglie)
 ├── docs/SKILLS.md                    # Indice completo delle skill
@@ -83,6 +86,11 @@ nano .env
 
 # 3. Avvia il CLI (tutte le operazioni, stato aggiornato)
 ./bin/ai-devel-lab          # oppure: make install && ai-devel-lab
+
+# Moduli concettuali con priorità e dipendenze:
+ai-devel-lab modules
+ai-devel-lab plan
+ai-devel-lab apply --only llm,git
 
 # Non interattivo:
 ai-devel-lab status
@@ -164,3 +172,4 @@ La knowledge condivisa degli agenti si sincronizza automaticamente in:
 - `docs/CLIENT-SETUP.md` - Uso da postazione
 - `docs/TROUBLESHOOTING.md` - Problemi e soluzioni
 - `docs/SKILLS.md` - Indice delle skill in `.agents/skills/`
+- `docs/MODULI.md` - Moduli concettuali, priorità e comandi

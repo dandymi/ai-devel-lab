@@ -31,7 +31,7 @@
 
 set -u
 
-VERSION="1.1.1"
+VERSION="1.2.0"
 _src="${BASH_SOURCE[0]}"
 while [ -L "$_src" ]; do
   _dir="$(cd -P "$(dirname "$_src")" && pwd)"
@@ -41,6 +41,8 @@ done
 ROOT="$(cd -P "$(dirname "$_src")/.." && pwd)"
 unset _src _dir
 STATE_FILE="$ROOT/config/lab-state.json"
+MODULES_CONF="${MODULES_CONF:-$ROOT/config/modules.conf}"
+MODULES_LOCAL="$ROOT/config/modules.local.conf"
 
 # --- Colori (solo se terminale) ---------------------------------------------
 if [ -t 1 ]; then
@@ -66,6 +68,7 @@ PROJECT_NAME="${PROJECT_NAME:-ai-devel-lab}"
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
 WORKSPACE_PATH="${WORKSPACE_PATH:-$LAB_ROOT/devel/workspace}"
 PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
+COMPOSE_FILE="${COMPOSE_FILE:-$PROJECT_PATH/docker-compose.yml}"
 SERVER_NAME="${SERVER_NAME:-srv1619230}"
 SERVER_IP="${SERVER_IP:-100.89.99.65}"
 SSH_USER="${SSH_USER:-agent}"
@@ -347,6 +350,361 @@ run_step() { # <id> [argomenti...]
   return $rc
 }
 
+# --- Moduli concettuali ---------------------------------------------------------
+# Catalogo: config/modules.conf (nome|priorita|dipendenze|passi|servizi|descrizione)
+# Override di priorita persistenti: config/modules.local.conf (nome|priorita)
+# Override temporanei: --priority nome=N,altro=M  (variabile PRIO_TMP)
+
+module_names() {
+  [ -f "$MODULES_CONF" ] || return 0
+  while IFS='|' read -r n _rest; do
+    case "$n" in ''|\#*) continue ;; esac
+    printf '%s\n' "$n"
+  done < "$MODULES_CONF"
+}
+
+module_exists() {
+  module_names | grep -qx "$1"
+}
+
+module_field() { # nome indice (2..6)
+  local want="$1" idx="$2" n p d st sv desc
+  [ -f "$MODULES_CONF" ] || return 1
+  while IFS='|' read -r n p d st sv desc; do
+    case "$n" in ''|\#*) continue ;; esac
+    if [ "$n" = "$want" ]; then
+      case "$idx" in
+        2) printf '%s' "$p" ;;
+        3) printf '%s' "$d" ;;
+        4) printf '%s' "$st" ;;
+        5) printf '%s' "$sv" ;;
+        6) printf '%s' "$desc" ;;
+      esac
+      return 0
+    fi
+  done < "$MODULES_CONF"
+  return 1
+}
+
+module_priority() {
+  local t o
+  t="$(printf '%s' "${PRIO_TMP:-}" | tr ',' '\n' | awk -F= -v m="$1" '$1==m {v=$2} END{ if (v!="") print v }')"
+  if [ -n "$t" ]; then printf '%s' "$t"; return 0; fi
+  if [ -f "$MODULES_LOCAL" ]; then
+    o="$(awk -F'|' -v m="$1" '$1==m {v=$2} END{ if (v!="") print v }' "$MODULES_LOCAL" 2>/dev/null)"
+    if [ -n "$o" ]; then printf '%s' "$o"; return 0; fi
+  fi
+  module_field "$1" 2
+}
+
+module_sorted() {
+  local m
+  for m in $(module_names); do
+    printf '%s|%s\n' "$(module_priority "$m")" "$m"
+  done | sort -n -t'|' -k1 -k2 | cut -d'|' -f2
+}
+
+csv_items() { printf '%s' "$1" | tr ',' ' '; }
+
+in_csv() { # csv value
+  case ",$1," in *",$2,"*) return 0 ;; esac
+  return 1
+}
+
+RUNNING_SERVICES=""
+probe_running_services() {
+  if [ "$MODE" = "local" ]; then
+    RUNNING_SERVICES="$( cd "$PROJECT_PATH" 2>/dev/null && docker compose -f "$COMPOSE_FILE" ps --status running --services 2>/dev/null )"
+  else
+    RUNNING_SERVICES="$( ssh "${SSH_ARGS[@]}" "$TARGET" "cd $(shq "$PROJECT_PATH") && docker compose -f $(shq "$COMPOSE_FILE") ps --status running --services" 2>/dev/null )"
+  fi
+}
+
+service_running() {
+  [ -n "${RUNNING_SERVICES:-}" ] || return 1
+  printf '%s\n' "$RUNNING_SERVICES" | grep -qx "$1"
+}
+
+compose_call() { # docker compose <args...> sul server (o locale)
+  if [ "$MODE" = "local" ]; then
+    ( cd "$PROJECT_PATH" && docker compose -f "$COMPOSE_FILE" "$@" )
+  else
+    local a out=""
+    for a in "$@"; do out="$out $(shq "$a")"; done
+    ssh "${SSH_ARGS[@]}" "$TARGET" "cd $(shq "$PROJECT_PATH") && docker compose -f $(shq "$COMPOSE_FILE")$out"
+  fi
+}
+
+module_step_status() { # nome -> done|pending|n/a
+  local steps sid all=1
+  steps="$(module_field "$1" 4)"
+  [ -n "$steps" ] || { printf 'n/a'; return 0; }
+  for sid in $(csv_items "$steps"); do
+    [ "$(st_get "step_$sid")" = "done" ] || all=0
+  done
+  if [ $all -eq 1 ]; then printf 'done'; else printf 'pending'; fi
+}
+
+module_services_status() { # nome -> "N/M running" | n/a
+  local svcs s total=0 run=0
+  svcs="$(module_field "$1" 5)"
+  [ -n "$svcs" ] || { printf 'n/a'; return 0; }
+  for s in $(csv_items "$svcs"); do
+    total=$((total + 1))
+    if service_running "$s"; then run=$((run + 1)); fi
+  done
+  printf '%d/%d running' "$run" "$total"
+}
+
+module_steps_all_done() {
+  local steps sid
+  steps="$(module_field "$1" 4)"
+  [ -n "$steps" ] || return 1
+  for sid in $(csv_items "$steps"); do
+    [ "$(st_get "step_$sid")" = "done" ] || return 1
+  done
+  return 0
+}
+
+module_deps_ready() { # nome -> 0 se pronte, altrimenti stampa la dipendenza mancante
+  local deps d steps svcs s
+  deps="$(module_field "$1" 3)"
+  [ -n "$deps" ] || return 0
+  for d in $(csv_items "$deps"); do
+    steps="$(module_field "$d" 4)"
+    svcs="$(module_field "$d" 5)"
+    if [ -n "$steps" ]; then
+      module_steps_all_done "$d" || { printf '%s' "$d"; return 1; }
+    elif [ -n "$svcs" ]; then
+      for s in $(csv_items "$svcs"); do
+        service_running "$s" || { printf '%s' "$d"; return 1; }
+      done
+    fi
+  done
+  return 0
+}
+
+cmd_modules() {
+  refresh_state >/dev/null
+  probe_running_services
+  local m
+  printf '\n%sModuli del lab%s (ordine per priorita)\n' "$C_BOLD" "$C_NC"
+  printf '%-4s %-12s %-8s %-12s %-18s %s\n' "PRIO" "MODULO" "PASSI" "SERVIZI" "STATO" "DESCRIZIONE"
+  for m in $(module_sorted); do
+    printf '%-4s %-12s %-8s %-12s %-18s %s\n' \
+      "$(module_priority "$m")" "$m" "$(module_step_status "$m")" \
+      "$(module_services_status "$m")" \
+      "$( [ "$(module_deps_ready "$m")" = "" ] && printf 'ok' || printf 'attende deps' )" \
+      "$(module_field "$m" 6)"
+  done
+  printf '\nDettaglio: ai-devel-lab module <nome> status\nPiano: ai-devel-lab plan\n'
+}
+
+show_module() {
+  local name="$1" deps steps svcs sid s
+  module_exists "$name" || { log_error "Modulo sconosciuto: $name"; return 2; }
+  probe_running_services
+  deps="$(module_field "$name" 3)"
+  steps="$(module_field "$name" 4)"
+  svcs="$(module_field "$name" 5)"
+  printf '\n%s%s%s — %s\n' "$C_BOLD" "$name" "$C_NC" "$(module_field "$name" 6)"
+  printf '  Priorita:     %s\n' "$(module_priority "$name")"
+  printf '  Dipendenze:   %s\n' "${deps:-—}"
+  printf '  Passi:        %s (%s)\n' "${steps:-—}" "$(module_step_status "$name")"
+  for sid in $(csv_items "$steps"); do
+    printf '    - %s %s: %s\n' "$sid" "$(step_label "$sid")" "$(st_get "step_$sid")"
+  done
+  printf '  Servizi:      %s (%s)\n' "${svcs:-—}" "$(module_services_status "$name")"
+  for s in $(csv_items "$svcs"); do
+    if service_running "$s"; then printf '    - %s: running\n' "$s"; else printf '    - %s: stopped/absent\n' "$s"; fi
+  done
+  if [ -n "$deps" ]; then
+    if module_deps_ready "$name" >/dev/null; then printf '  Dipendenze pronte: si\n'; else printf '  Dipendenze pronte: no (%s)\n' "$(module_deps_ready "$name")"; fi
+  fi
+  printf '\n'
+}
+
+module_apply_exec() { # nome (dipendenze gia' verificate)
+  local name="$1" steps svcs sid s rc
+  steps="$(module_field "$name" 4)"
+  for sid in $(csv_items "$steps"); do
+    if [ "${FORCE:-0}" != 1 ] && [ "$(st_get "step_$sid")" = "done" ]; then
+      log_info "[$name] passo $sid gia' completato (salto)"
+      continue
+    fi
+    run_step "$sid"
+    rc=$?
+    if [ $rc -ne 0 ]; then
+      log_error "[$name] passo $sid fallito (codice $rc)"
+      return $rc
+    fi
+  done
+  svcs="$(module_field "$name" 5)"
+  if [ -n "$svcs" ]; then
+    log_info "[$name] docker compose up -d $svcs"
+    # shellcheck disable=SC2086
+    compose_call up -d $svcs || { log_error "[$name] compose up fallito"; return 1; }
+  fi
+  local now
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  st_set last_action "module $name"
+  st_set last_action_at "$now"
+  st_set updated_at "$now"
+  state_write
+  return 0
+}
+
+write_priority_override() { # nome priorita
+  local name="$1" prio="$2" tmp
+  case "$prio" in ''|*[!0-9]*) log_error "Priorita non numerica: $prio"; return 2 ;; esac
+  tmp="$MODULES_LOCAL.tmp"
+  if [ -f "$MODULES_LOCAL" ]; then
+    awk -F'|' -v m="$name" '$1!=m' "$MODULES_LOCAL" > "$tmp"
+  else
+    : > "$tmp"
+  fi
+  printf '%s|%s\n' "$name" "$prio" >> "$tmp"
+  mv "$tmp" "$MODULES_LOCAL"
+  log_info "Priorita di $name impostata a $prio (salvata in config/modules.local.conf)"
+}
+
+module_action() { # nome azione [argomenti...]
+  local name="${1:-}" action="${2:-status}" svcs extra
+  [ -n "$name" ] || { usage; return 2; }
+  if [ "$action" = "priority" ]; then
+    module_exists "$name" || { log_error "Modulo sconosciuto: $name"; return 2; }
+    write_priority_override "$name" "${3:-}"; return $?
+  fi
+  module_exists "$name" || { log_error "Modulo sconosciuto: $name"; return 2; }
+  svcs="$(module_field "$name" 5)"
+  case "$action" in
+    status) show_module "$name" ;;
+    apply)
+      FORCE=0
+      if [ "${3:-}" = "--force" ]; then FORCE=1; fi
+      local missing
+      if ! missing="$(module_deps_ready "$name")"; then
+        log_error "[$name] dipendenza non pronta: $missing"
+        log_error "Esegui prima: ai-devel-lab module $missing apply   (oppure: ai-devel-lab apply)"
+        return 1
+      fi
+      module_apply_exec "$name"
+      ;;
+    up|start)
+      [ -n "$svcs" ] || { log_warn "[$name] nessun servizio docker associato"; return 0; }
+      # shellcheck disable=SC2086
+      compose_call up -d $svcs ;;
+    stop|down)
+      [ -n "$svcs" ] || { log_warn "[$name] nessun servizio docker associato"; return 0; }
+      # shellcheck disable=SC2086
+      compose_call stop $svcs ;;
+    restart)
+      [ -n "$svcs" ] || { log_warn "[$name] nessun servizio docker associato"; return 0; }
+      # shellcheck disable=SC2086
+      compose_call restart $svcs ;;
+    ps)
+      # shellcheck disable=SC2086
+      compose_call ps $svcs ;;
+    logs)
+      extra="${3:-}"
+      # shellcheck disable=SC2086
+      compose_call logs --tail=100 $svcs $extra ;;
+    *)
+      log_error "Azione sconosciuta per il modulo: $action"
+      printf 'Usa: ai-devel-lab module %s [status|apply [--force]|up|stop|restart|ps|logs|priority N]\n' "$name"
+      return 2 ;;
+  esac
+}
+
+parse_apply_opts() {
+  ONLY=""; SKIP=""; FROM=""; DRY=0; ASSUME_YES=0; FORCE=0; PRIO_TMP="${PRIO_TMP:-}"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --only)      ONLY="${2:-}"; shift 2 ;;
+      --skip)      SKIP="${2:-}"; shift 2 ;;
+      --from)      FROM="${2:-}"; shift 2 ;;
+      --priority)  PRIO_TMP="${2:-}"; shift 2 ;;
+      --dry-run)   DRY=1; shift ;;
+      --yes|-y)    ASSUME_YES=1; shift ;;
+      --force)     FORCE=1; shift ;;
+      *) log_error "Opzione sconosciuta: $1"; return 1 ;;
+    esac
+  done
+  return 0
+}
+
+plan_or_apply() { # $1 = 1 piano (dry), 0 esegui
+  refresh_state >/dev/null
+  probe_running_services
+  local list m steps svcs sid s act missing SEL=""
+  list="$(module_sorted)"
+  printf '\n%sPiano dei moduli%s (priorita; ordine di esecuzione)\n' "$C_BOLD" "$C_NC"
+  local from_hit=1
+  if [ -n "$FROM" ]; then from_hit=0; fi
+  for m in $list; do
+    if [ "$from_hit" = 0 ]; then
+      if [ "$m" = "$FROM" ]; then from_hit=1; else continue; fi
+    fi
+    if [ -n "$ONLY" ] && ! in_csv "$ONLY" "$m"; then continue; fi
+    if [ -n "$SKIP" ] && in_csv "$SKIP" "$m"; then continue; fi
+    steps="$(module_field "$m" 4)"
+    svcs="$(module_field "$m" 5)"
+    act=""
+    for sid in $(csv_items "$steps"); do
+      if [ "$FORCE" = 1 ] || [ "$(st_get "step_$sid")" != "done" ]; then
+        act="$act step:$sid"
+      fi
+    done
+    for s in $(csv_items "$svcs"); do
+      if [ "$FORCE" = 1 ] || ! service_running "$s"; then
+        act="$act up:$s"
+      fi
+    done
+    printf '  [%3s] %-12s %s\n' "$(module_priority "$m")" "$m" "${act:-— niente da fare}"
+    [ -n "$act" ] && SEL="$SEL $m"
+  done
+  if [ -z "$SEL" ]; then
+    printf '\nTutto aggiornato: nessun modulo da eseguire.\n'
+    return 0
+  fi
+  # verifica dipendenze sui moduli selezionati
+  for m in $SEL; do
+    if ! missing="$(module_deps_ready "$m")"; then
+      log_warn "[$m] dipendenza non pronta: $missing"
+    fi
+  done
+  if [ "$1" = 1 ] || [ "$DRY" = 1 ]; then
+    printf '\n(dry-run: nessuna modifica eseguita)\n'
+    return 0
+  fi
+  if [ "$ASSUME_YES" != 1 ]; then
+    if [ -t 0 ]; then
+      local ans
+      read -r -p "Procedo con i moduli selezionati? [y/N] " ans || return 0
+      case "$ans" in y|Y|yes|si|s) : ;; *) printf 'Annullato\n'; return 0 ;; esac
+    else
+      log_error "Modalita' non interattiva: aggiungi --yes per eseguire (o usa --dry-run)"
+      return 2
+    fi
+  fi
+  local failed=0
+  for m in $SEL; do
+    printf '\n%s=== modulo %s (priorita %s) ===%s\n' "$C_BOLD" "$m" "$(module_priority "$m")" "$C_NC"
+    if ! missing="$(module_deps_ready "$m")"; then
+      log_error "[$m] salto: dipendenza non pronta ($missing)"
+      failed=1
+      continue
+    fi
+    module_apply_exec "$m" || failed=1
+  done
+  if [ $failed -eq 0 ]; then
+    log_info "Applicazione completata"
+  else
+    log_warn "Applicazione terminata con errori"
+  fi
+  return $failed
+}
+
 # --- Shell SSH ----------------------------------------------------------------
 open_shell() {
   if [ "$MODE" = "local" ]; then
@@ -520,6 +878,9 @@ interactive_menu() {
     printf ' 10) Shell SSH sul server\n'
     printf ' 11) Modifica .env\n'
     printf ' 12) Doctor / diagnosi\n'
+    printf ' 13) Moduli: elenco e stato\n'
+    printf ' 14) Piano di esecuzione (dry-run)\n'
+    printf ' 15) Applica architettura (moduli in ordine di priorita)\n'
     printf '  0) Esci\n'
     local choice
     read -r -p "Scelta: " choice || exit 0
@@ -537,6 +898,9 @@ interactive_menu() {
       10) open_shell ;;
       11) edit_env ;;
       12) doctor ;;
+      13) cmd_modules ;;
+      14) DRY=1; ONLY=""; SKIP=""; FROM=""; PRIO_TMP=""; plan_or_apply 1 ;;
+      15) DRY=0; ONLY=""; SKIP=""; FROM=""; PRIO_TMP=""; plan_or_apply 0 ;;
       0|q|Q) exit 0 ;;
       *) log_warn "Scelta non valida: $choice" ;;
     esac
@@ -585,8 +949,17 @@ ai-devel-lab v$VERSION — CLI per il laboratorio di sviluppo AI
 
 Uso:
   ai-devel-lab                    menu interattivo (default)
+  ai-devel-lab modules            elenco moduli concettuali (priorita, dipendenze, stato)
+  ai-devel-lab module <nome> <azione>
+                                  gestisci un modulo separatamente:
+                                  status | apply [--force] | up | stop | restart | ps | logs
+                                  | priority <N>
+  ai-devel-lab plan [opzioni]     piano di esecuzione ordinato per priorita (dry-run)
+  ai-devel-lab apply [opzioni]    esegue i moduli in ordine di priorita
+                                  [--only a,b] [--skip c] [--from nome]
+                                  [--priority nome=N] [--dry-run] [--yes] [--force]
+  ai-devel-lab run <id> [args]    esegue un passo grezzo senza menu (01..09)
   ai-devel-lab status             stato del lab (aggiorna config/lab-state.json)
-  ai-devel-lab run <id> [args]    esegue un passo senza menu (01..09)
   ai-devel-lab doctor             diagnostica client/server
   ai-devel-lab shell              shell SSH sul server
   ai-devel-lab json               stampa lo state JSON
@@ -594,6 +967,10 @@ Uso:
   ai-devel-lab init               crea .env da config/config.example.env
   ai-devel-lab version            versione
   ai-devel-lab help               questo aiuto
+
+Moduli: definiti in config/modules.conf (nome|priorita|dipendenze|passi|servizi|descrizione).
+Le priorita si possono cambiare con: ai-devel-lab module <nome> priority <N>
+(override persistente in config/modules.local.conf) oppure al volo con --priority nome=N.
 
 Parametri principali (.env, vedi config/config.example.env):
   LAB_ROOT=/opt/arch   WORKSPACE_PATH   PROJECT_PATH
@@ -632,6 +1009,27 @@ case "$cmd" in
       1|2|3|4|5|6|7|8|9) id="0$id" ;;
     esac
     run_step "$id" "$@"
+    exit $?
+    ;;
+  modules|moduli)
+    cmd_modules
+    ;;
+  module|modulo)
+    shift
+    [ $# -ge 1 ] || { usage; exit 2; }
+    module_action "$@"
+    exit $?
+    ;;
+  plan|piano)
+    shift
+    parse_apply_opts "$@" || exit 2
+    plan_or_apply 1
+    exit $?
+    ;;
+  apply|applica)
+    shift
+    parse_apply_opts "$@" || exit 2
+    plan_or_apply 0
     exit $?
     ;;
   doctor|--doctor)

@@ -28,10 +28,22 @@ Tutte le operazioni passano dal CLI `bin/ai-devel-lab` (comando `ai-devel-lab` d
 ai-devel-lab --help               # utilizzo
 ai-devel-lab status               # stato corrente + aggiorna state
 ai-devel-lab json                 # state in JSON (per parsing)
-ai-devel-lab run 05 --full        # esegue un passo specifico
+ai-devel-lab modules              # elenco moduli (priorità, dipendenze, stato)
+ai-devel-lab module <nome> status # dettaglio modulo
+ai-devel-lab plan                 # piano in ordine di priorità (dry-run)
+ai-devel-lab apply --dry-run      # cosa farebbe apply (senza modifiche)
+ai-devel-lab apply --yes          # applica i moduli in ordine di priorità
+ai-devel-lab module <nome> apply  # applica solo un modulo
+ai-devel-lab run 05 --full        # esegue un passo grezzo specifico
 ai-devel-lab run 08 status        # esempio con argomento
 ai-devel-lab doctor               # diagnostica client/server
 ```
+
+Architettura a moduli: catalogo in `config/modules.conf`
+(`nome|priorità|dipendenze|passi|servizi|descrizione`), override priorità in
+`config/modules.local.conf`. Per un lavoro su una parte dell'architettura preferisci
+`module <nome> ...` / `apply --only ...` invece dei passi grezzi; verifica sempre con
+`plan`/`--dry-run` prima di eseguire e rispetta le dipendenze dei moduli.
 
 ## Mappa dei file
 
@@ -41,7 +53,9 @@ ai-devel-lab doctor               # diagnostica client/server
 | `scripts/01..09-*.sh` | Fasi del lab (config, container, backup, knowledge, CI/CD, LLM, IDE) |
 | `scripts/utils.sh` | Funzioni condivise degli script |
 | `config/config.example.env` | Template di parametrizzazione |
+| `config/modules.conf` | Catalogo moduli concettuali (priorità, dipendenze, passi, servizi) |
 | `config/lab-state.json` | Stato corrente (generato/aggiornato dal CLI) |
+| `docs/MODULI.md` | Guida ai moduli e ai comandi di gestione |
 | `docs/` | Documentazione completa |
 | `.agents/skills/` | Skill per agenti AI (router `ai-lab-dm/SKILL.md`, sotto-skill `lab-*`, `references/`, altre skill di metodo) — indice in `docs/SKILLS.md` |
 

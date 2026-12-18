@@ -14,6 +14,8 @@ ai-devel-lab/
 ├── AGENTS.md                      # Istruzioni per assistenti AI
 ├── config/
 │   ├── config.example.env         # Template configurazione
+│   ├── modules.conf               # Catalogo moduli (priorità, dipendenze, passi, servizi)
+│   ├── modules.local.conf         # Override priorità locali (non versionato)
 │   ├── lab-state.example.json     # Schema dello state
 │   └── lab-state.json             # Stato corrente (generato da ai-devel-lab)
 ├── bin/
@@ -36,6 +38,8 @@ ai-devel-lab/
 │   ├── DEPLOYMENT.md              # Guida al deployment
 │   ├── PARAMETRIZZAZIONE.md       # Documentazione parametri
 │   ├── CLIENT-SETUP.md            # Uso da Linux, macOS, Windows
+│   ├── MODULI.md                  # Moduli concettuali, priorità, comandi
+│   ├── SKILLS.md                  # Indice skill in .agents/skills
 │   └── TROUBLESHOOTING.md         # Risoluzione problemi
 ├── .agents/skills/                # Skill per agenti AI (costruite e aggiornate ad oggi)
 │   ├── ai-lab-dm/                 # Router del lab + 14 sotto-skill + references/
@@ -84,8 +88,25 @@ ai-devel-lab shell        # shell SSH sul server
 ai-devel-lab json         # state in JSON
 ai-devel-lab config show  # mostra .env (segreti mascherati)
 ai-devel-lab init         # crea .env dal template
+
+# Moduli concettuali (priorità, dipendenze, gestione separata)
+ai-devel-lab modules              # elenco moduli con stato
+ai-devel-lab module llm status    # dettaglio di un modulo
+ai-devel-lab module llm apply     # esegue/avvia un modulo separatamente
+ai-devel-lab module llm stop      # up | stop | restart | ps | logs
+ai-devel-lab module llm priority 55   # cambia priorità (persistente)
+ai-devel-lab plan                 # piano completo in ordine di priorità (dry-run)
+ai-devel-lab apply --only llm,git # applica l'architettura (o solo alcuni moduli)
 ```
 
+I moduli sono dichiarati in `config/modules.conf` (`nome|priorità|dipendenze|passi|servizi|descrizione`),
+vedi [`docs/MODULI.md`](docs/MODULI.md). `apply` percorre i moduli in ordine di priorità,
+rispetta le dipendenze e salta ciò che è già a posto.
+
+- **Moduli**: l'architettura è divisa in moduli concettuali (`host`, `stack`, `configure`,
+  `network`, `data`, `llm`, `git`, `agents`, `security`, `monitoring`, `knowledge`, `ci`,
+  `ide`, `backup`, `updates`), ciascuno con priorità e dipendenze, gestibile singolarmente
+  (`ai-devel-lab module <nome> ...`) o in sequenza (`ai-devel-lab apply`).
 - **Stato sempre aggiornato** in `config/lab-state.json`: a ogni apertura del menu
   e dopo ogni azione il CLI rileva raggiungibilità del server, Docker,
   container attivi, ultimo backup e passo eseguito, e propone il prossimo passo.

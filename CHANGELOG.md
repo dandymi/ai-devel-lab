@@ -5,6 +5,26 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e [Se
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-18
+
+### Aggiunto
+
+- Architettura organizzata in **moduli concettuali** (`config/modules.conf`):
+  `host`, `stack`, `configure`, `network`, `data`, `llm`, `git`, `agents`, `security`,
+  `monitoring`, `knowledge`, `ci`, `ide`, `backup`, `updates`, ciascuno con priorità,
+  dipendenze, passi (01..09) e servizi docker compose.
+- Nuovi comandi CLI:
+  - `ai-devel-lab modules` — elenco con priorità, stato passi/servizi, dipendenze pronte
+  - `ai-devel-lab module <nome> status|apply|up|stop|restart|ps|logs|priority N` —
+    gestione separata di ogni modulo
+  - `ai-devel-lab plan` — piano completo (dry-run) in ordine di priorità
+  - `ai-devel-lab apply [--only|--skip|--from|--priority|--dry-run|--yes|--force]` —
+    esegue i moduli in ordine di priorità rispettando le dipendenze
+- Override di priorità persistenti in `config/modules.local.conf` (gitignored) e al volo con
+  `--priority nome=N`.
+- Parametro `COMPOSE_FILE` (default `$PROJECT_PATH/docker-compose.yml`) per i servizi dei moduli.
+- Voci di menu 13–15 (moduli, piano, apply) e guida `docs/MODULI.md`.
+
 ## [1.1.1] - 2026-12-18
 
 ### Aggiunto

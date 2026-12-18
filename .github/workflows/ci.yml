@@ -83,3 +83,6 @@ jobs:
           ./bin/ai-devel-lab status
           ./bin/ai-devel-lab json | python3 -m json.tool >/dev/null && echo "OK state JSON"
           ./bin/ai-devel-lab config show >/dev/null 2>&1 || true
+          LAB_MODE=local ./bin/ai-devel-lab modules
+          LAB_MODE=local ./bin/ai-devel-lab plan --dry-run
+          LAB_MODE=local ./bin/ai-devel-lab apply --dry-run
