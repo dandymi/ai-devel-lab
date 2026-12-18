@@ -60,6 +60,8 @@ seguono il ciclo di vita del lab, dall'avvio su una macchina nuova alla gestione
 | `scripts/07-cd-ci-pipeline.sh` | Pipeline CI/CD |
 | `scripts/08-llm-providers.sh` | Gestione provider LLM |
 | `scripts/09-ide-permesi.sh` | Configurazione IDE/ADE remoti |
+| `scripts/10-observability.sh` | Stack osservabilità: Prometheus, Grafana, Loki, Alloy, node-exporter, cAdvisor |
+| `scripts/11-ci-runner.sh` | Runner Gitea Actions (act_runner): stack ci |
 
 ## Regole trasversali
 

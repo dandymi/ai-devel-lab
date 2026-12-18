@@ -55,13 +55,19 @@ ai-devel-lab/
 │   ├── 07-cd-ci-pipeline.sh          # Gestione pipeline CI/CD
 │   ├── 08-llm-providers.sh           # Gestione provider LLM
 │   ├── 09-ide-permesi.sh             # Configurazione IDE/ADE remoti
+│   ├── 10-observability.sh           # Stack osservabilità
+│   ├── 11-ci-runner.sh               # Runner Gitea Actions
 │   └── utils.sh                      # Funzioni di utilità condivise
+├── templates/                        # Stack (observability, gitea-runner) e 13 template CI/CD
 ├── docs/
 │   ├── ARCHITTETTURA.md              # Architettura del progetto
 │   ├── DEPLOYMENT.md                 # Guida al deployment
 │   ├── PARAMETRIZZAZIONE.md          # Documentazione parametri
 │   ├── CLIENT-SETUP.md               # Uso da Linux, macOS, Windows
 │   ├── MODULI.md                     # Moduli concettuali e priorità
+│   ├── OBSERVABILITY.md              # Prometheus/Grafana/Loki
+│   ├── CI-CD.md                      # Pipeline e runner
+│   ├── TEMPLATES.md                  # Template per stack
 │   ├── SKILLS.md                     # Indice skill
 │   └── TROUBLESHOOTING.md            # Risoluzione problemi
 ├── .agents/skills/                   # Skill per agenti AI (ai-lab-dm + altre 13 famiglie)

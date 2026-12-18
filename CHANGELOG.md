@@ -5,6 +5,25 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e [Se
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-18
+
+### Aggiunto
+
+- **Osservabilità** (`scripts/10-observability.sh`, `templates/stacks/observability/`):
+  stack `monitoring` con Prometheus, Grafana, Loki, Grafana Alloy, node-exporter, cAdvisor;
+  datasource e dashboard provisionati; Grafana su `grafana.lab.danielemaraschi.it`.
+- **CI/CD** (`scripts/11-ci-runner.sh`, `templates/stacks/gitea-runner/`):
+  stack `ci` con `act-runner` (Gitea Actions) registrato su Gitea, label `ubuntu-latest` → `node:20-bookworm`.
+- **13 template CI/CD** in `templates/deploy/`: nodejs-express, typescript-react-vite,
+  python-fastapi, go-service, java-spring-boot, dotnet-webapi, rust-axum, php-laravel,
+  ruby-rails, kotlin-gradle, electron, cli-cross, ai-harness (ci.yml + Dockerfile + README).
+- Moduli `observability` (95) e `ci-runner` (115); passi `10`/`11` nello state (schema 3).
+- Documentazione `docs/OBSERVABILITY.md`, `docs/CI-CD.md`, `docs/TEMPLATES.md`.
+
+### Cambiato
+
+- CI del progetto portabile su Gitea `act_runner` (pwsh/docker opzionali, `LAB_MODE=local` nei test CLI).
+
 ## [1.2.0] - 2026-12-18
 
 ### Aggiunto

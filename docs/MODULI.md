@@ -22,9 +22,11 @@ nome|priorita|dipendenze|passi|servizi|descrizione
 | `git` | 60 | configure | — | `gitea` | Registry Git |
 | `agents` | 70 | configure | — | `dev`, `multica-backend` | Dev box e orchestrazione agenti |
 | `security` | 80 | configure | — | `vaultwarden` | Segreti e caveau |
-| `monitoring` | 90 | configure | — | `portainer` | Monitoraggio container |
+| `monitoring` | 90 | configure | — | `portainer` | Monitoraggio container (Portainer) |
+| `observability` | 95 | configure | 10 | — | Prometheus, Grafana, Loki, Alloy, node-exporter, cAdvisor |
 | `knowledge` | 100 | git, agents | 06 | — | Knowledge condivisa tra agenti |
-| `ci` | 110 | git | 07 | — | Pipeline CI/CD |
+| `ci` | 110 | git | 07 | — | Pipeline CI/CD (workflow) |
+| `ci-runner` | 115 | ci | 11 | — | Runner Gitea Actions (act_runner) |
 | `ide` | 120 | agents | 09 | — | Accesso IDE/ADE remoti |
 | `backup` | 130 | configure | 05 | — | Backup e ripristino |
 | `updates` | 140 | configure | 04 | — | Aggiornamenti stack e tool |

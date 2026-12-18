@@ -32,6 +32,8 @@ ai-devel-lab/
 │   ├── 07-cd-ci-pipeline.sh       # Gestione pipeline CI/CD
 │   ├── 08-llm-providers.sh        # Gestione provider LLM
 │   ├── 09-ide-permesi.sh          # Configurazione IDE/ADE remoti
+│   ├── 10-observability.sh        # Stack Prometheus+Grafana+Loki+Alloy+cAdvisor
+│   ├── 11-ci-runner.sh            # Runner Gitea Actions (act_runner) — stack ci
 │   └── utils.sh                   # Funzioni di utilità condivise
 ├── docs/
 │   ├── ARCHITTETTURA.md           # Architettura del progetto
@@ -39,8 +41,15 @@ ai-devel-lab/
 │   ├── PARAMETRIZZAZIONE.md       # Documentazione parametri
 │   ├── CLIENT-SETUP.md            # Uso da Linux, macOS, Windows
 │   ├── MODULI.md                  # Moduli concettuali, priorità, comandi
+│   ├── OBSERVABILITY.md           # Metriche, log, dashboard (Prometheus/Grafana/Loki)
+│   ├── CI-CD.md                   # Pipeline, runner Gitea Actions, deploy
+│   ├── TEMPLATES.md               # Template CI/CD per stack (13)
 │   ├── SKILLS.md                  # Indice skill in .agents/skills
 │   └── TROUBLESHOOTING.md         # Risoluzione problemi
+├── templates/
+│   ├── stacks/observability/      # compose+config Prometheus/Grafana/Loki/Alloy/cAdvisor
+│   ├── stacks/gitea-runner/       # compose+config act_runner
+│   └── deploy/                    # 13 template CI/CD: 10 linguaggi + electron + cli + ai-harness
 ├── .agents/skills/                # Skill per agenti AI (costruite e aggiornate ad oggi)
 │   ├── ai-lab-dm/                 # Router del lab + 14 sotto-skill + references/
 │   ├── brainstorming/ ...         # ...altre skill di metodo (14 famiglie, 88 file)
@@ -99,6 +108,10 @@ ai-devel-lab plan                 # piano completo in ordine di priorità (dry-r
 ai-devel-lab apply --only llm,git # applica l'architettura (o solo alcuni moduli)
 ```
 
+**CI/CD e osservabilità**: stack `ci` (act_runner) e `monitoring` (Prometheus, Grafana, Loki,
+Alloy, node-exporter, cAdvisor); template di pipeline per 13 stack in `templates/deploy/`
+(vedi `docs/CI-CD.md`, `docs/OBSERVABILITY.md`, `docs/TEMPLATES.md`).
+
 I moduli sono dichiarati in `config/modules.conf` (`nome|priorità|dipendenze|passi|servizi|descrizione`),
 vedi [`docs/MODULI.md`](docs/MODULI.md). `apply` percorre i moduli in ordine di priorità,
 rispetta le dipendenze e salta ciò che è già a posto.
@@ -127,6 +140,10 @@ rispetta le dipendenze e salta ciò che è già a posto.
 | FreeLLMAPI | 3040  | Proxy API provider LLM |
 | Dev Box    | 8081  | ADE + strumenti sviluppo |
 | Vaultwarden| 8200  | Gestione segreti |
+| Grafana    | 3300 (127.0.0.1) | Dashboard metriche+log (`grafana.lab…`, stack monitoring) |
+| Prometheus | 9090 (127.0.0.1) | Metriche (stack monitoring) |
+| Loki       | 3100 (127.0.0.1) | Log dei container (stack monitoring) |
+| act-runner | —    | Runner Gitea Actions (stack ci) |
 
 ## Skill degli agenti (`.agents/skills/`)
 

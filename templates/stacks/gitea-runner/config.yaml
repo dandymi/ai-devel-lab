@@ -1,0 +1,22 @@
+log:
+  level: info
+
+runner:
+  file: .runner
+  capacity: 1
+  env_file: .env
+  timeout: 20m
+  fetch_timeout: 5s
+  fetch_interval: 2s
+
+cache:
+  enabled: true
+  dir: ""
+  max_size: 0
+
+container:
+  network: "devel"
+  privileged: false
+  docker_host: ""
+  force_pull: false
+  valid_volumes: []

@@ -36,6 +36,8 @@ ai-devel-lab apply --yes          # applica i moduli in ordine di priorità
 ai-devel-lab module <nome> apply  # applica solo un modulo
 ai-devel-lab run 05 --full        # esegue un passo grezzo specifico
 ai-devel-lab run 08 status        # esempio con argomento
+ai-devel-lab run 10 deploy        # stack osservabilità (Prometheus/Grafana/Loki)
+ai-devel-lab run 11 deploy        # runner Gitea Actions (stack ci)
 ai-devel-lab doctor               # diagnostica client/server
 ```
 
@@ -50,12 +52,15 @@ Architettura a moduli: catalogo in `config/modules.conf`
 | Percorso | Contenuto |
 |----------|-----------|
 | `bin/ai-devel-lab` | CLI unica (comando `ai-devel-lab`), gestione state, selezione modalità local/remote |
-| `scripts/01..09-*.sh` | Fasi del lab (config, container, backup, knowledge, CI/CD, LLM, IDE) |
+| `scripts/01..11-*.sh` | Fasi del lab (config, container, backup, knowledge, CI/CD, LLM, IDE, osservabilità, runner CI) |
+| `templates/stacks/` | Stack pronti: `observability/` e `gitea-runner/` |
+| `templates/deploy/` | 13 template CI/CD per stack (10 linguaggi + electron + cli-cross + ai-harness) |
 | `scripts/utils.sh` | Funzioni condivise degli script |
 | `config/config.example.env` | Template di parametrizzazione |
 | `config/modules.conf` | Catalogo moduli concettuali (priorità, dipendenze, passi, servizi) |
 | `config/lab-state.json` | Stato corrente (generato/aggiornato dal CLI) |
 | `docs/MODULI.md` | Guida ai moduli e ai comandi di gestione |
+| `docs/OBSERVABILITY.md`, `docs/CI-CD.md`, `docs/TEMPLATES.md` | Osservabilità, pipeline/runner, template |
 | `docs/` | Documentazione completa |
 | `.agents/skills/` | Skill per agenti AI (router `ai-lab-dm/SKILL.md`, sotto-skill `lab-*`, `references/`, altre skill di metodo) — indice in `docs/SKILLS.md` |
 

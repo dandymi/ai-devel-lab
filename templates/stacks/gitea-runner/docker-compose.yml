@@ -1,0 +1,29 @@
+# Stack «ci» — runner Gitea Actions (act_runner) per le pipeline CI/CD dei repo del lab.
+# Rete: devel (raggiunge gitea:3000 come http://gitea:3000).
+# Segreti: .env accanto (600) con GITEA_RUNNER_REGISTRATION_TOKEN.
+# Il runner lancia job container sul docker dell'host (socket montato).
+# Riferimenti: docs/CI-CD.md
+name: ci
+
+services:
+  act-runner:
+    image: gitea/act_runner:latest
+    container_name: act-runner
+    restart: unless-stopped
+    environment:
+      CONFIG_FILE: /config.yaml
+      GITEA_INSTANCE_URL: ${GITEA_INSTANCE_URL:-http://gitea:3000}
+      GITEA_RUNNER_REGISTRATION_TOKEN: ${GITEA_RUNNER_REGISTRATION_TOKEN}
+      GITEA_RUNNER_NAME: ${GITEA_RUNNER_NAME:-lab-runner}
+      GITEA_RUNNER_LABELS: ${GITEA_RUNNER_LABELS:-ubuntu-latest:docker://node:20-bookworm}
+    volumes:
+      - ./config.yaml:/config.yaml:ro
+      - ./data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    mem_limit: 384m
+    networks:
+      - devel
+
+networks:
+  devel:
+    external: true

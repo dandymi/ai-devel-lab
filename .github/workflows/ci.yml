@@ -27,19 +27,13 @@ jobs:
       - name: Shellcheck (errori)
         run: shellcheck --severity=error scripts/*.sh bin/ai-devel-lab
 
-      - name: Controllo sintassi PowerShell
-        shell: pwsh
+      - name: Controllo sintassi PowerShell (se disponibile)
         run: |
-          if (Test-Path bin/ai-devel-lab.ps1) {
-            $errors = $null
-            [System.Management.Automation.Language.Parser]::ParseFile(
-              (Resolve-Path bin/ai-devel-lab.ps1),
-              [ref]$null,
-              [ref]$errors
-            ) | Out-Null
-            if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_ }; exit 1 }
-            Write-Host "OK bin/ai-devel-lab.ps1"
-          }
+          if command -v pwsh >/dev/null 2>&1 && [ -f bin/ai-devel-lab.ps1 ]; then
+            pwsh -NoProfile -Command '$errors = $null; [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path bin/ai-devel-lab.ps1), [ref]$null, [ref]$errors) | Out-Null; if ($errors.Count -gt 0) { $errors | Write-Error; exit 1 }; Write-Host "OK bin/ai-devel-lab.ps1"'
+          else
+            echo "pwsh non disponibile nel runner: salto il controllo PowerShell"
+          fi
 
   validate:
     runs-on: ubuntu-latest
@@ -61,6 +55,7 @@ jobs:
           import glob, sys, yaml
           files = (glob.glob('.github/**/*.yml', recursive=True)
                    + glob.glob('.github/**/*.yaml', recursive=True)
+                   + glob.glob('templates/**/*.yml', recursive=True)
                    + ['docker-compose.yml'])
           bad = 0
           for f in files:
@@ -73,16 +68,22 @@ jobs:
           sys.exit(1 if bad else 0)
           PY
 
-      - name: Valida docker-compose
-        run: docker compose -f docker-compose.yml config -q && echo "OK docker-compose.yml"
+      - name: Valida docker-compose (se docker disponibile)
+        run: |
+          if command -v docker >/dev/null 2>&1; then
+            docker compose -f docker-compose.yml config -q && echo "OK docker-compose.yml"
+          else
+            echo "docker non disponibile nel runner: salto"
+          fi
 
       - name: CLI non interattiva
         run: |
+          export LAB_MODE=local
           ./bin/ai-devel-lab --help
           ./bin/ai-devel-lab version
           ./bin/ai-devel-lab status
           ./bin/ai-devel-lab json | python3 -m json.tool >/dev/null && echo "OK state JSON"
           ./bin/ai-devel-lab config show >/dev/null 2>&1 || true
-          LAB_MODE=local ./bin/ai-devel-lab modules
-          LAB_MODE=local ./bin/ai-devel-lab plan --dry-run
-          LAB_MODE=local ./bin/ai-devel-lab apply --dry-run
+          ./bin/ai-devel-lab modules
+          ./bin/ai-devel-lab plan --dry-run
+          ./bin/ai-devel-lab apply --dry-run
