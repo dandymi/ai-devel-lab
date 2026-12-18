@@ -31,6 +31,15 @@ Jenkins (JVM, ~1 GB) e GitLab CE (≥ 4 GB RAM, ~10 GB disco) sono stati scartat
 Rete docker: `monitoring` (interna). Dati in bind mount `./data/<servizio>`.
 Limiti RAM: prometheus 192m, node 48m, cadvisor 160m, loki 224m, alloy 160m, grafana 512m.
 
+UI pubblicate via Caddy (wildcard `*.lab.danielemaraschi.it`, solo tailnet):
+
+| UI | URL | A cosa serve |
+|---|---|---|
+| Grafana | `https://grafana.lab.danielemaraschi.it` | dashboard, Explore Prometheus+Loki, alerting |
+| Prometheus | `https://prometheus.lab.danielemaraschi.it` | query browser, `/targets`, `/alerts`, `/config` |
+| Alloy | `https://alloy.lab.danielemaraschi.it` | debug dei componenti di raccolta (stato, target) |
+| Loki | — | nessuna UI propria: Grafana Explore, `logcli` o API `/loki/api/v1/*` |
+
 ## Segreti
 
 - `GF_SECURITY_ADMIN_PASSWORD` in `/opt/arch/monitoring/.env` (600), generata al primo deploy.
@@ -101,8 +110,21 @@ Da terminale (sul VPS):
 
 ### Dashboard e alerting
 
+Dashboard JSON già provisionate (folder **Lab**, file in
+`templates/stacks/observability/grafana/provisioning/dashboards/` → `/opt/arch/monitoring/grafana/provisioning/dashboards/`,
+caricate da Grafana all'avvio o entro 30 s dalla modifica):
+
+| UID | Titolo | Contenuto |
+|---|---|---|
+| `lab-host` | Lab · Host (node-exporter) | CPU %, RAM %, disco / libero, load, CPU per modo, memoria, rete in/out, disco I/O |
+| `lab-containers` | Lab · Container (cAdvisor) | container attivi, RAM/CPU totali, top 10 RAM e CPU per container, bargauge RAM, rete per container, errori log 5m |
+| `lab-logs` | Lab · Log (Loki) | righe log e errori 5m, container con log, volume per container, pannello log con filtri variabili `Container` e `Filtro testo` |
+
+Esempi di dashboard pronte da importare (grafana.com): 1860 (Node Exporter Full), 14282 (cAdvisor).
+
 - Nuova dashboard: Grafana → Dashboards → New; per versionarla salva il JSON in
-  `templates/stacks/observability/grafana/provisioning/dashboards/` e `docker compose restart grafana`.
+  `templates/stacks/observability/grafana/provisioning/dashboards/` e `docker compose restart grafana`
+  (o copia in `/opt/arch/monitoring/grafana/provisioning/dashboards/`).
 - Alerting: Grafana → Alerting → Contact points (es. webhook/e-mail) + Alert rules sulle query qui sopra;
   in alternativa Alertmanager Prometheus (non installato).
 - Aggiungere un target a Prometheus: modifica `prometheus.yml` (in `/opt/arch/monitoring/` e nel template),
@@ -117,6 +139,8 @@ curl -s http://127.0.0.1:8088/healthz              # ok
 curl -s http://127.0.0.1:12345/-/ready             # Alloy ready
 curl -s http://127.0.0.1:3300/api/health           # {"database":"ok",...}
 curl -s https://grafana.lab.danielemaraschi.it/api/health
+curl -s -o /dev/null -w '%{http_code}\n' https://prometheus.lab.danielemaraschi.it/query   # 200 (via Caddy)
+curl -s -o /dev/null -w '%{http_code}\n' https://alloy.lab.danielemaraschi.it/            # 200 (via Caddy)
 ```
 
 ## Note operative

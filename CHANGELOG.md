@@ -5,6 +5,12 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e [Se
 
 ## [Unreleased]
 
+### Aggiunto
+
+- 3 dashboard Grafana provisionate in `templates/stacks/observability/grafana/provisioning/dashboards/`:
+  `node-exporter.json` (host), `containers.json` (cAdvisor), `logs.json` (Loki, con variabili).
+- Route Caddy `prometheus.lab.danielemaraschi.it` (UI Prometheus) e `alloy.lab.danielemaraschi.it` (debug Alloy).
+
 ## [1.3.0] - 2026-12-18
 
 ### Aggiunto
