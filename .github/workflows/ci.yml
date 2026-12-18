@@ -16,7 +16,10 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Installa shellcheck
-        run: sudo apt-get update && sudo apt-get install -y shellcheck
+        run: |
+          if command -v shellcheck >/dev/null 2>&1; then exit 0; fi
+          if command -v sudo >/dev/null 2>&1; then SUDO=sudo; else SUDO=""; fi
+          $SUDO apt-get update -qq && $SUDO apt-get install -y -qq shellcheck
 
       - name: Sintassi bash
         run: |
