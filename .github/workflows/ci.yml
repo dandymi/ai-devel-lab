@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -44,16 +45,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
       - name: Valida JSON
         run: python3 -m json.tool config/lab-state.example.json >/dev/null && echo "OK lab-state.example.json"
 
       - name: Valida YAML
         run: |
-          pip install pyyaml
+          if ! python3 -c 'import yaml' >/dev/null 2>&1; then
+            if command -v sudo >/dev/null 2>&1; then SUDO=sudo; else SUDO=""; fi
+            $SUDO apt-get update -qq && $SUDO apt-get install -y -qq python3-yaml
+          fi
           python3 - <<'PY'
           import glob, sys, yaml
           files = (glob.glob('.github/**/*.yml', recursive=True)
