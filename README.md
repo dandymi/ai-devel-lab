@@ -37,8 +37,9 @@ ai-devel-lab/
 │   ├── PARAMETRIZZAZIONE.md       # Documentazione parametri
 │   ├── CLIENT-SETUP.md            # Uso da Linux, macOS, Windows
 │   └── TROUBLESHOOTING.md         # Risoluzione problemi
-├── knowledge/
-│   └── shared/SKILL/              # Skill per agenti del lab
+├── .agents/skills/                # Skill per agenti AI (costruite e aggiornate ad oggi)
+│   ├── ai-lab-dm/                 # Router del lab + 14 sotto-skill + references/
+│   ├── brainstorming/ ...         # ...altre skill di metodo (14 famiglie, 88 file)
 └── .github/
     ├── workflows/ci.yml           # CI
     ├── ISSUE_TEMPLATE/
@@ -105,6 +106,30 @@ ai-devel-lab init         # crea .env dal template
 | FreeLLMAPI | 3040  | Proxy API provider LLM |
 | Dev Box    | 8081  | ADE + strumenti sviluppo |
 | Vaultwarden| 8200  | Gestione segreti |
+
+## Skill degli agenti (`.agents/skills/`)
+
+Tutte le skill costruite e aggiornate per il lab sono versionate nel repository sotto
+`.agents/skills/`, nella stessa struttura usata sul VPS
+(`$WORKSPACE_PATH/.agents/skills` → `/opt/arch/devel/workspace/.agents/skills`).
+
+- `ai-lab-dm/SKILL.md`: router per tipo di task (avvio, gestione ordinaria, servizi, supporto).
+- `ai-lab-dm/lab-*/SKILL.md`: le 14 competenze del lab (bootstrap, service-management, tool-updates,
+  host-maintenance, documentation, network-frontdoor, agent-development, agent-workbench,
+  llm-access, data-protection, security-and-access, troubleshooting, shared-memory, handoff).
+- `ai-lab-dm/references/*.md`: riferimenti tematici (Caddy, ADE, segreti/caveau, LLM gateway,
+  migrazione host→container, disk reclamation, ...).
+- Altre famiglie di skill di metodo: `brainstorming`, `writing-plans`, `executing-plans`,
+  `subagent-driven-development`, `test-driven-development`, `verification-before-completion`,
+  `using-git-worktrees`, `webapp-testing`, `browser-use`, `handoff`, `triage`, `skill-creator`,
+  `find-skills`.
+- Indice completo in [`docs/SKILLS.md`](docs/SKILLS.md).
+
+Per allinearle al workspace condiviso sul VPS:
+
+```bash
+rsync -az --delete /opt/arch/devel/workspace/.agents/skills/ .agents/skills/
+```
 
 ## Licenza
 

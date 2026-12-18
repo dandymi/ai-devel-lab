@@ -5,6 +5,21 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e [Se
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-18
+
+### Aggiunto
+
+- Tutte le skill costruite e aggiornate fino ad oggi, versionate in `.agents/skills/`:
+  `ai-lab-dm` (router + 14 sotto-skill + 9 riferimenti) e le 13 famiglie di skill di metodo
+  (`brainstorming`, `writing-plans`, `executing-plans`, `subagent-driven-development`,
+  `test-driven-development`, `verification-before-completion`, `using-git-worktrees`,
+  `webapp-testing`, `browser-use`, `handoff`, `triage`, `skill-creator`, `find-skills`).
+- `docs/SKILLS.md`: indice completo delle skill e note di sincronizzazione con il workspace.
+
+### Rimosso
+
+- `knowledge/shared/` (vecchie copie parziali e superate delle skill del lab).
+
 ## [1.1.0] - 2026-12-18
 
 ### Cambiato

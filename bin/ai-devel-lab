@@ -31,7 +31,7 @@
 
 set -u
 
-VERSION="1.1.0"
+VERSION="1.1.1"
 _src="${BASH_SOURCE[0]}"
 while [ -L "$_src" ]; do
   _dir="$(cd -P "$(dirname "$_src")" && pwd)"

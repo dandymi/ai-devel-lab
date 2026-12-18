@@ -13,13 +13,14 @@ Tutte le operazioni passano dal CLI `bin/ai-devel-lab` (comando `ai-devel-lab` d
 2. **Una modifica per volta**: gli script in `scripts/01..09` sono numerati per fase; non saltare l'ordine se il lab non è ancora configurato.
 3. **Mai eseguire un passo distruttivo** (02, 04, 05, cancellazioni, `docker compose down -v`) senza autorizzazione esplicita dell'utente.
 4. **Non stampare segreti**: il `.env`, `config/ssh-config` e le API key non vanno mostrati in chat, log o commit.
-5. **Modo non interattivo**: il menu è per l'umano; gli agenti usano `ai-devel-lab run <id> [args]` oppure chiamano direttamente `./scripts/<id>-*.sh` con `source .env`.
-6. **Dopo ogni modifica significativa**: aggiorna `CHANGELOG.md` (sezione Unreleased), il README se cambia l'uso, e la skill condivisa del lab se presente.
-7. **Parametrizza sempre**: nessun valore hard-coded (path, porte, IP, nomi container) fuori da `.env` / `config/config.example.env`.
-8. **Portabilità**: `bin/ai-devel-lab` e gli script devono funzionare con bash 3.2 (macOS), Linux e Git Bash/WSL su Windows. Niente `declare -A`, `mapfile`, `${var,,}`.
-9. **Verifica prima di dichiarare fatto**: `bash -n scripts/*.sh` e, se disponibile, `shellcheck`; testa `ai-devel-lab status`.
-10. **Segreti e chiavi**: stanno solo sul VPS (`SECRETS_PATH`, default `$LAB_ROOT/secrets`, file 600) o nel `.env` locale non versionato.
-11. **Nessun path fisso**: `LAB_ROOT`, `WORKSPACE_PATH`, `PROJECT_PATH` e i parametri di connessione (`SERVER_NAME`, `SSH_HOST`, `SSH_USER`, `SSH_PORT`, `SSH_KEY`) arrivano da `.env`; non scrivere `/opt/arch` o IP fissi negli script.
+5. **Skill**: prima di rispondere, controlla `.agents/skills/ai-lab-dm/SKILL.md` (router) e carica la sotto-skill pertinente; le skill sono anche montate live in `/opt/arch/devel/workspace/.agents/skills`.
+6. **Modo non interattivo**: il menu è per l'umano; gli agenti usano `ai-devel-lab run <id> [args]` oppure chiamano direttamente `./scripts/<id>-*.sh` con `source .env`.
+7. **Dopo ogni modifica significativa**: aggiorna `CHANGELOG.md` (sezione Unreleased), il README se cambia l'uso, e la skill condivisa del lab se presente.
+8. **Parametrizza sempre**: nessun valore hard-coded (path, porte, IP, nomi container) fuori da `.env` / `config/config.example.env`.
+9. **Portabilità**: `bin/ai-devel-lab` e gli script devono funzionare con bash 3.2 (macOS), Linux e Git Bash/WSL su Windows. Niente `declare -A`, `mapfile`, `${var,,}`.
+10. **Verifica prima di dichiarare fatto**: `bash -n scripts/*.sh` e, se disponibile, `shellcheck`; testa `ai-devel-lab status`.
+11. **Segreti e chiavi**: stanno solo sul VPS (`SECRETS_PATH`, default `$LAB_ROOT/secrets`, file 600) o nel `.env` locale non versionato.
+12. **Nessun path fisso**: `LAB_ROOT`, `WORKSPACE_PATH`, `PROJECT_PATH` e i parametri di connessione (`SERVER_NAME`, `SSH_HOST`, `SSH_USER`, `SSH_PORT`, `SSH_KEY`) arrivano da `.env`; non scrivere `/opt/arch` o IP fissi negli script.
 
 ## Comandi utili
 
@@ -42,7 +43,7 @@ ai-devel-lab doctor               # diagnostica client/server
 | `config/config.example.env` | Template di parametrizzazione |
 | `config/lab-state.json` | Stato corrente (generato/aggiornato dal CLI) |
 | `docs/` | Documentazione completa |
-| `knowledge/shared/` | Skill per agenti del lab |
+| `.agents/skills/` | Skill per agenti AI (router `ai-lab-dm/SKILL.md`, sotto-skill `lab-*`, `references/`, altre skill di metodo) — indice in `docs/SKILLS.md` |
 
 ## Contesto del lab (riferimento)
 

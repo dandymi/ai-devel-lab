@@ -61,8 +61,8 @@ ai-devel-lab/
 │   ├── PARAMETRIZZAZIONE.md          # Documentazione parametri
 │   ├── CLIENT-SETUP.md               # Uso da Linux, macOS, Windows
 │   └── TROUBLESHOOTING.md            # Risoluzione problemi
-├── knowledge/
-│   └── shared/SKILL/                 # Skill per agenti del lab
+├── .agents/skills/                   # Skill per agenti AI (ai-lab-dm + altre 13 famiglie)
+├── docs/SKILLS.md                    # Indice completo delle skill
 └── .github/
     ├── workflows/ci.yml
     ├── ISSUE_TEMPLATE/
@@ -163,3 +163,4 @@ La knowledge condivisa degli agenti si sincronizza automaticamente in:
 - `docs/PARAMETRIZZAZIONE.md` - Tutti i parametri
 - `docs/CLIENT-SETUP.md` - Uso da postazione
 - `docs/TROUBLESHOOTING.md` - Problemi e soluzioni
+- `docs/SKILLS.md` - Indice delle skill in `.agents/skills/`

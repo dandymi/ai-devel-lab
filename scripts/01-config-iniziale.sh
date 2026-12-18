@@ -167,7 +167,7 @@ setup_directories() {
     mkdir -p "$PROJECT_PATH/config"
     mkdir -p "$PROJECT_PATH/scripts"
     mkdir -p "$PROJECT_PATH/containers"
-    mkdir -p "$PROJECT_PATH/knowledge/shared"
+    mkdir -p "$PROJECT_PATH/.agents/skills"
     mkdir -p "$PROJECT_PATH/docs"
     mkdir -p "$PROJECT_PATH/.github/workflows"
     
