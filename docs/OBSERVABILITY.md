@@ -62,6 +62,52 @@ Via CLI a moduli: `ai-devel-lab module observability status|apply` (priorità 95
 - **Caddy** pubblica Grafana su `grafana.lab.danielemaraschi.it` (route aggiunta a `/opt/arch/infra/Caddyfile`,
   reload a caldo).
 
+## Uso pratico
+
+### Accesso a Grafana
+
+- URL: `https://grafana.lab.danielemaraschi.it` (tailnet), utente `admin`.
+- Password: la trovi sul VPS in `/opt/arch/monitoring/.env` (`GF_SECURITY_ADMIN_PASSWORD`), file 600.
+  Da qui: `ssh -i ~/.ssh/ed25519.hostinger.agent agent@100.89.99.65 'grep GF_SECURITY_ADMIN_PASSWORD /opt/arch/monitoring/.env'`
+  (non incollarla in chat/log).
+- **Explore** (icona bussola): scegli datasource `Prometheus` o `Loki` e scrivi una query.
+
+### Query di esempio — Prometheus (PromQL)
+
+| Query | Cosa mostra |
+|---|---|
+| `up` | stato degli scrape (tutti devono essere `1`) |
+| `node_memory_MemAvailable_bytes / 1024 / 1024` | RAM libera dell'host in MB |
+| `node_filesystem_avail_bytes{mountpoint="/"} / 1024 / 1024 / 1024` | GB liberi su `/` |
+| `sum by (name) (container_memory_working_set_bytes{name!=""}) / 1024 / 1024` | RAM per container (cAdvisor) |
+| `sum by (name) (rate(container_cpu_usage_seconds_total{name!=""}[5m]))` | CPU per container |
+| `rate(node_network_receive_bytes_total{device!="lo"}[5m])` | traffico di rete in ingresso |
+
+Da terminale: `curl -s 'http://127.0.0.1:9090/api/v1/query?query=up'` (sul VPS) oppure via tunnel
+`ssh -L 9090:127.0.0.1:9090 agent@100.89.99.65` e poi `http://localhost:9090` nel browser.
+
+### Query di esempio — Loki (LogQL)
+
+| Query | Cosa cerca |
+|---|---|
+| `{container="caddy"}` | ultimi log di Caddy |
+| `{container=~"gitea|act-runner"}` | log di Gitea e del runner CI |
+| `{container=~".+"} |= "error"` | righe con "error" in tutti i container |
+| `{container="prometheus"} |~ "(?i)error"` | filtro regex case-insensitive |
+| `sum by (container) (count_over_time({container=~".+"}[1h]))` | volume log per container nell'ultima ora |
+
+Da terminale (sul VPS):
+`curl -sG http://127.0.0.1:3100/loki/api/v1/query_range --data-urlencode 'query={container="caddy"}' --data-urlencode limit=5`.
+
+### Dashboard e alerting
+
+- Nuova dashboard: Grafana → Dashboards → New; per versionarla salva il JSON in
+  `templates/stacks/observability/grafana/provisioning/dashboards/` e `docker compose restart grafana`.
+- Alerting: Grafana → Alerting → Contact points (es. webhook/e-mail) + Alert rules sulle query qui sopra;
+  in alternativa Alertmanager Prometheus (non installato).
+- Aggiungere un target a Prometheus: modifica `prometheus.yml` (in `/opt/arch/monitoring/` e nel template),
+  poi `docker compose restart prometheus`.
+
 ## Verifica rapida
 
 ```bash

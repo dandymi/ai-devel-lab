@@ -85,10 +85,24 @@ backup_configs() {
     
     # System config
     cp -r "$SECRETS_PATH" "$backup_dir/secrets_example" 2>/dev/null || true
-    ls -la "$SECRETS_PATH"/*.example 2>/dev/null | while read -r f; do
-        cp "$f" "$backup_dir/"
-    done
+    if ls "$SECRETS_PATH"/*.example >/dev/null 2>&1; then
+        cp "$SECRETS_PATH"/*.example "$backup_dir/" 2>/dev/null || true
+    fi
     
+    # Stack aggiuntivi (osservabilita, ci): configurazioni e segreti, senza i dati
+    local extra
+    for extra in monitoring ci; do
+        if [ -d "$LAB_ROOT/$extra" ]; then
+            mkdir -p "$backup_dir/$extra"
+            cp -a "$LAB_ROOT/$extra/docker-compose.yml" "$backup_dir/$extra/" 2>/dev/null || true
+            cp -a "$LAB_ROOT/$extra"/*.yml "$LAB_ROOT/$extra"/*.alloy "$LAB_ROOT/$extra"/config.yaml "$LAB_ROOT/$extra"/.env "$backup_dir/$extra/" 2>/dev/null || true
+            if [ -d "$LAB_ROOT/$extra/grafana" ]; then
+                cp -a "$LAB_ROOT/$extra/grafana" "$backup_dir/$extra/" 2>/dev/null || true
+            fi
+            log_info "Backup config stack $extra"
+        fi
+    done
+
     tar -czf "$BACKUP_PATH/configs/config_$timestamp.tar.gz" -C "$backup_dir" .
     rm -rf "$backup_dir"
     

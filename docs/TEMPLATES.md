@@ -14,7 +14,9 @@ Ogni cartella contiene:
 - `README.md` — stack, segreti, punti da adattare.
 
 Segreti standard del repo: `REGISTRY_USER`, `REGISTRY_PASSWORD`. Per il deploy SSH:
-`DEPLOY_HOST`, `DEPLOY_USER`, `SSH_KEY`.
+`DEPLOY_HOST`, `DEPLOY_USER`, `SSH_KEY`. Il job `build-push` richiede il docker CLI nel runner:
+funziona su GitHub-hosted, mentre sull'`act-runner` del lab (container job senza docker CLI/socket) va
+abilitato o sostituito con un runner host — vedi `docs/CI-CD.md` § Uso pratico e Note e limiti.
 
 ## Matrice template
 

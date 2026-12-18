@@ -51,6 +51,45 @@ Modulo CLI: `ai-devel-lab module ci-runner status|apply` (priorità 115, dipende
 4. Deploy: job con `appleboy/ssh-action@v1` (secrets `DEPLOY_HOST`, `DEPLOY_USER`, `SSH_KEY`)
    che esegue nella directory dell'app `docker compose pull && docker compose up -d`.
 
+## Uso pratico
+
+### 1. Segreti di progetto (Gitea)
+
+Gitea → repository → **Settings → Actions → Secrets**: aggiungi
+`REGISTRY_USER` (es. `admin`), `REGISTRY_PASSWORD` (token/credenziale del registry),
+e per il deploy `DEPLOY_HOST`, `DEPLOY_USER`, `SSH_KEY`.
+
+**Registry immagini** (Gitea Container Registry): `git.lab.danielemaraschi.it`.
+Login da una macchina del lab:
+
+```bash
+docker login git.lab.danielemaraschi.it -u <utente>
+```
+
+Il repo `admin/ai-devel-lab` usa il proprio `ci.yml` come esempio funzionante (lint + validate);
+per un progetto nuovo copia `templates/deploy/<stack>/ci.yml` in `.github/workflows/ci.yml`
+e il `Dockerfile` nella radice.
+
+### 2. Avviare e guardare una pipeline
+
+- Push su `main` (o su una PR): il workflow parte da solo;
+  manuale: azione **workflow_dispatch** (se presente nel workflow) dalla scheda Actions.
+- Esito: `https://git.lab.danielemaraschi.it/admin/<repo>/actions`.
+- Da CLI sul VPS:
+  `curl -s -H "Authorization: token $T" "http://127.0.0.1:8082/api/v1/repos/admin/<repo>/actions/runs?limit=3" | python3 -m json.tool | grep -E '"status"|"conclusion"'`.
+- Log di un job: `curl -sL -H "Authorization: token $T" "http://127.0.0.1:8082/api/v1/repos/admin/<repo>/actions/jobs/<id>/logs"`.
+
+### 3. Cosa sa fare il runner del lab (`ubuntu-latest`)
+
+- Container job: `node:20-bookworm` → `node`, `npm`, `git`, `python3` (3.11) e `apt-get` (si è root,
+  **niente `sudo`**).
+- Non usare `actions/setup-python` su questo runner: fallisce con
+  `The version '3.11' ... was not found`; usa `python3` di sistema e `apt-get install python3-yaml`
+  (come fa il `ci.yml` del lab).
+- Il container job **non ha docker CLI né socket**: i job `build-push` dei template con `docker build`
+  funzionano su runner GitHub-hosted, non su `act-runner` come configurato ora (vedi Note e limiti).
+- `ai-devel-lab run 11 deploy|status|logs|restart|down`; stato runner: `ai-devel-lab module ci-runner status`.
+
 ## Note e limiti
 
 - I workflow del repo `ai-devel-lab` sono scritti per funzionare sia su GitHub-hosted runner sia

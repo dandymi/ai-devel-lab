@@ -28,6 +28,8 @@ log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 # Parametri
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
 PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
+MONITORING_DIR="${MONITORING_DIR:-$LAB_ROOT/monitoring}"
+CI_DIR="${CI_DIR:-$LAB_ROOT/ci}"
 DOMAIN="${DOMAIN:-lab.danielemaraschi.it}"
 
 check_env() {
@@ -59,6 +61,21 @@ update_docker_images() {
     docker compose up -d --remove-orphans
     
     log_info "Immagini Docker aggiornate"
+}
+
+# Aggiorna stack aggiuntivi (osservabilita, ci)
+update_extra_stacks() {
+    local dir name
+    for dir in "$MONITORING_DIR" "$CI_DIR"; do
+        [ -f "$dir/docker-compose.yml" ] || continue
+        name="$(basename "$dir")"
+        log_info "Aggiornamento stack $name..."
+        if ( cd "$dir" && docker compose pull && docker compose up -d --remove-orphans ); then
+            log_info "Stack $name aggiornato"
+        else
+            log_warn "Aggiornamento stack $name fallito"
+        fi
+    done
 }
 
 # Aggiorna tool nel dev box
@@ -166,6 +183,7 @@ main() {
     
     check_env
     update_docker_images
+    update_extra_stacks
     update_dev_tools
     update_litellm
     update_freellmapi
