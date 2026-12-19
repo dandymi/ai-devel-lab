@@ -7,6 +7,11 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e [Se
 
 ### Aggiunto
 
+- `ai-devel-lab config`: gestione interattiva di tutto il `.env` organizzata in 10 moduli
+  (`config/config.schema.conf`), validazione dei tipi, backup `.env.bak`, segreti mascherati;
+  sotto-comandi `list | show | get | set | reset | validate | edit`, `AI_DEVEL_LAB_ENV` per
+  operare su un file alternativo; test automatico in CI.
+- Parametri `MONITORING_DIR`, `CI_DIR`, `GITEA_API` in `config.example.env` e schema.
 - 3 dashboard Grafana provisionate in `templates/stacks/observability/grafana/provisioning/dashboards/`:
   `node-exporter.json` (host), `containers.json` (cAdvisor), `logs.json` (Loki, con variabili).
 - Route Caddy `prometheus.lab.danielemaraschi.it` (UI Prometheus) e `alloy.lab.danielemaraschi.it` (debug Alloy).

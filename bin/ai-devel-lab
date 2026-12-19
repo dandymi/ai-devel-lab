@@ -7,11 +7,12 @@
 # Uso:
 #   ai-devel-lab                    menu interattivo (default)
 #   ai-devel-lab status             stato del lab (aggiorna config/lab-state.json)
-#   ai-devel-lab run <id> [args]    esegue un passo senza menu (01..09)
+#   ai-devel-lab run <id> [args]    esegue un passo senza menu (01..11)
 #   ai-devel-lab doctor             diagnostica client/server
 #   ai-devel-lab shell              shell SSH sul server
 #   ai-devel-lab json               stampa lo state corrente
-#   ai-devel-lab config [show]      modifica o mostra il .env (segreti mascherati)
+#   ai-devel-lab config             configurazione interattiva a moduli (.env)
+#   ai-devel-lab config show|list|get|set|reset|validate|edit
 #   ai-devel-lab init               crea .env da config/config.example.env
 #   ai-devel-lab version            versione
 #   ai-devel-lab help               questo aiuto
@@ -31,7 +32,7 @@
 
 set -u
 
-VERSION="1.3.0"
+VERSION="1.4.0"
 _src="${BASH_SOURCE[0]}"
 while [ -L "$_src" ]; do
   _dir="$(cd -P "$(dirname "$_src")" && pwd)"
@@ -856,11 +857,8 @@ edit_env() {
     log_warn "Nessun editor trovato: imposta EDITOR"
     return 1
   fi
-  if [ ! -f "$ROOT/.env" ]; then
-    cp "$ROOT/config/config.example.env" "$ROOT/.env" && chmod 600 "$ROOT/.env"
-    log_info "Creato $ROOT/.env dal template"
-  fi
-  "$editor" "$ROOT/.env"
+  ensure_env_file || return 1
+  "$editor" "$ENV_FILE"
 }
 
 # --- Menu interattivo -----------------------------------------------------------
@@ -880,7 +878,7 @@ interactive_menu() {
     printf '  8) %s\n' "$(step_label 08)"
     printf '  9) %s\n' "$(step_label 09)"
     printf ' 10) Shell SSH sul server\n'
-    printf ' 11) Modifica .env\n'
+    printf ' 11) Configurazione interattiva (.env a moduli)\n'
     printf ' 12) Doctor / diagnosi\n'
     printf ' 13) Moduli: elenco e stato\n'
     printf ' 14) Piano di esecuzione (dry-run)\n'
@@ -900,7 +898,7 @@ interactive_menu() {
       8) submenu_providers ;;
       9) submenu_ide ;;
       10) open_shell ;;
-      11) edit_env ;;
+      11) config_menu ;;
       12) doctor ;;
       13) cmd_modules ;;
       14) DRY=1; ONLY=""; SKIP=""; FROM=""; PRIO_TMP=""; plan_or_apply 1 ;;
@@ -928,11 +926,11 @@ init_env() {
 }
 
 show_config() {
-  if [ ! -f "$ROOT/.env" ]; then
-    log_warn "$ROOT/.env assente — crealo con: ai-devel-lab init"
+  if [ ! -f "$ENV_FILE" ]; then
+    log_warn "$ENV_FILE assente — crealo con: ai-devel-lab init"
     return 0
   fi
-  printf '%s# %s (segreti mascherati)%s\n' "$C_BOLD" "$ROOT/.env" "$C_NC"
+  printf '%s# %s (segreti mascherati)%s\n' "$C_BOLD" "$ENV_FILE" "$C_NC"
   local line k v
   while IFS= read -r line; do
     case "$line" in
@@ -944,7 +942,276 @@ show_config() {
       *KEY*|*TOKEN*|*PASS*|*SECRET*|*PASSWORD*) v='***' ;;
     esac
     printf '%s=%s\n' "$k" "$v"
-  done < "$ROOT/.env"
+  done < "$ENV_FILE"
+}
+
+# --- Configurazione interattiva (ai-devel-lab config) -----------------------
+SCHEMA_FILE="$ROOT/config/config.schema.conf"
+ENV_FILE="${AI_DEVEL_LAB_ENV:-$ROOT/.env}"
+
+cfg_sections() { awk -F'|' '$1=="section"{print $2}' "$SCHEMA_FILE"; }
+cfg_section_title() { awk -F'|' -v s="$1" '$1=="section" && $2==s {print $3; exit}' "$SCHEMA_FILE"; }
+cfg_section_keys() { awk -F'|' -v s="$1" '$1=="item" && $2==s {print $3}' "$SCHEMA_FILE"; }
+cfg_meta() { awk -F'|' -v k="$1" -v f="$2" '$1=="item" && $3==k {print $f; exit}' "$SCHEMA_FILE"; }
+cfg_is_known() { [ -n "$(cfg_meta "$1" 3)" ]; }
+cfg_has_key() { [ -f "$ENV_FILE" ] && grep -q "^$1=" "$ENV_FILE" 2>/dev/null; }
+cfg_effective() { # valore nel file oppure default dello schema
+  if cfg_has_key "$1"; then cfg_current "$1"; else cfg_default_of "$1"; fi
+}
+cfg_eval() { # valore effettivo come dopo il source del file (variabili espanse)
+  if cfg_has_key "$1"; then
+    bash -c 'set -a; . "$1" >/dev/null 2>&1; set +a; printf "%s" "${!2:-}"' _ "$ENV_FILE" "$1"
+  else
+    cfg_default_of "$1"
+  fi
+}
+cfg_type_of() { cfg_meta "$1" 4; }
+cfg_desc_of() { cfg_meta "$1" 6; }
+cfg_default_of() { cfg_meta "$1" 5; }
+
+cfg_current() { # valore effettivo nel file .env (senza quote/escape)
+  local key="$1" line val
+  [ -f "$ENV_FILE" ] || { printf ''; return 0; }
+  line="$(grep -m1 "^${key}=" "$ENV_FILE" 2>/dev/null || true)"
+  [ -n "$line" ] || { printf ''; return 0; }
+  val="${line#*=}"
+  case "$val" in
+    \"*\") val="${val#\"}"; val="${val%\"}" ;;
+    \'*\') val="${val#\'}"; val="${val%\'}" ;;
+  esac
+  printf '%s' "$val" | sed -e 's/\\"/"/g' -e 's/\\\$/$/g' -e 's/\\\\/\\/g'
+}
+
+cfg_escape() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/\$/\\$/g' -e 's/`/\\`/g'; }
+
+cfg_display() { # valore tipo
+  local v="$1" t="$2"
+  case "$t" in
+    secret) if [ -n "$v" ]; then printf '***'; else printf '(vuoto)'; fi ;;
+    *)      if [ -n "$v" ]; then printf '%s' "$v"; else printf '(vuoto)'; fi ;;
+  esac
+}
+
+cfg_check_type() { # tipo valore -> messaggio su stdout, rc=1 se non valido
+  local t="$1" v="$2" allowed
+  case "$t" in
+    int)
+      case "$v" in ''|*[!0-9]*) printf 'deve essere un numero intero'; return 1 ;; esac ;;
+    bool)
+      case "$v" in true|false) ;; *) printf 'deve essere true o false'; return 1 ;; esac ;;
+    enum:*)
+      allowed="${t#enum:}"
+      case ",$allowed," in *",$v,"*) ;; *) printf 'valori ammessi: %s' "$allowed"; return 1 ;; esac ;;
+  esac
+  return 0
+}
+
+ensure_env_file() {
+  if [ ! -f "$ENV_FILE" ]; then
+    mkdir -p "$(dirname "$ENV_FILE")" 2>/dev/null || true
+    cp "$ROOT/config/config.example.env" "$ENV_FILE" || return 1
+    chmod 600 "$ENV_FILE" 2>/dev/null || true
+    log_info "Creato $ENV_FILE dal template"
+  fi
+}
+
+cfg_backup() {
+  [ -f "$ENV_FILE" ] || { log_warn "$ENV_FILE assente"; return 0; }
+  cp "$ENV_FILE" "$ENV_FILE.bak" && log_info "Backup: $ENV_FILE.bak"
+}
+
+cfg_set() { # CHIAVE VALORE
+  local key="$1" value="$2" t err esc line tmp
+  if ! cfg_is_known "$key"; then
+    log_error "Chiave sconosciuta: $key (vedi: ai-devel-lab config list)"
+    return 2
+  fi
+  t="$(cfg_type_of "$key")"
+  case "$t" in bool) value="$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" ;; esac
+  if ! err="$(cfg_check_type "$t" "$value")"; then
+    log_error "Valore non valido per $key: $err"
+    return 2
+  fi
+  ensure_env_file || return 1
+  esc="$(cfg_escape "$value")"
+  line="$key=\"$esc\""
+  tmp="$(mktemp "${TMPDIR:-/tmp}/ai-devel-lab-env.XXXXXX")" || return 1
+  K="$key=" NV="$line" awk 'BEGIN{k=ENVIRON["K"]; nv=ENVIRON["NV"]; done=0}
+    index($0,k)==1 { if(!done){print nv; done=1}; next }
+    {print}
+    END{ if(!done) print nv }' "$ENV_FILE" > "$tmp" || { rm -f "$tmp"; return 1; }
+  cp "$ENV_FILE" "$ENV_FILE.bak" 2>/dev/null || true
+  cat "$tmp" > "$ENV_FILE"
+  rm -f "$tmp"
+  chmod 600 "$ENV_FILE" 2>/dev/null || true
+  export "$key=$value" 2>/dev/null || true
+  log_info "$key aggiornato in $ENV_FILE"
+  return 0
+}
+
+cmd_config_get() {
+  local key="${1:-}"
+  [ -n "$key" ] || { log_error "Uso: ai-devel-lab config get <CHIAVE>"; return 2; }
+  cfg_is_known "$key" || { log_error "Chiave sconosciuta: $key"; return 2; }
+  cfg_eval "$key"; printf '\n'
+}
+
+cmd_config_list() {
+  local sec title count n=1
+  printf '%sModuli di configurazione%s — %s\n\n' "$C_BOLD" "$C_NC" "$ENV_FILE"
+  for sec in $(cfg_sections); do
+    title="$(cfg_section_title "$sec")"
+    count="$(cfg_section_keys "$sec" | grep -c .)"
+    printf '  %2d) %-40s %-14s (%s parametri)\n' "$n" "$title" "$sec" "$count"
+    n=$((n+1))
+  done
+  printf '\nSotto-comandi: config [interactive] | show | list | get <K> | set <K> <V> | reset <K> | validate | edit\n'
+}
+
+cmd_config_validate() {
+  local key t v eff err errors=0 warned=0 total=0
+  [ -f "$ENV_FILE" ] || { log_error ".env assente: $ENV_FILE"; return 1; }
+  while IFS= read -r key; do
+    [ -n "$key" ] || continue
+    total=$((total+1))
+    t="$(cfg_type_of "$key")"
+    if cfg_has_key "$key"; then
+      v="$(cfg_current "$key")"
+      if [ -z "$v" ]; then
+        case "$t" in
+          secret|string|path|list) printf '  -  %-22s vuoto (opzionale)\n' "$key"; warned=$((warned+1)) ;;
+          *) printf '  ERR %-22s vuoto non valido (%s)\n' "$key" "$t"; errors=$((errors+1)) ;;
+        esac
+        continue
+      fi
+      eff="$v"
+    else
+      eff="$(cfg_default_of "$key")"
+      if [ -z "$eff" ]; then
+        printf '  -  %-22s assente, default vuoto (opzionale)\n' "$key"
+        warned=$((warned+1))
+        continue
+      fi
+    fi
+    if ! err="$(cfg_check_type "$t" "$eff")"; then
+      printf '  ERR %-22s %s (valore: %s)\n' "$key" "$err" "$eff"
+      errors=$((errors+1))
+    fi
+  done <<EOF
+$(awk -F'|' '$1=="item"{print $3}' "$SCHEMA_FILE")
+EOF
+  for key in PROJECT_NAME LAB_ROOT PROJECT_PATH DOMAIN; do
+    if cfg_has_key "$key"; then
+      v="$(cfg_current "$key")"
+      [ -n "$v" ] || { printf '  ERR %-22s obbligatoria ma vuota\n' "$key"; errors=$((errors+1)); }
+    fi
+  done
+  if [ "$errors" -eq 0 ]; then
+    log_info "Configurazione valida ($total parametri, $warned vuoti opzionali)"
+    return 0
+  fi
+  log_error "$errors errori in $ENV_FILE"
+  return 1
+}
+
+config_edit_key() {
+  local key="$1" t v newv
+  t="$(cfg_type_of "$key")"
+  v="$(cfg_effective "$key")"
+  printf '  Valore attuale: %s\n' "$(cfg_display "$v" "$t")"
+  case "$t" in
+    enum:*) printf '  Valori ammessi: %s\n' "${t#enum:}" ;;
+    bool)   printf '  Valori ammessi: true, false\n' ;;
+  esac
+  if [ "$t" = "secret" ]; then
+    read -r -s -p "  Nuovo valore per $key (invio = annulla, - = svuota): " newv || { printf '\n'; return 0; }
+    printf '\n'
+  else
+    read -r -p "  Nuovo valore per $key (invio = annulla, - = svuota): " newv || return 0
+  fi
+  if [ -z "$newv" ]; then
+    log_info "Nessuna modifica"
+    return 0
+  fi
+  [ "$newv" = "-" ] && newv=""
+  cfg_set "$key" "$newv"
+}
+
+config_section_menu() {
+  local sec="$1" keys=() k i sel idx v t disp
+  while IFS= read -r k; do
+    [ -n "$k" ] && keys+=("$k")
+  done <<EOF
+$(cfg_section_keys "$sec")
+EOF
+  while true; do
+    printf '\n%s[%s]%s %s\n' "$C_BOLD" "$sec" "$C_NC" "$(cfg_section_title "$sec")"
+    i=1
+    for k in "${keys[@]}"; do
+      v="$(cfg_effective "$k")"
+      t="$(cfg_type_of "$k")"
+      disp="$(cfg_display "$v" "$t")"
+      cfg_has_key "$k" || disp="$disp (default)"
+      printf '  %2d) %-20s = %s\n' "$i" "$k" "$disp"
+      printf '      %s\n' "$(cfg_desc_of "$k")"
+      i=$((i+1))
+    done
+    printf '  b) backup .env   e) apri editor   0) indietro\n'
+    read -r -p "Chiave da modificare [0]: " sel || return 0
+    case "$sel" in
+      ''|0|q|Q) return 0 ;;
+      b) cfg_backup ;;
+      e) edit_env ;;
+      *)
+        case "$sel" in *[!0-9]*) log_warn "Scelta non valida: $sel"; continue ;; esac
+        if [ "$sel" -ge 1 ] && [ "$sel" -le ${#keys[@]} ]; then
+          idx=$((sel - 1))
+          config_edit_key "${keys[$idx]}"
+        else
+          log_warn "Scelta non valida: $sel"
+        fi
+        ;;
+    esac
+  done
+}
+
+config_menu() {
+  local secs=() s sel title count i=1
+  ensure_env_file || return 1
+  while IFS= read -r s; do
+    [ -n "$s" ] && secs+=("$s")
+  done <<EOF
+$(cfg_sections)
+EOF
+  while true; do
+    printf '\n%sConfigurazione ai-devel-lab%s — %s\n' "$C_BOLD" "$C_NC" "$ENV_FILE"
+    printf 'Valori mascherati per le chiavi segrete; backup in %s.bak a ogni scrittura.\n\n' "$ENV_FILE"
+    i=1
+    for s in "${secs[@]}"; do
+      title="$(cfg_section_title "$s")"
+      count="$(cfg_section_keys "$s" | grep -c .)"
+      printf '  %2d) %-40s %-14s (%s parametri)\n' "$i" "$title" "$s" "$count"
+      i=$((i+1))
+    done
+    printf '\n  s) mostra tutti i parametri (mascherati)   v) valida configurazione\n'
+    printf '  b) backup .env   e) apri editor   0) esci\n'
+    read -r -p "Modulo: " sel || return 0
+    case "$sel" in
+      ''|0|q|Q) return 0 ;;
+      s) show_config ;;
+      v) cmd_config_validate || true ;;
+      b) cfg_backup ;;
+      e) edit_env ;;
+      *)
+        case "$sel" in *[!0-9]*) log_warn "Scelta non valida: $sel"; continue ;; esac
+        if [ "$sel" -ge 1 ] && [ "$sel" -le ${#secs[@]} ]; then
+          config_section_menu "${secs[$((sel - 1))]}"
+        else
+          log_warn "Scelta non valida: $sel"
+        fi
+        ;;
+    esac
+  done
 }
 
 usage() {
@@ -962,12 +1229,15 @@ Uso:
   ai-devel-lab apply [opzioni]    esegue i moduli in ordine di priorita
                                   [--only a,b] [--skip c] [--from nome]
                                   [--priority nome=N] [--dry-run] [--yes] [--force]
-  ai-devel-lab run <id> [args]    esegue un passo grezzo senza menu (01..09)
+  ai-devel-lab run <id> [args]    esegue un passo grezzo senza menu (01..11)
   ai-devel-lab status             stato del lab (aggiorna config/lab-state.json)
   ai-devel-lab doctor             diagnostica client/server
   ai-devel-lab shell              shell SSH sul server
   ai-devel-lab json               stampa lo state JSON
-  ai-devel-lab config [show]      modifica (default) o mostra il .env
+  ai-devel-lab config             configurazione interattiva a moduli (.env)
+  ai-devel-lab config <sub>       show | list | get <K> | set <K> <V>
+                                  reset <K> | validate | edit
+                                  (AI_DEVEL_LAB_ENV=/path/.env per un altro file)
   ai-devel-lab init               crea .env da config/config.example.env
   ai-devel-lab version            versione
   ai-devel-lab help               questo aiuto
@@ -1047,7 +1317,25 @@ case "$cmd" in
     init_env
     ;;
   config|--config)
-    if [ "${2:-}" = "show" ]; then show_config; else edit_env; fi
+    shift
+    case "${1:-interactive}" in
+      interactive|menu) config_menu ;;
+      show) show_config ;;
+      list|ls|moduli) cmd_config_list ;;
+      get) cmd_config_get "${2:-}" ;;
+      set)
+        [ $# -ge 3 ] || { log_error "Uso: ai-devel-lab config set <CHIAVE> <VALORE>"; exit 2; }
+        cfg_set "$2" "$3" || exit $?
+        ;;
+      reset)
+        [ $# -ge 2 ] || { log_error "Uso: ai-devel-lab config reset <CHIAVE>"; exit 2; }
+        cfg_is_known "$2" || { log_error "Chiave sconosciuta: $2"; exit 2; }
+        cfg_set "$2" "$(cfg_default_of "$2")" || exit $?
+        ;;
+      validate|check) cmd_config_validate || exit $? ;;
+      edit|open) edit_env ;;
+      *) log_error "Sotto-comando config sconosciuto: $1"; exit 2 ;;
+    esac
     ;;
   *)
     log_error "Comando sconosciuto: $cmd"

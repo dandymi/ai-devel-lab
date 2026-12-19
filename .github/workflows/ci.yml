@@ -90,3 +90,23 @@ jobs:
           ./bin/ai-devel-lab modules
           ./bin/ai-devel-lab plan --dry-run
           ./bin/ai-devel-lab apply --dry-run
+
+      - name: CLI config (file temporaneo)
+        run: |
+          T="$(mktemp)"
+          cp config/config.example.env "$T"
+          chmod 600 "$T"
+          export AI_DEVEL_LAB_ENV="$T"
+          ./bin/ai-devel-lab config list
+          ./bin/ai-devel-lab config validate
+          [ "$(./bin/ai-devel-lab config get LAB_MODE)" = "auto" ]
+          ./bin/ai-devel-lab config set LAB_MODE local
+          [ "$(./bin/ai-devel-lab config get LAB_MODE)" = "local" ]
+          ./bin/ai-devel-lab config set SSH_PORT 2200
+          [ "$(./bin/ai-devel-lab config get SSH_PORT)" = "2200" ]
+          if ./bin/ai-devel-lab config set LAB_MODE sbagliato 2>/dev/null; then echo "atteso errore"; exit 1; fi
+          ./bin/ai-devel-lab config reset LAB_MODE
+          [ "$(./bin/ai-devel-lab config get LAB_MODE)" = "auto" ]
+          printf '2\n1\nlocal\n0\n0\n' | ./bin/ai-devel-lab config interactive >/dev/null
+          [ "$(./bin/ai-devel-lab config get LAB_MODE)" = "local" ]
+          echo "OK config CLI"

@@ -5,7 +5,7 @@ Questo file guida gli assistenti AI (Hermes, OpenCode, Pi, Codex, Claude Code, C
 ## Cos'è il progetto
 
 Repository di automazione per un ambiente di sviluppo AI su VPS (Docker Compose + Tailscale + Caddy).
-Tutte le operazioni passano dal CLI `bin/ai-devel-lab` (comando `ai-devel-lab` dopo `make install`), che mantiene lo stato aggiornato in `config/lab-state.json`.
+Tutte le operazioni passano dal CLI `bin/ai-devel-lab` (comando `ai-devel-lab` dopo `make install`), che mantiene lo stato aggiornato in `config/lab-state.json`. La configurazione (.env) si gestisce da `ai-devel-lab config` (menu interattivo a moduli) oppure con `config list|show|get|set|reset|validate|edit`; lo schema è in `config/config.schema.conf`.
 
 ## Regole di lavoro
 
@@ -57,6 +57,7 @@ Architettura a moduli: catalogo in `config/modules.conf`
 | `templates/deploy/` | 13 template CI/CD per stack (10 linguaggi + electron + cli-cross + ai-harness) |
 | `scripts/utils.sh` | Funzioni condivise degli script |
 | `config/config.example.env` | Template di parametrizzazione |
+| `config/config.schema.conf` | Schema del .env per `ai-devel-lab config` (moduli, chiavi, tipi, default, descrizioni) |
 | `config/modules.conf` | Catalogo moduli concettuali (priorità, dipendenze, passi, servizi) |
 | `config/lab-state.json` | Stato corrente (generato/aggiornato dal CLI) |
 | `docs/MODULI.md` | Guida ai moduli e ai comandi di gestione |

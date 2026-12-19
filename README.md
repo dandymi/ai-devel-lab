@@ -14,6 +14,7 @@ ai-devel-lab/
 ├── AGENTS.md                      # Istruzioni per assistenti AI
 ├── config/
 │   ├── config.example.env         # Template configurazione
+│   ├── config.schema.conf         # Schema .env per `ai-devel-lab config` (moduli, tipi, default)
 │   ├── modules.conf               # Catalogo moduli (priorità, dipendenze, passi, servizi)
 │   ├── modules.local.conf         # Override priorità locali (non versionato)
 │   ├── lab-state.example.json     # Schema dello state
@@ -91,11 +92,15 @@ aggiornamenti, backup, knowledge, CI/CD, provider LLM, IDE/ADE, shell SSH, docto
 ```bash
 ai-devel-lab              # menu interattivo (default)
 ai-devel-lab status       # stato del lab + aggiorna config/lab-state.json
-ai-devel-lab run 03       # esegue un passo senza menu (01..09)
+ai-devel-lab run 03       # esegue un passo senza menu (01..11)
 ai-devel-lab doctor       # diagnostica client/server
 ai-devel-lab shell        # shell SSH sul server
 ai-devel-lab json         # state in JSON
+ai-devel-lab config       # configurazione interattiva a moduli (.env)
+ai-devel-lab config list  # moduli di configurazione
 ai-devel-lab config show  # mostra .env (segreti mascherati)
+ai-devel-lab config set SSH_PORT 2222
+ai-devel-lab config validate
 ai-devel-lab init         # crea .env dal template
 
 # Moduli concettuali (priorità, dipendenze, gestione separata)

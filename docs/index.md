@@ -39,6 +39,7 @@ ai-devel-lab/
 ├── AGENTS.md                          # Istruzioni per assistenti AI
 ├── config/
 │   ├── config.example.env            # Template configurazione
+│   ├── config.schema.conf            # Schema .env per `ai-devel-lab config`
 │   ├── modules.conf                  # Catalogo moduli (priorità, dipendenze, passi, servizi)
 │   ├── lab-state.example.json        # Schema dello state
 │   └── lab-state.json                # Stato corrente (generato da ai-devel-lab)

@@ -171,6 +171,51 @@ IDE_ACCESS=true
 VS_CODE_PORT=9222
 ```
 
+## Gestione interattiva: `ai-devel-lab config`
+
+Tutti i parametri di `.env` si gestiscono dalla CLI, senza aprire il file a mano.
+Lo schema (moduli, chiavi, tipi, default, descrizioni) sta in `config/config.schema.conf`;
+il menu si genera da lì, quindi aggiungere un parametro = aggiungere una riga allo schema
+(e una voce in `config/config.example.env`).
+
+```bash
+ai-devel-lab config                 # menu interattivo a moduli (default)
+ai-devel-lab config list            # elenco moduli con numero di parametri
+ai-devel-lab config show            # tutti i parametri (segreti mascherati ***)
+ai-devel-lab config get <CHIAVE>    # stampa il valore
+ai-devel-lab config set <CHIAVE> <VALORE>
+ai-devel-lab config reset <CHIAVE>  # riporta al default dello schema
+ai-devel-lab config validate        # controlla tipi (int/bool/enum) e obbligatorie
+ai-devel-lab config edit            # apre .env nell'editor ($EDITOR, nano, vim, notepad)
+ai-devel-lab config interactive     # come `config` senza argomenti
+```
+
+Moduli di configurazione (menu interattivo: scegli il modulo, poi la chiave):
+
+| Modulo | ID | Parametri |
+|---|---|---|
+| Base, dominio e percorsi | `base` | PROJECT_NAME, LAB_ROOT, WORKSPACE_PATH, PROJECT_PATH, DOMAIN, SUBDOMAINS, TAILNET_NAME, SERVER_IP |
+| Accesso, SSH e modalità | `access` | LAB_MODE, SERVER_NAME, SSH_USER, SSH_HOST, SSH_PORT, SSH_KEY |
+| Container e servizi | `containers` | COMPOSE_FILE, DEV_BOX_NAME, GIT_SERVER_*, LLM_ROUTER_*, FREEMAPPI_*, CADDY_*, PORTAINER_PORT |
+| Osservabilità e CI/CD | `observability` | MONITORING_DIR, CI_DIR, GITEA_API |
+| Dev box | `devbox` | CONTAINER_TOOLS |
+| Provider LLM | `llm` | LLM_PROVIDERS, OPENAI_API_KEY, GROQ_API_KEY, GOOGLE_API_KEY, ANTHROPIC_API_KEY |
+| IDE/ADE | `ide` | IDE_ACCESS, ADE_PORT |
+| Backup, segreti e knowledge | `backup` | BACKUP_PATH, SECRETS_PATH, KNOWLEDGE_PATH |
+| Git e registry | `git` | GIT_LOCAL_URL, GIT_PUBLIC_URL |
+| Logging | `logging` | LOG_LEVEL, LOG_RETENTION_DAYS |
+
+Note:
+- le chiavi di tipo `secret` (API key) sono mostrate come `***` e l'input non fa eco;
+  nel menu, `-` svuota un valore, INVIO annulla;
+- a ogni scrittura viene fatto un backup in `.env.bak` e il file resta `600`;
+- `config set` valida il tipo: `int` (numero), `bool` (`true|false`), `enum` (`LAB_MODE` =
+  `auto|local|remote`, `LOG_LEVEL` = `debug|info|warn|error`); chiave sconosciuta → errore rc=2;
+- `AI_DEVEL_LAB_ENV=/path/.env ai-devel-lab config ...` opera su un file diverso (usato anche nei test CI);
+- il `.env` modificato è quello del repo su cui gira la CLI: sul VPS è la configurazione operativa
+  degli script; sul desktop contiene i parametri di connessione (`SSH_*`, `LAB_MODE`). Per allinearlo
+  al server copialo a mano (mai incollarlo in chat/log).
+
 ## Validazione Parametri
 
 Gli script validano automaticamente:
