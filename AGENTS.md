@@ -4,7 +4,7 @@ Questo file guida gli assistenti AI (Hermes, OpenCode, Pi, Codex, Claude Code, C
 
 ## Cos'è il progetto
 
-Repository di automazione per un ambiente di sviluppo AI su VPS (Docker Compose + Tailscale + Caddy).
+Repository di automazione per un ambiente di sviluppo AI su VPS (Docker Compose + Caddy; accesso al server via SSH, con Tailscale consigliato ma opzionale: `NETWORK_MODE=tailscale|direct`).
 Tutte le operazioni passano dal CLI `bin/ai-devel-lab` (comando `ai-devel-lab` dopo `make install`), che mantiene lo stato aggiornato in `config/lab-state.json`. La configurazione (.env) si gestisce da `ai-devel-lab config` (menu interattivo a moduli) oppure con `config list|show|get|set|reset|validate|edit`; lo schema è in `config/config.schema.conf`.
 
 ## Regole di lavoro
@@ -68,6 +68,6 @@ Architettura a moduli: catalogo in `config/modules.conf`
 ## Contesto del lab (riferimento)
 
 - VPS: Ubuntu 24.04, stack sotto `/opt/arch`, gruppi `infra` `common` `devel` `agents` `ade` `gateway_gateway`.
-- Ingresso unico: Tailscale 443 → Caddy :4430. Porte solo su `127.0.0.1` o IP tailnet.
+- Ingresso: con `NETWORK_MODE=tailscale` (consigliato) Tailscale 443 → Caddy :4430 e porte solo su `127.0.0.1` o IP tailnet; con `NETWORK_MODE=direct` (nessun Tailscale) accesso SSH diretto su `SERVER_IP` e solo le porte effettivamente pubblicate esposte. Non assumere Tailscale come obbligatorio.
 - Accesso tipico dall'esterno: `ssh -i ~/.ssh/ed25519.hostinger.agent vps-agent`.
 - Registry git: Gitea (`git.lab…`, origin) + GitHub (vetrina).

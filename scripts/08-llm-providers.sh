@@ -30,7 +30,9 @@ log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
 PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
 DOMAIN="${DOMAIN:-lab.danielemaraschi.it}"
-SERVER_IP="${SERVER_IP:-100.89.99.65}"
+SERVER_IP="${SERVER_IP:-}"
+NETWORK_MODE="${NETWORK_MODE:-tailscale}"
+TAILNET_NAME="${TAILNET_NAME:-}"
 
 # Default action
 ACTION="${1:-status}"

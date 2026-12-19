@@ -35,7 +35,9 @@ SECRETS_PATH="${SECRETS_PATH:-$LAB_ROOT/secrets}"
 DOMAIN="${DOMAIN:-lab.danielemaraschi.it}"
 SUBDOMAINS="${SUBDOMAINS:-git,vault,mail,lab}"
 DEV_BOX_NAME="${DEV_BOX_NAME:-dev}"
-SERVER_IP="${SERVER_IP:-100.89.99.65}"
+SERVER_IP="${SERVER_IP:-}"
+NETWORK_MODE="${NETWORK_MODE:-tailscale}"
+TAILNET_NAME="${TAILNET_NAME:-}"
 
 check_env() {
     local required_vars=("PROJECT_PATH" "DOMAIN" "SERVER_IP")

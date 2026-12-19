@@ -34,7 +34,9 @@ SECRETS_PATH="${SECRETS_PATH:-$LAB_ROOT/secrets}"
 DOMAIN="${DOMAIN:-lab.danielemaraschi.it}"
 DEV_BOX_NAME="${DEV_BOX_NAME:-dev}"
 SERVER_NAME="${SERVER_NAME:-srv1619230}"
-SERVER_IP="${SERVER_IP:-100.89.99.65}"
+SERVER_IP="${SERVER_IP:-}"
+NETWORK_MODE="${NETWORK_MODE:-tailscale}"
+TAILNET_NAME="${TAILNET_NAME:-}"
 SSH_HOST="${SSH_HOST:-$SERVER_IP}"
 SSH_USER="${SSH_USER:-agent}"
 SSH_PORT="${SSH_PORT:-22}"
@@ -322,8 +324,12 @@ SSHCONFIG_EOF
     log_info "Tunnel IDE: ssh -F $ssh_config dev-tunnel"
 }
 
-# Configura Tailscale
+# Configura Tailscale (solo con NETWORK_MODE=tailscale)
 setup_tailscale() {
+    if [[ "$NETWORK_MODE" != "tailscale" ]]; then
+        log_info "NETWORK_MODE=$NETWORK_MODE: Tailscale non richiesto, salto la configurazione"
+        return 0
+    fi
     log_info "Configurazione Tailscale..."
     
     # Aggiungi tag per il server

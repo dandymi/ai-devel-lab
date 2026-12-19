@@ -31,7 +31,7 @@ Jenkins (JVM, ~1 GB) e GitLab CE (≥ 4 GB RAM, ~10 GB disco) sono stati scartat
 Rete docker: `monitoring` (interna). Dati in bind mount `./data/<servizio>`.
 Limiti RAM: prometheus 192m, node 48m, cadvisor 160m, loki 224m, alloy 160m, grafana 512m.
 
-UI pubblicate via Caddy (wildcard `*.lab.danielemaraschi.it`, solo tailnet):
+UI pubblicate via Caddy (wildcard `*.lab.danielemaraschi.it`; raggiungibili dalla rete privata del lab — tailnet con `NETWORK_MODE=tailscale`, oppure secondo il proprio accesso con `NETWORK_MODE=direct`):
 
 | UI | URL | A cosa serve |
 |---|---|---|
@@ -75,7 +75,7 @@ Via CLI a moduli: `ai-devel-lab module observability status|apply` (priorità 95
 
 ### Accesso a Grafana
 
-- URL: `https://grafana.lab.danielemaraschi.it` (tailnet), utente `admin`.
+- URL: `https://grafana.lab.danielemaraschi.it` (rete privata del lab), utente `admin`.
 - Password: la trovi sul VPS in `/opt/arch/monitoring/.env` (`GF_SECURITY_ADMIN_PASSWORD`), file 600.
   Da qui: `ssh -i ~/.ssh/ed25519.hostinger.agent agent@100.89.99.65 'grep GF_SECURITY_ADMIN_PASSWORD /opt/arch/monitoring/.env'`
   (non incollarla in chat/log).

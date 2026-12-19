@@ -70,8 +70,10 @@ LAB_ROOT="${LAB_ROOT:-/opt/arch}"
 WORKSPACE_PATH="${WORKSPACE_PATH:-$LAB_ROOT/devel/workspace}"
 PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
 COMPOSE_FILE="${COMPOSE_FILE:-$PROJECT_PATH/docker-compose.yml}"
-SERVER_NAME="${SERVER_NAME:-srv1619230}"
-SERVER_IP="${SERVER_IP:-100.89.99.65}"
+SERVER_NAME="${SERVER_NAME:-}"
+NETWORK_MODE="${NETWORK_MODE:-tailscale}"
+TAILNET_NAME="${TAILNET_NAME:-}"
+SERVER_IP="${SERVER_IP:-}"
 SSH_USER="${SSH_USER:-agent}"
 SSH_HOST="${SSH_HOST:-$SERVER_IP}"
 SSH_PORT="${SSH_PORT:-22}"
@@ -258,6 +260,12 @@ refresh_state() {
       st_set docker "no"
       st_set containers_running "0"
     fi
+  elif [ -z "$SSH_HOST" ]; then
+    st_set target "non configurato (imposta SERVER_IP/SSH_HOST)"
+    st_set server "$SERVER_NAME"
+    st_set reachable "no"
+    st_set docker "no"
+    st_set containers_running "0"
   else
     st_set target "${TARGET}:${SSH_PORT} (${SERVER_NAME})"
     st_set server "$SERVER_NAME"
@@ -727,7 +735,8 @@ doctor() {
   local ok=0
   printf '%s== Doctor ai-devel-lab ==%s\n' "$C_BOLD" "$C_NC"
   printf '  Client:  %s (bash %s)\n' "$(detect_os)" "${BASH_VERSION}"
-  printf '  Modalita: %s  ->  %s\n' "$MODE" "$( [ "$MODE" = local ] && hostname || printf '%s@%s:%s (%s)' "$SSH_USER" "$SSH_HOST" "$SSH_PORT" "$SERVER_NAME" )"
+  printf '  Modalita: %s  ->  %s\n' "$MODE" "$( [ "$MODE" = local ] && hostname || printf '%s@%s:%s (%s)' "$SSH_USER" "${SSH_HOST:-?}" "$SSH_PORT" "${SERVER_NAME:-?}" )"
+  printf '  Rete:     NETWORK_MODE=%s%s\n' "$NETWORK_MODE" "$( [ "$NETWORK_MODE" = tailscale ] && [ -n "$TAILNET_NAME" ] && printf ' (tailnet %s)' "$TAILNET_NAME" )"
 
   if ! command -v ssh >/dev/null 2>&1; then
     log_error "ssh non trovato nel PATH"; ok=1
@@ -735,18 +744,38 @@ doctor() {
     log_info "ssh presente"
   fi
 
+  case "$NETWORK_MODE" in
+    tailscale)
+      if command -v tailscale >/dev/null 2>&1; then
+        if tailscale status >/dev/null 2>&1; then log_info "tailscale: connesso sul client"; else log_warn "tailscale installato ma non connesso (tailscale up)"; fi
+      else
+        log_warn "NETWORK_MODE=tailscale ma tailscale non presente su questo client (oppure usa NETWORK_MODE=direct)"
+      fi
+      ;;
+    direct) log_info "rete: accesso diretto (NESSUN requisito Tailscale)" ;;
+    *) log_warn "NETWORK_MODE non valido: $NETWORK_MODE (usa tailscale|direct)" ; ok=1 ;;
+  esac
   if [ "$MODE" = "remote" ]; then
-    if [ -f "$SSH_KEY" ]; then
+    if [ -z "$SSH_HOST" ]; then
+      log_error "SERVER_IP/SSH_HOST non configurato: imposta NETWORK_MODE e SERVER_IP con 'ai-devel-lab config'"
+      ok=1
+    elif [ -f "$SSH_KEY" ]; then
       log_info "chiave SSH presente: $SSH_KEY"
     else
       log_warn "chiave SSH non trovata: $SSH_KEY (imposta SSH_KEY nel .env)"
       ok=1
     fi
-    if ssh "${SSH_ARGS[@]}" "$TARGET" 'echo ok' >/dev/null 2>&1; then
-      log_info "connessione SSH a $TARGET riuscita"
-    else
-      log_error "connessione SSH a $TARGET fallita (tailnet attivo? chiave corretta? porta $SSH_PORT?)"
-      ok=1
+    if [ -n "$SSH_HOST" ]; then
+      if ssh "${SSH_ARGS[@]}" "$TARGET" 'echo ok' >/dev/null 2>&1; then
+        log_info "connessione SSH a $TARGET riuscita"
+      else
+        if [ "$NETWORK_MODE" = "tailscale" ]; then
+          log_error "connessione SSH a $TARGET fallita (chiave corretta? porta $SSH_PORT? tailnet attivo su client e server?)"
+        else
+          log_error "connessione SSH a $TARGET fallita (chiave corretta? porta $SSH_PORT? firewall del server?)"
+        fi
+        ok=1
+      fi
     fi
   else
     if command -v docker >/dev/null 2>&1; then
@@ -1100,11 +1129,9 @@ cmd_config_validate() {
   done <<EOF
 $(awk -F'|' '$1=="item"{print $3}' "$SCHEMA_FILE")
 EOF
-  for key in PROJECT_NAME LAB_ROOT PROJECT_PATH DOMAIN; do
-    if cfg_has_key "$key"; then
-      v="$(cfg_current "$key")"
-      [ -n "$v" ] || { printf '  ERR %-22s obbligatoria ma vuota\n' "$key"; errors=$((errors+1)); }
-    fi
+  for key in PROJECT_NAME LAB_ROOT PROJECT_PATH DOMAIN SERVER_IP; do
+    v="$(cfg_current "$key")"; [ -n "$v" ] || v="$(cfg_default_of "$key")"
+    [ -n "$v" ] || { printf '  ERR %-22s obbligatoria ma vuota\n' "$key"; errors=$((errors+1)); }
   done
   if [ "$errors" -eq 0 ]; then
     log_info "Configurazione valida ($total parametri, $warned vuoti opzionali)"

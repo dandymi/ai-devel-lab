@@ -78,19 +78,19 @@ docker logs gitea | grep -i "database"
 
 **Sintomo:** `ssh: connect to host ... port 22: Connection refused`
 
-**Soluzione:**
+**Soluzione:** distingui in base a `NETWORK_MODE` nel `.env` (`ai-devel-lab config get NETWORK_MODE`):
 ```bash
-# 1. Verifica Tailscale
+# Con NETWORK_MODE=tailscale (consigliato): il server è raggiungibile solo dal tailnet
 tailscale status
-
-# 2. Verifica firewall
-sudo ufw status
-
-# 3. Controlla sshd
-sudo systemctl status sshd
-
-# 4. Re-connect tailscale
 sudo tailscale up --auth-token <TOKEN>
+
+# Con NETWORK_MODE=direct (nessun Tailscale): verifica IP/hostname e porte del server
+ssh -v agent@<SERVER_IP> -p <SSH_PORT>
+
+# Comuni
+sudo ufw status
+sudo systemctl status sshd
+nc -vz <SERVER_IP> <SSH_PORT>
 ```
 
 ## Problemi LLM

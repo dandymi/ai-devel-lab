@@ -10,7 +10,7 @@ Progetto `ai-devel-lab` per la gestione completa di un ambiente di sviluppo serv
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                        FRONT DOOR (Tailscale)                   │
+│           FRONT DOOR (rete privata: Tailscale o direct)         │
 │  100.89.99.65:443 → TCP → Caddy:4430 (HTTPS ACME deSEC)       │
 │  100.89.99.65:9119 → TCP → Hermes Gateway:9120              │
 └────────────────────────┬────────────────────────────────────────┘
@@ -103,7 +103,9 @@ Principale:
 - `PROJECT_NAME` - Nome progetto
 - `DOMAIN` - Dominio principale
 - `SUBDOMAINS` - Sottodomini separati da virgola
-- `SERVER_IP` - IP tailnet server
+- `NETWORK_MODE` - `tailscale` (consigliato) o `direct` (SSH diretto, nessun Tailscale)
+- `SERVER_IP` - IP/hostname del server per SSH e URL (tailnet o pubblico secondo `NETWORK_MODE`)
+- `TAILNET_NAME` - opzionale, solo con `NETWORK_MODE=tailscale`
 - `DEV_BOX_NAME` - Nome container dev
 - `LLM_PROVIDERS` - Provider LLM separati da virgola
 - `IDE_ACCESS` - Abilita tunneling IDE

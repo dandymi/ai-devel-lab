@@ -12,7 +12,7 @@
 # - Installa dipendenze di sistema
 # - Prepara struttura cartelle
 # - Configura UFW firewall
-# - Verifica Tailscale
+# - Verifica Tailscale (solo se NETWORK_MODE=tailscale; rete diretta supportata)
 # ============================================================================
 
 set -euo pipefail
@@ -32,9 +32,10 @@ LAB_ROOT="${LAB_ROOT:-/opt/arch}"
 PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
 DOMAIN="${DOMAIN:-lab.danielemaraschi.it}"
 SUBDOMAINS="${SUBDOMAINS:-git,vault,mail,lab}"
-TAILNET_NAME="${TAILNET_NAME:-jackalope-inanga}"
-SERVER_NAME="${SERVER_NAME:-srv1619230}"
-SERVER_IP="${SERVER_IP:-100.89.99.65}"
+SERVER_NAME="${SERVER_NAME:-}"
+SERVER_IP="${SERVER_IP:-}"
+NETWORK_MODE="${NETWORK_MODE:-tailscale}"
+TAILNET_NAME="${TAILNET_NAME:-}"
 SSH_USER="${SSH_USER:-agent}"
 SSH_PORT="${SSH_PORT:-22}"
 
@@ -193,15 +194,17 @@ setup_firewall() {
     ufw default deny incoming
     ufw default allow outgoing
     
-    # Permetti SSH
+    # Permetti SSH (accesso al server: sempre necessario)
     ufw allow ssh
-    
-    # Permetti Tailscale (porta 443 TCP/UDP)
-    ufw allow 443/tcp
-    ufw allow 443/udp
-    
-    # Porta Tailscale web (se abilitata)
     ufw allow 22/tcp  # SSH
+    
+    if [[ "$NETWORK_MODE" == "tailscale" ]]; then
+        # Permetti Tailscale (porta 443 TCP/UDP)
+        ufw allow 443/tcp
+        ufw allow 443/udp
+    else
+        log_info "NETWORK_MODE=$NETWORK_MODE: nessuna regola Tailscale; esponi solo le porte realmente pubblicate"
+    fi
     
     # Attiva firewall
     ufw --force enable
@@ -209,8 +212,12 @@ setup_firewall() {
     log_info "Firewall configurato"
 }
 
-# Verifica Tailscale
+# Verifica Tailscale (solo con NETWORK_MODE=tailscale)
 check_tailscale() {
+    if [[ "$NETWORK_MODE" != "tailscale" ]]; then
+        log_info "NETWORK_MODE=$NETWORK_MODE: Tailscale non richiesto (opzionale, consigliato per accesso privato)"
+        return 0
+    fi
     log_info "Verifico Tailscale..."
     
     if ! command -v tailscale &> /dev/null; then
@@ -277,8 +284,12 @@ main() {
     log_info "=========================================="
     log_info ""
     log_info "Passi successivi:"
-    log_info "  1. Modifica .env con i tuoi valori"
-    log_info "  2. Configura Tailscale: sudo tailscale up ..."
+    log_info "  1. Modifica .env con i tuoi valori (NETWORK_MODE=tailscale|direct, SERVER_IP, ...)"
+    if [[ "$NETWORK_MODE" == "tailscale" ]]; then
+        log_info "  2. Configura Tailscale: sudo tailscale up --auth-token <TOKEN>"
+    else
+        log_info "  2. Accesso diretto (NETWORK_MODE=direct): verifica SERVER_IP=$SERVER_IP e porta SSH $SSH_PORT"
+    fi
     log_info "  3. Esegui: source .env && ./scripts/02-creazione-containers.sh"
     echo ""
 }

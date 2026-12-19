@@ -206,8 +206,8 @@ get_server_ip() {
     # Try multiple methods
     local ip=""
     
-    # Method 1: Tailscale
-    if command -v tailscale &> /dev/null; then
+    # Method 1: Tailscale (solo se la rete del lab e' tailscale)
+    if [[ "${NETWORK_MODE:-tailscale}" == "tailscale" ]] && command -v tailscale &> /dev/null; then
         ip=$(tailscale ip 2>/dev/null | head -1)
     fi
     
@@ -298,4 +298,4 @@ check_secret() {
 }
 
 # Export key variables
-export PROJECT_PATH DOMAIN SERVER_IP DEV_BOX_NAME TAILNET_NAME SUBDOMAINS
+export PROJECT_PATH DOMAIN SERVER_IP DEV_BOX_NAME NETWORK_MODE TAILNET_NAME SUBDOMAINS

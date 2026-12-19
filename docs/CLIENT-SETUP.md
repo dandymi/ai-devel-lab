@@ -14,7 +14,7 @@ altrimenti in `remote`. Si puo' forzare con `LAB_MODE=local|remote` nel `.env`.
 
 ## Requisiti comuni
 
-- Accesso alla tailnet (Tailscale) dove vive il VPS.
+- Accesso al server: se `NETWORK_MODE=tailscale` (consigliato) serve il client connesso alla tailnet dove vive il VPS; se `NETWORK_MODE=direct` basta la raggiungibilità SSH di `SERVER_IP` (IP/hostname pubblico), senza Tailscale.
 - Chiave SSH per l'utente `agent` del server (es. `~/.ssh/ed25519.hostinger.agent`).
 - `git`, `ssh` e `bash`.
 
@@ -82,7 +82,7 @@ Il wrapper `ai-devel-lab.ps1` usa WSL automaticamente se Git Bash non e' present
 - In Git Bash: `~/.ssh/ed25519.hostinger.agent` e' `C:\Users\<nome>\.ssh\ed25519.hostinger.agent`.
 - Imposta `SSH_KEY="C:/Users/<nome>/.ssh/ed25519.hostinger.agent"` nel `.env` (forward slash)
   oppure usa `~/.ssh/ed25519.hostinger.agent`.
-- In PowerShell (OpenSSH nativo): `ssh -i $env:USERPROFILE\.ssh\ed25519.hostinger.agent agent@100.89.99.65`.
+- In PowerShell (OpenSSH nativo): `ssh -i $env:USERPROFILE\.ssh\ed25519.hostinger.agent agent@<SERVER_IP>` (`SERVER_IP` del proprio `.env`).
 
 ## Uso non interattivo
 

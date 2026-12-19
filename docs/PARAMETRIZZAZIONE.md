@@ -12,8 +12,23 @@ Questo documento descrive tutti i parametri configurabili per il progetto `ai-de
 | `PROJECT_PATH` | path | `/opt/arch/devel/workspace/myrepos/ai-devel-lab` | Percorso assoluto del progetto |
 | `DOMAIN` | string | `lab.danielemaraschi.it` | Dominio principale |
 | `SUBDOMAINS` | string | `git,vault,mail,lab` | Sottodomini separati da virgola |
-| `SERVER_IP` | ip | `100.89.99.65` | IP del server (tailnet) |
-| `TAILNET_NAME` | string | `jackalope-inanga` | Nome del tailnet Tailscale |
+| `NETWORK_MODE` | enum | `tailscale` | Accesso al server: `tailscale` (consigliato, solo rete privata) o `direct` (SSH diretto su IP/hostname pubblico, senza Tailscale) |
+| `SERVER_IP` | string | (obbligatorio) | Indirizzo del server per SSH e URL: IP tailnet con `NETWORK_MODE=tailscale`, IP pubblico o hostname con `direct` |
+| `TAILNET_NAME` | string | — (opzionale) | Nome del tailnet Tailscale, usato solo con `NETWORK_MODE=tailscale` |
+
+### Rete e Tailscale (opzionale)
+
+Tailscale **non è obbligatorio**: è il modo consigliato per accedere al server, ma il lab funziona
+anche con accesso diretto. Si sceglie con `NETWORK_MODE`:
+
+| `NETWORK_MODE` | Cosa cambia |
+|---|---|
+| `tailscale` (default, consigliato) | `SERVER_IP` = IP tailnet; `01` installa/verifica Tailscale e apre UFW 443 tcp/udp; `03` configura Tailscale; `SSH_*` viaggiano sul tailnet; `doctor` controlla che Tailscale sia connesso sul client. |
+| `direct` | Nessuna dipendenza da Tailscale: `SERVER_IP` = IP pubblico o hostname del server; `01` salta check/installazione Tailscale e non aggiunge regole UFW per Tailscale (resta `ufw allow ssh`, più le porte eventualmente pubblicate); `03` salta la configurazione Tailscale; `doctor` non richiede tailscale; messaggio d'errore SSH orientato a firewall/porta/chiave. |
+
+La modalità viene letta da tutti gli script (`NETWORK_MODE="${NETWORK_MODE:-tailscale}"`) e dalla CLI;
+le porte dei servizi restano bindate su `127.0.0.1`/rete privata, quindi in `direct` va esposto solo
+ciò che serve (es. Caddy su 443) con firewall/NAT a monte.
 
 ### Container
 
@@ -147,8 +162,9 @@ PROJECT_NAME="ai-devel-lab"
 PROJECT_PATH="/opt/arch/devel/workspace/myrepos/ai-devel-lab"
 DOMAIN="lab.danielemaraschi.it"
 SUBDOMAINS="git,vault,mail,lab"
-SERVER_IP="100.89.99.65"
-TAILNET_NAME="jackalope-inanga"
+NETWORK_MODE="tailscale"      # tailscale (consigliato) | direct
+SERVER_IP="100.89.99.65"      # IP tailnet (tailscale) oppure IP/hostname pubblico (direct)
+TAILNET_NAME="jackalope-inanga"   # opzionale, solo con NETWORK_MODE=tailscale
 
 DEV_BOX_NAME="dev"
 DEV_BOX_IMAGE="node:20-bullseye"
@@ -194,7 +210,7 @@ Moduli di configurazione (menu interattivo: scegli il modulo, poi la chiave):
 
 | Modulo | ID | Parametri |
 |---|---|---|
-| Base, dominio e percorsi | `base` | PROJECT_NAME, LAB_ROOT, WORKSPACE_PATH, PROJECT_PATH, DOMAIN, SUBDOMAINS, TAILNET_NAME, SERVER_IP |
+| Base, dominio e percorsi | `base` | PROJECT_NAME, LAB_ROOT, WORKSPACE_PATH, PROJECT_PATH, DOMAIN, SUBDOMAINS, NETWORK_MODE, TAILNET_NAME, SERVER_IP |
 | Accesso, SSH e modalità | `access` | LAB_MODE, SERVER_NAME, SSH_USER, SSH_HOST, SSH_PORT, SSH_KEY |
 | Container e servizi | `containers` | COMPOSE_FILE, DEV_BOX_NAME, GIT_SERVER_*, LLM_ROUTER_*, FREEMAPPI_*, CADDY_*, PORTAINER_PORT |
 | Osservabilità e CI/CD | `observability` | MONITORING_DIR, CI_DIR, GITEA_API |

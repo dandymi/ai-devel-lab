@@ -8,13 +8,14 @@
 - Minimo 2 vCPU, 8 GB RAM, 100 GB SSD
 - Accesso SSH con chiave (utente `agent` in gruppo `docker`)
 - Dominio con sottozona delegata a deSEC
+- Accesso al server: SSH diretto va bene (`NETWORK_MODE=direct`); Tailscale (`NETWORK_MODE=tailscale`, consigliato) è opzionale
 
 ### 2. Account Servizi
 
 | Servizio | Descrizione | Dove ottenere |
 |----------|-------------|---------------|
 | deSEC API Token | Per ACME certificates | https://desec.io |
-| Tailscale Auth Key | Per connessione tailnet | https://tailscale.com |
+| Tailscale Auth Key | (Opzionale, consigliato) solo con `NETWORK_MODE=tailscale` | https://tailscale.com |
 | FreeLLMAPI Key | (Opzionale) Provider LLM | https://freellmapi.co |
 | API Keys LLM | OpenAI, Groq, Google, Anthropic | Rispettivi portal |
 
@@ -97,7 +98,7 @@ curl -I http://localhost:8081  # Dev Box
 # 2. Vai su Zones → lab.danielemaraschi.it
 # 3. Aggiungi record TXT per ACME:
 #    _acme-challenge.lab.danielemaraschi.it
-# 4. Configura Tailscale
+# 4. (solo se NETWORK_MODE=tailscale) Configura Tailscale
 ```
 
 ## Aggiornamento
