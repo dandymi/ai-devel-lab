@@ -13,12 +13,15 @@ description: "Backup e ripristino del lab: dati critici, strategia a livelli, pc
   node_modules, data-dir DB raw, dati ADE in prova), `db/` dump logici (gitea, litellm da dbpgsql;
   multica da multica-db; roundcube mysqldump --single-transaction), `host-keys.tar.gz` (host key sshd/gitea
   + stato ACME/cert di Caddy, root-posseduti → via `docker run alpine`), `manifest.txt`.
-  Retention `RETENTION_DAYS` (default 3, ~1,3 GB/giro); log `backups/backup.log` e `cron.log`.
+  Retention `RETENTION_DAYS` (default 3, ~1,7 GB/giro); log `backups/backup.log` e `cron.log`.
+  (20/12/2026: aggiunti exclude `monitoring/data/alloy` e `memory/pgdata`, directory root-possedute che
+  facevano finire il tar con `rc=2`; copia versionata in repo `templates/backups/`; verifica manuale `rc=0`.)
   Test di ripristino eseguito il 17/12: estrazione tar + pg_restore gitea in DB temp (count ok) + mysqldump valido.
 - **Livello 2 OFF-SITE ATTIVO su pCloud (restic via rclone)**: `backup-offsite.sh` cron `20 4 * * *` —
   repo `rclone:pcloud:lab-backups/vps-srv1619230` cifrato (chiave `/opt/arch/secrets/restic_password`),
   retention 7g/5s/6m + `restic check` ogni giro, log `backups/offsite.log`. Binari statici in
   `~/.local/bin` (rclone 1.76, restic 0.20); remote OAuth pCloud in `~/.config/rclone/rclone.conf` (600).
+  Anche offsite esclude `/opt/arch/monitoring/data/alloy` e `/opt/arch/memory/pgdata`.
   Pitfall: gli exclude restic vanno con path ASSOLUTI (/opt/arch/...), i pattern relativi non matchano;
   rc=3 = file non leggibili (root-posseduti → escluderli, già in host-keys.tar.gz via container).
   Restore: `restic -r <repo> restore latest --target /tmp/rst`. **La chiave restic deve esistere anche

@@ -51,7 +51,8 @@ ai-devel-lab/
 │   ├── stacks/observability/      # compose+config Prometheus/Grafana/Loki/Alloy/cAdvisor
 │   ├── stacks/gitea-runner/       # compose+config act_runner
 │   ├── deploy/                    # 13 template CI/CD: 10 linguaggi + electron + cli + ai-harness
-│   └── maintenance/               # cleanup-monthly.sh: pulizia mensile VPS (cron) + README
+│   ├── maintenance/               # cleanup-monthly.sh: pulizia mensile VPS (cron) + README
+│   └── backups/                   # backup-daily.sh + backup-offsite.sh (copia versionata) + README
 ├── .agents/skills/                # Skill per agenti AI (costruite e aggiornate ad oggi)
 │   ├── ai-lab-dm/                 # Router del lab + 14 sotto-skill + references/
 │   ├── brainstorming/ ...         # ...altre skill di metodo (14 famiglie, 88 file)

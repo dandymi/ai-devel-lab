@@ -13,6 +13,12 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e [Se
 
 ### Aggiunto
 
+- `templates/backups/`: copia versionata di `backup-daily.sh` e `backup-offsite.sh` con README
+  (deploy, cron, esclusioni, verifica). Aggiunti gli exclude `monitoring/data/alloy` e `memory/pgdata`
+  in entrambi gli script: erano la causa di `rc=2` sul tar locale (directory root-possedute) e di
+  warning restic; backup manuale di verifica completato con `rc=0`.
+- Host headless: `lightdm.service` disabilitato e mascherato (alias `display-manager.service` rimosso),
+  `xrdp` resta attivo; documentato in `templates/maintenance/README.md`.
 - `NETWORK_MODE=tailscale|direct`: Tailscale non è più obbligatorio. Con `direct` il lab si usa con
   SSH diretto su `SERVER_IP` (IP/hostname pubblico): `01` salta check/installazione Tailscale e le
   regole UFW 443 tcp/udp, `03` salta la configurazione Tailscale, `doctor` non richiede tailscale e

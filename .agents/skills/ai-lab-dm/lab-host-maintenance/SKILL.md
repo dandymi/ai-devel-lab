@@ -52,7 +52,11 @@ description: "Manutenzione host del lab AI DM: swap/zswap, disco e prune, system
   `echo | openssl s_client -connect 100.89.99.65:443 -servername nope.lab.danielemaraschi.it | openssl x509 -noout -issuer`
   deve mostrare Let's Encrypt (o TS), non una CA locale.
 - UFW: `default deny incoming`; allow solo `in on tailscale0` per 80/3389/8000/8081/9443. I publish Docker
-  **bypassano ufw**: le porte vanno bindate su loopback/tailnet nel compose.
+  **bypassano ufw**: le porte vanno bindate su loopback/tailnet nel compose. `ufw status` lanciato da un
+  container helper richiede `--network=host`, altrimenti legge il netns del container e dice «inactive».
+- `lightdm.service` disabilitato e mascherato (20/12/2026, alias `/etc/systemd/system/display-manager.service`
+  rimosso): host headless, il display manager falliva a ogni boot; `xrdp` resta `active` (non dipende da
+  lightdm). `systemctl --failed` = 0.
 - NTP sincronizzato (TLS e token dipendono dall'orologio).
 
 ## Root senza sudo (host)
@@ -68,7 +72,14 @@ richiedono approvazione (delete root path, restart container) vanno in chiamate 
 
 ## Controlli periodici
 
-- `docker ps --format '{{.Names}} {{.Status}}'` → 21 container up; `docker system df`; `df -h /`; `free -h`.
+- `docker ps --format '{{.Names}} {{.Status}}'` → 29 container up, 0 unhealthy, 9 stack; `docker system df`;
+  `df -h /`; `free -h`; `systemctl --failed` (deve essere vuoto).
+- Dopo un riavvio: `uname -r` = kernel atteso, `/var/run/reboot-required` assente, 29 container e stack up,
+  endpoint HTTPS 200, Hermes gateway running/Telegram connected/PONG, cron presenti, ultimo backup integro.
+- Monitoring (`/opt/arch/monitoring`): cAdvisor ha `mem_limit: 384m` e `--docker_only=true
+  --housekeeping_interval=15s --disable_metrics=disk,diskIO`; con 160m e i default (scan di tutti i cgroup,
+  housekeeping 1s) andava OOM-killato in loop (restarts continui, `dmesg` «Memory cgroup out of memory»).
+  Loki `/ready` può dare 503 per qualche secondo dopo un recreate: attendere, non è un guasto.
 - `tailscale status`, `swapon --show`, `systemctl status zswap-tune`.
 - `docker exec caddy caddy list-certificates` (scadenze wildcard/apex).
 - `docker compose pull && docker compose up -d` per stack quando si aggiornano immagini (verificare dopo calore/log);

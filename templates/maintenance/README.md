@@ -22,3 +22,11 @@ Cosa fa:
 Non tocca: container/volumi, stack, progetti in `/home/agent/projects`, backup, database, segreti.
 Installazione su un VPS nuovo: copiare lo script in `/opt/arch/maintenance/`, `chmod 750`,
 aggiungere la riga di crontab qui sopra con `crontab -e`.
+
+## Altri interventi sull'host (20/12/2026)
+
+- `lightdm.service` disabilitato e mascherato (`systemctl disable --now lightdm` + `mask`, rimosso
+  l'alias `/etc/systemd/system/display-manager.service`): il VPS è headless, il display manager
+  falliva a ogni boot (`systemctl --failed`), mentre `xrdp` resta attivo e non dipende da lightdm.
+- Backup locale/off-site: vedi `templates/backups/` (esclusi `monitoring/data/alloy` e `memory/pgdata`,
+  backup verificato con `rc=0`).
