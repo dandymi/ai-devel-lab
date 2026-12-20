@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""update-check.py — report settimanale delle versioni dei tool del lab (SOLO REPORT).
+"""update-check.py — inventario versioni dei tool del lab (SOLO REPORT).
 
-Confronta lo stato locale con le origini (apt, registry Docker, npm, GitHub Releases,
-hermes update --check) e scrive /opt/arch/maintenance/update-report.md.
-Non applica nessun aggiornamento: nessun pull/build/restart.
-Cron (utente agent): 30 5 * * 1 — log /opt/arch/maintenance/update-check.log
+Scrive:
+  /opt/arch/maintenance/tools-status.json  elenco macchina-leggibile di TUTTI i tool
+  /opt/arch/maintenance/update-report.md   stesso elenco in markdown (per umani)
+Ogni tool ha: current, available, status ("ok" | "da aggiornare") e i parametri per update-tools.py.
+Non applica nessun aggiornamento. Cron (agent): 30 5 * * 1 — log update-check.log.
 """
 import glob
 import json
@@ -21,11 +22,13 @@ from datetime import datetime
 os.environ['PATH'] = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:' + os.environ.get('PATH', '')
 
 MAINT = '/opt/arch/maintenance'
+DOC = os.path.join(MAINT, 'tools-status.json')
 REPORT = os.path.join(MAINT, 'update-report.md')
 ARCHIVE = os.path.join(MAINT, 'reports')
 LOG = os.path.join(MAINT, 'update-check.log')
 GH_TOKEN_FILE = '/opt/arch/secrets/github_token'
 KEEP_REPORTS = 12
+DB_IMAGES = {'postgres', 'mysql', 'pgvector/pgvector'}
 
 NPM_PACKAGES = {
     'agent-pi': ['@earendil-works/pi-coding-agent', '@agegr/pi-web', 'pi-acp'],
@@ -41,9 +44,9 @@ DOCKERFILES = [
 ]
 
 
-def run(cmd, timeout=30):
+def run(cmd, timeout=30, cwd=None):
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=cwd)
         return p.returncode, p.stdout.strip(), p.stderr.strip()
     except subprocess.TimeoutExpired:
         return 124, '', 'timeout'
@@ -75,7 +78,7 @@ def local_digests(img):
     rc, out, _ = run(['docker', 'image', 'inspect', img,
                       '--format', '{{range .RepoDigests}}{{println .}}{{end}}'], 15)
     if rc != 0:
-        return None  # immagine assente in locale
+        return None
     return {l.split('@', 1)[1].strip() for l in out.splitlines() if '@' in l}
 
 
@@ -83,7 +86,6 @@ _remote_cache = {}
 
 
 def hub_digest(img):
-    """Digest di un'immagine Docker Hub via API pubblica (evita il pull rate limit di registry-1)."""
     name = img.split('@')[0]
     last = name.rsplit('/', 1)[-1]
     if ':' in last:
@@ -125,15 +127,35 @@ def check_image(img):
     loc = local_digests(img)
     rem = remote_digest(img)
     if rem.startswith('ERR:'):
-        return img, '-', '?', rem[5:]
+        return {'img': img, 'local': None, 'remote': None, 'error': rem[5:]}
     if loc is None:
-        return img, '-', 'n/d', 'non presente in locale'
+        return {'img': img, 'local': None, 'remote': rem, 'error': None, 'missing_local': True}
     if not loc:
-        return img, '-', '?', 'RepoDigests locali assenti'
-    if rem in loc:
-        return img, rem[7:19], 'ok', ''
-    local_short = sorted(loc)[0][7:19]
-    return img, local_short, 'AGGIORNABILE', f'remoto {rem[7:19]}'
+        return {'img': img, 'local': None, 'remote': rem, 'error': 'RepoDigests locali assenti'}
+    local_any = sorted(loc)[0]
+    ok = rem in loc
+    return {'img': img, 'local': local_any, 'remote': rem, 'ok': ok, 'error': None}
+
+
+def container_map():
+    rc, out, _ = run(['docker', 'ps', '--format', '{{.Names}}|{{.Image}}'], 15)
+    res = {}
+    for line in out.splitlines():
+        if '|' in line:
+            n, i = line.split('|', 1)
+            res.setdefault(i, []).append(n)
+    return res
+
+
+def container_compose(name):
+    rc, out, _ = run(['docker', 'inspect', name, '--format',
+                      '{{index .Config.Labels "com.docker.compose.project.working_dir"}}|'
+                      '{{index .Config.Labels "com.docker.compose.service"}}'], 10)
+    if rc == 0 and '|' in out:
+        d, s = out.split('|', 1)
+        if d and s and d != '<no value>':
+            return {'dir': d, 'service': s}
+    return None
 
 
 def parse_dockerfile_bases():
@@ -151,18 +173,6 @@ def parse_dockerfile_bases():
     return sorted(bases)
 
 
-def installed_npm(container):
-    rc, out, _ = run(['docker', 'exec', container, 'sh', '-c',
-                      'npm ls -g --depth=0 --json 2>/dev/null'], 25)
-    if rc != 0 or not out:
-        return {}
-    try:
-        deps = json.loads(out).get('dependencies', {})
-        return {k: v.get('version', '?') for k, v in deps.items()}
-    except Exception:  # noqa: BLE001
-        return {}
-
-
 _npm_cache = {}
 
 
@@ -175,25 +185,54 @@ def npm_latest(pkg):
     return _npm_cache[pkg]
 
 
+def installed_npm(container):
+    rc, out, _ = run(['docker', 'exec', container, 'sh', '-c', 'npm ls -g --depth=0 --json 2>/dev/null'], 25)
+    if rc != 0 or not out:
+        return {}
+    try:
+        return {k: v.get('version', '?') for k, v in json.loads(out).get('dependencies', {}).items()}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def entry(kind, name, current, available, target='', update=None, note='', eid=None, ok=None):
+    if ok is None:
+        ok = bool(current) and current == available and available not in ('', 'ERR', '?')
+    return {
+        'id': eid or f'{kind}:{name}',
+        'kind': kind,
+        'name': name,
+        'current': current or '?',
+        'available': available or '?',
+        'status': 'ok' if ok else 'da aggiornare',
+        'target': target,
+        'update': update or {},
+        'note': note,
+    }
+
+
 def main():
     now = datetime.now().astimezone()
-    lines = []
-    todo = {'img': 0, 'base': 0, 'npm': 0, 'tool': 0, 'apt': 0}
+    tools = []
+    errors = []
+    notes = []
 
-    lines.append('# Report aggiornamenti lab — ' + now.strftime('%Y-%m-%d %H:%M %Z'))
-    lines.append('')
-    lines.append('Solo report: nessun aggiornamento applicato. Generato da `/opt/arch/maintenance/update-check.py`.')
-    lines.append('')
-
-    # ---- 1. Host OS ----
-    rc, out, _ = run(['apt', 'list', '--upgradable'], 40)
+    # ---- 1. Host apt ----
     env = dict(os.environ, LC_ALL='C')
     try:
         p = subprocess.run(['apt', 'list', '--upgradable'], capture_output=True, text=True, timeout=40, env=env)
         out = p.stdout
     except Exception:  # noqa: BLE001
         out = ''
-    apt_pkgs = [l.strip() for l in out.splitlines() if '/' in l and 'Listing' not in l]
+    apt_re = re.compile(r'^(\S+)/(\S+)\s+(\S+)\s+(\S+)(?:\s+\[upgradable from: ([^\]]+)\])?')
+    apt_pkgs = []
+    for line in out.splitlines():
+        m = apt_re.match(line.strip())
+        if m and m.group(5):
+            apt_pkgs.append((m.group(1), m.group(5), m.group(3)))
+    for pkg, cur, avail in apt_pkgs:
+        tools.append(entry('apt_package', pkg, cur, avail, target='host apt',
+                           update={'package': pkg}, eid=f'apt:{pkg}'))
     reboot = os.path.exists('/var/run/reboot-required')
     reboot_pkgs = ''
     if os.path.exists('/var/run/reboot-required.pkgs'):
@@ -203,133 +242,225 @@ def main():
         ua = 'Unattended-Upgrade "1"' in open('/etc/apt/apt.conf.d/20auto-upgrades', encoding='utf-8').read()
     except OSError:
         pass
-    lines.append('## Host (Ubuntu)')
-    lines.append(f'- Aggiornamenti apt disponibili: **{len(apt_pkgs)}**' +
-                 (' (sicurezza automatici: attivi)' if ua else ' (unattended-upgrades non attivo)'))
-    for l in apt_pkgs[:25]:
-        lines.append('  - `' + l + '`')
-    if len(apt_pkgs) > 25:
-        lines.append(f'  - … altri {len(apt_pkgs) - 25}')
-    lines.append(f'- Reboot richiesto: {"SÌ" + (" (" + reboot_pkgs + ")" if reboot_pkgs else "") if reboot else "no"}')
-    lines.append('')
-    todo['apt'] = len(apt_pkgs)
+    notes.append(f'Host apt: {len(apt_pkgs)} aggiornamenti disponibili; unattended-upgrades sicurezza '
+                 f'{"attivo" if ua else "non attivo"}; reboot richiesto: '
+                 f'{"SÌ" + (" (" + reboot_pkgs + ")") if reboot else "no"}')
 
     # ---- 2. Immagini container remote ----
-    rc, out, _ = run(['docker', 'ps', '--format', '{{.Image}}'], 15)
-    images = sorted({i for i in out.splitlines() if i and not i.endswith(':local')})
+    cmap = container_map()
+    images = sorted({i for i in cmap if i and not i.endswith(':local')})
     with ThreadPoolExecutor(max_workers=6) as ex:
         img_res = list(ex.map(check_image, images))
-    lines.append('## Immagini container (digest locale vs remoto)')
-    lines.append('| Immagine | Locale | Stato | Note |')
-    lines.append('|---|---|---|---|')
-    for img, loc, st, note in img_res:
-        if st == 'AGGIORNABILE':
-            todo['img'] += 1
-        lines.append(f'| `{img}` | `{loc}` | {st} | {note} |')
-    lines.append('')
+    for r in img_res:
+        img = r['img']
+        if r['error']:
+            errors.append({'what': f'immagine {img}', 'detail': r['error']})
+            continue
+        if r.get('missing_local'):
+            continue
+        conts = cmap.get(img, [])
+        projects = []
+        for c in conts:
+            comp = container_compose(c)
+            if comp:
+                found = next((p for p in projects if p['dir'] == comp['dir']), None)
+                if found:
+                    if comp['service'] not in found['services']:
+                        found['services'].append(comp['service'])
+                else:
+                    projects.append({'dir': comp['dir'], 'services': [comp['service']]})
+        repo_name = img.split('/')[-1].split(':')[0]
+        is_db = img.split('/')[0] in DB_IMAGES or img.split(':')[0] in DB_IMAGES or repo_name in ('postgres', 'mysql')
+        tools.append(entry(
+            'docker_image', img, r['local'], r['remote'],
+            target=', '.join(conts),
+            update={'image': img, 'containers': conts, 'projects': projects, 'db_backup': is_db},
+            note=('DB: dump/backup prima di aggiornare' if is_db else ''),
+            eid=f'image:{img}', ok=r['ok']))
 
-    # ---- 3. Basi dei build locali (FROM) ----
+    # ---- 3. Basi immagini dei build locali ----
+    base_present = []
+    base_missing = []
     bases = parse_dockerfile_bases()
+    for img in bases:
+        if local_digests(img) is None:
+            base_missing.append(img)
     with ThreadPoolExecutor(max_workers=6) as ex:
-        base_res = list(ex.map(check_image, bases))
-    lines.append('## Basi immagini dei build locali (Dockerfile)')
-    present = [r for r in base_res if r[2] != 'n/d']
-    missing = [r[0] for r in base_res if r[2] == 'n/d']
-    if present:
-        lines.append('| Base | Locale | Stato | Note |')
-        lines.append('|---|---|---|---|')
-        for img, loc, st, note in present:
-            if st == 'AGGIORNABILE':
-                todo['base'] += 1
-            lines.append(f'| `{img}` | `{loc}` | {st} | {note} |')
-    if missing:
-        lines.append('- Basi non presenti in locale (confronto al prossimo rebuild con `--pull`/`--no-cache`): '
-                     + ', '.join(f'`{x}`' for x in missing))
-    if not present and not missing:
-        lines.append('- nessuna base remota nei Dockerfile')
-    lines.append('')
+        for r in ex.map(check_image, [b for b in bases if b not in base_missing]):
+            if r['error']:
+                errors.append({'what': f'base {r["img"]}', 'detail': r['error']})
+            elif r.get('missing_local'):
+                base_missing.append(r['img'])
+            else:
+                base_present.append(r)
+    for r in base_present:
+        tools.append(entry('docker_image_base', r['img'], r['local'], r['remote'],
+                           target='base Dockerfile',
+                           update={'image': r['img'], 'containers': [], 'projects': [], 'pull_only': True},
+                           eid=f'base:{r["img"]}', ok=r['ok']))
+    if base_missing:
+        notes.append('Basi FROM non presenti in locale (confronto al prossimo rebuild con `--pull`/`--no-cache`): '
+                     + ', '.join(f'`{b}`' for b in base_missing))
 
     # ---- 4. Pacchetti npm nei container dei build locali ----
-    lines.append('## Pacchetti npm nei container (build locali)')
-    lines.append('| Container | Pacchetto | Installato | Ultimo | Stato |')
-    lines.append('|---|---|---|---|---|')
     for container, pkgs in NPM_PACKAGES.items():
+        comp = container_compose(container)
         inst = installed_npm(container)
         if not inst:
-            lines.append(f'| `{container}` | — | — | — | container non attivo / npm assente |')
+            errors.append({'what': f'npm {container}', 'detail': 'container non attivo / npm assente'})
             continue
         for pkg in pkgs:
-            cur = inst.get(pkg, '(assente)')
+            cur = inst.get(pkg)
             latest = npm_latest(pkg)
-            st = 'ok' if cur == latest else ('AGGIORNABILE' if cur != '(assente)' and latest != 'ERR' else '?')
-            if st == 'AGGIORNABILE':
-                todo['npm'] += 1
-            lines.append(f'| `{container}` | `{pkg}` | {cur} | {latest} | {st} |')
-    # hermes-web-ui: pin nel Dockerfile
+            if latest == 'ERR':
+                errors.append({'what': f'npm {pkg}', 'detail': 'registry npm non raggiungibile'})
+            tools.append(entry(
+                'npm_package', pkg, cur or 'assente', latest,
+                target=f'container {container}',
+                update={'container': container, 'package': pkg, 'rebuild': comp},
+                note=('rebuild immagine per applicare (npm -g non persistente)' if comp else ''),
+                eid=f'npm:{container}:{pkg}', ok=(cur == latest)))
+
+    # ---- 5. Pin hermes-web-ui nel Dockerfile ----
     try:
         dtxt = open('/opt/arch/agents/Dockerfile', encoding='utf-8').read()
         m = re.search(r'hermes-web-ui@([0-9][^\s\\]*)', dtxt)
         if m:
             pin = m.group(1)
             latest = npm_latest('hermes-web-ui')
-            st = 'ok' if pin == latest else 'AGGIORNABILE'
-            if st == 'AGGIORNABILE':
-                todo['tool'] += 1
-            lines.append(f'| `hermes` | `hermes-web-ui` (pin Dockerfile) | {pin} | {latest} | {st} — rebuild `hermes` |')
+            tools.append(entry(
+                'dockerfile_pin', 'hermes-web-ui', pin, latest,
+                target='pin agents/Dockerfile',
+                update={'file': '/opt/arch/agents/Dockerfile',
+                        'old_token': f'hermes-web-ui@{pin}',
+                        'new_token': f'hermes-web-ui@{latest}',
+                        'rebuild': {'dir': '/opt/arch/agents', 'service': 'hermes'}},
+                note='rebuild immagine hermes', eid='pin:hermes-web-ui'))
     except OSError:
         pass
-    lines.append('')
 
-    # ---- 5. Tool con canale proprio ----
-    lines.append('## Tool con canale proprio')
-    lines.append('')
-    # opencode
+    # ---- 6. opencode (GitHub Releases + pin Dockerfile) ----
     rc, out, _ = run(['docker', 'exec', 'agent-opencode', 'sh', '-c', 'opencode --version 2>&1 | head -1'], 20)
-    cur = ''
     m = re.search(r'([0-9]+\.[0-9]+[0-9.]*)', out)
-    if m:
-        cur = m.group(1)
+    cur = m.group(1) if m else ''
     rel = http_json('https://api.github.com/repos/anomalyco/opencode/releases/latest')
-    latest = ((rel or {}).get('tag_name') or '').lstrip('v') or 'ERR'
-    if cur and latest != 'ERR':
-        st = 'ok' if ver_tuple(cur) >= ver_tuple(latest) else 'AGGIORNABILE'
-        if st == 'AGGIORNABILE':
-            todo['tool'] += 1
-        lines.append(f'- **opencode** (container `agent-opencode`): installato `{cur}`, ultima release `{latest}` → **{st}**'
-                     ' (pin `ARG OPENCODE_VERSION` in `agents/Dockerfile.opencode` + rebuild).')
+    latest = ((rel or {}).get('tag_name') or '').lstrip('v')
+    if not cur or not latest:
+        errors.append({'what': 'opencode', 'detail': f'versione locale={cur or "?"} remota={latest or "?"}'})
     else:
-        lines.append(f'- **opencode**: versione locale `{cur or "?"}`, ultima `{latest}` (controllo incompleto).')
-    # hermes
-    rc, out, _ = run(['docker', 'exec', 'hermes', 'sh', '-c', 'timeout 40 hermes --version 2>&1 | head -1'], 45)
-    hermes_ver = out.splitlines()[0] if out else ''
-    rc, chk, _ = run(['docker', 'exec', 'hermes', 'sh', '-c', 'timeout 60 hermes update --check 2>&1'], 70)
-    chk_lines = [l.strip() for l in chk.splitlines() if l.strip()]
-    summary = chk_lines[-1] if chk_lines else '(nessun output)'
-    if 'Up to date' in chk:
-        hst = 'ok'
-    elif re.search(r'update available|nuova versione|new version', chk, re.I):
-        hst = 'AGGIORNABILE'
-        todo['tool'] += 1
-    else:
-        hst = 'da verificare'
-    lines.append(f'- **Hermes**: `{hermes_ver or "?"}` — check: {summary} → **{hst}**')
-    if 'unfinished' in chk:
-        lines.append('  - ⚠️ residuo `hermes update` non concluso (lock/unfinished): eseguire `hermes update` da shell e verificare.')
-    # multica CLI
-    rc, out, _ = run(['sh', '-c', 'multica --version 2>/dev/null | head -1'], 10)
-    lines.append(f'- **Multica CLI** (host): `{out or "non installata"}` — canale di release non mappato automaticamente (verifica manuale).')
-    lines.append('')
+        try:
+            otxt = open('/opt/arch/agents/Dockerfile.opencode', encoding='utf-8').read()
+            pm = re.search(r'ARG\s+OPENCODE_VERSION=([0-9][^\s#]*)', otxt)
+            pin = pm.group(1) if pm else cur
+        except OSError:
+            pin = cur
+        tools.append(entry(
+            'github_release_pin', 'opencode', cur, latest,
+            target='container agent-opencode',
+            update={'file': '/opt/arch/agents/Dockerfile.opencode',
+                    'old_token': f'ARG OPENCODE_VERSION={pin}',
+                    'new_token': f'ARG OPENCODE_VERSION={latest}',
+                    'rebuild': {'dir': '/opt/arch/agents', 'service': 'opencode'},
+                    'verify_container': 'agent-opencode', 'verify_cmd': 'opencode --version'},
+            note=('pin Dockerfile ' + pin + (' (= installato)' if pin == cur else f' != installato {cur}')),
+            eid='github:opencode', ok=ver_tuple(cur) >= ver_tuple(latest)))
 
-    # ---- Riepilogo + scrittura ----
-    counts = (f"apt={todo['apt']}, immagini={todo['img']}, basi={todo['base']}, "
-              f"npm={todo['npm']}, tool={todo['tool']}")
-    tot = todo['apt'] + todo['img'] + todo['base'] + todo['npm'] + todo['tool']
-    header = [f'**Riepilogo:** {tot} aggiornamenti disponibili — {counts}' +
-              (' — **reboot richiesto**' if reboot else ''), '']
-    lines[4:4] = header
-    text = '\n'.join(lines) + '\n'
+    # ---- 7. Hermes ----
+    rc, out, _ = run(['docker', 'exec', 'hermes', 'sh', '-c', 'timeout 40 hermes --version 2>&1 | head -1'], 45)
+    hv = out.splitlines()[0] if out else ''
+    vm = re.search(r'v?([0-9]+\.[0-9]+\.[0-9]+)', hv)
+    hcur = vm.group(1) if vm else ''
+    rc, chk, _ = run(['docker', 'exec', 'hermes', 'sh', '-c', 'timeout 60 hermes update --check 2>&1'], 70)
+    summary = [l.strip() for l in chk.splitlines() if l.strip()][-1] if chk.strip() else ''
+    am = re.search(r'latest release \(stable v([0-9][^\s)]*)', chk)
+    havail = am.group(1) if am else hcur
+    hok = 'Up to date' in chk or (hcur and hcur == havail and 'update available' not in chk.lower())
+    hnote = ''
+    if 'unfinished' in chk:
+        hnote = 'residuo hermes update non concluso: eseguire hermes update da shell'
+    if hcur:
+        tools.append(entry('hermes', 'hermes', hcur, havail, target='container hermes',
+                           update={'container': 'hermes', 'cmd': ['hermes', 'update', '--yes']},
+                           note=(summary[:120] + ('; ' + hnote if hnote else '')),
+                           eid='hermes:agent', ok=hok))
+    else:
+        errors.append({'what': 'hermes', 'detail': 'versione non rilevata'})
+
+    # ---- 8. Multica CLI (GitHub Releases) ----
+    rc, out, _ = run(['sh', '-c', 'multica --version 2>/dev/null | head -1'], 10)
+    mm = re.search(r'multica\s+([0-9]+\.[0-9]+\.[0-9]+)', out or '')
+    mcur = mm.group(1) if mm else ''
+    rel = http_json('https://api.github.com/repos/multica-ai/multica/releases/latest')
+    mtag = ((rel or {}).get('tag_name') or '')
+    mavail = mtag.lstrip('v')
+    if mcur and mavail:
+        asset = f'multica-cli-{mavail}-linux-amd64.tar.gz'
+        assets = [a.get('name') for a in (rel or {}).get('assets', [])]
+        if asset not in assets:
+            errors.append({'what': 'multica cli', 'detail': f'asset {asset} assente nella release {mtag}'})
+        else:
+            tools.append(entry('github_release_cli', 'multica', mcur, mavail,
+                               target='/usr/local/bin/multica',
+                               update={'repo': 'multica-ai/multica', 'tag': mtag, 'asset': asset,
+                                       'binary_name': 'multica', 'dest': '/usr/local/bin/multica',
+                                       'backup_dir': '/opt/arch/maintenance/backups'},
+                               note='salto di versione: verificare compatibilità con backend',
+                               eid='cli:multica', ok=ver_tuple(mcur) >= ver_tuple(mavail)))
+    else:
+        notes.append(f'Multica CLI: locale `{mcur or "?"}`, remota `{mavail or "?"}` (canale non verificato)')
+
+    # ---- ordine e documenti ----
+    kind_order = {'apt_package': 0, 'docker_image': 1, 'docker_image_base': 2, 'npm_package': 3,
+                  'dockerfile_pin': 4, 'github_release_pin': 5, 'hermes': 6, 'github_release_cli': 7}
+    tools.sort(key=lambda t: (kind_order.get(t['kind'], 99), t['name'], t['id']))
+    todo = [t for t in tools if t['status'] == 'da aggiornare']
+    doc = {
+        'schema': 1,
+        'generated_at': now.isoformat(timespec='seconds'),
+        'host': 'vps-ubuntu /opt/arch',
+        'summary': {'tools': len(tools), 'ok': len(tools) - len(todo), 'da_aggiornare': len(todo)},
+        'tools': tools,
+        'errors': errors,
+        'notes': notes,
+    }
     os.makedirs(MAINT, exist_ok=True)
     os.makedirs(ARCHIVE, exist_ok=True)
+    tmp = DOC + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(doc, f, indent=2, ensure_ascii=False)
+        f.write('\n')
+    os.replace(tmp, DOC)
+
+    md = []
+    md.append('# Report strumenti aggiornabili — ' + now.strftime('%Y-%m-%d %H:%M %Z'))
+    md.append('')
+    md.append('Solo report: nessun aggiornamento applicato. Documento macchina: `tools-status.json` '
+              '(letto da `update-tools.py`).')
+    md.append('')
+    md.append(f'**Riepilogo:** {len(tools)} tool monitorati — **{len(todo)} da aggiornare**, '
+              f'{len(tools) - len(todo)} ok' + (f' — **reboot richiesto**' if reboot else ''))
+    md.append('')
+    md.append('| Tool | Tipo | Attuale | Disponibile | Stato | Note |')
+    md.append('|---|---|---|---|---|---|')
+    for t in tools:
+        cur = t['current']
+        av = t['available']
+        if t['kind'].startswith('docker_image'):
+            cur = '`' + cur.replace('sha256:', '')[:12] + '`'
+            av = '`' + av.replace('sha256:', '')[:12] + '`'
+        md.append(f"| `{t['name']}` | {t['kind']} | {cur} | {av} | **{t['status']}** | {t['note']} |")
+    md.append('')
+    if notes:
+        md.append('## Note')
+        for n in notes:
+            md.append('- ' + n)
+        md.append('')
+    if errors:
+        md.append('## Errori di rilevazione')
+        for e in errors:
+            md.append(f"- {e['what']}: {e['detail']}")
+        md.append('')
+    text = '\n'.join(md) + '\n'
     tmp = REPORT + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
         f.write(text)
@@ -343,8 +474,9 @@ def main():
         except OSError:
             pass
     with open(LOG, 'a', encoding='utf-8') as f:
-        f.write(f'{now.isoformat(timespec="seconds")} report={REPORT} {counts}\n')
-    print(f'update-check: {counts} -> {REPORT}')
+        f.write(f"{now.isoformat(timespec='seconds')} tools={len(tools)} ok={len(tools)-len(todo)} "
+                f"da_aggiornare={len(todo)} doc={DOC}\n")
+    print(f'update-check: tools={len(tools)} da_aggiornare={len(todo)} -> {DOC} / {REPORT}')
 
 
 if __name__ == '__main__':

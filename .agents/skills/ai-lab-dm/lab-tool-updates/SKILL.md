@@ -46,25 +46,30 @@ Per le build locali che usano `npm install -g` senza pin (pi, codex, paseo, dev)
 `npm view` indica la versione che verrà presa al prossimo `--no-cache`; per Hermes web-ui il pin va cambiato a mano.
 
 
-## Report settimanale automatico (solo report)
+## Report e aggiornamento automatico (`update-check` + `update-tools`)
 
-- Cron utente `agent`: `30 5 * * 1 /usr/bin/python3 /opt/arch/maintenance/update-check.py` (copia nel
-  repo `templates/maintenance/`; log `update-check.log`). Report: `/opt/arch/maintenance/update-report.md`
-  (archivio `reports/update-report-<data>.md`, ultimi 12). **Non applica nulla**: solo rilevazione.
-- Copre: apt host (+ reboot-required, stato unattended-upgrades), digest locale vs remoto delle immagini
-  dei container (`RepoDigests` vs remoto: Docker Hub via API `hub.docker.com`, GHCR/GCR via `docker buildx
-  imagetools inspect` per evitare il rate limit di `registry-1`), basi `FROM` dei Dockerfile, pacchetti
-  npm nei container dei build locali + pin `hermes-web-ui`, `opencode` vs GitHub Releases, `hermes update
-  --check`, versione Multica CLI (canale non mappato). Durata ~16 s, richiede docker buildx e rete.
-- Come usarlo: leggere il report → per ogni voce «AGGIORNABILE» applicare **questa** procedura (backup,
-  `:prev`, pull/rebuild, verifica, rollback). Note: DB (`postgres`, `mysql`, `pgvector`) solo dopo dump;
-  `main-stable`/`latest` possono saltare release → verificare changelog/breaking prima di aggiornare;
-  basi `FROM` «non presenti in locale» si confrontano al primo rebuild con `--pull`/`--no-cache`.
-- ⚠️ `scripts/04-aggiornamenti.sh` del repo è un vecchio script manuale e in parte **non** allineato:
-  fa `pip install --upgrade litellm` dentro il container e `apt upgrade` nel dev box (upgrade a caldo che
-  sparisce al recreate). Per i tool seguire questa skill, non quello script.
-- Se `update-check.py` riporta `hermes: a source update is unfinished`, eseguire `hermes update` da shell
-  e verificare (lock/checkout interrotto), poi `hermes update --check`.
+- **`update-check.py`** (cron `agent`: `30 5 * * 1`, log `update-check.log`, copia repo
+  `templates/maintenance/`) scrive il documento macchina `/opt/arch/maintenance/tools-status.json`:
+  elenco di TUTTI i tool monitorati con `current`, `available`, `status` (`ok` / `da aggiornare`) e i
+  parametri `update` per lo step successivo; più `update-report.md` (tabella umana, archivio
+  `reports/`, ultimi 12). Copre apt, immagini container (digest locale vs remoto: Docker Hub via API
+  `hub.docker.com`, GHCR/GCR via `buildx imagetools`), basi `FROM` locali, npm nei container,
+  pin `hermes-web-ui`, `opencode` (GitHub Releases), Hermes (`update --check`), Multica CLI (asset
+  `multica-cli-*-linux-amd64.tar.gz`). Solo lettura, nessun aggiornamento.
+- **`update-tools.py`** legge `tools-status.json` e applica i `da aggiornare` con la procedura del
+  tipo: apt (helper chroot), immagini (`docker compose pull` + `up -d` nella dir compose; DB solo con
+  backup del giorno), npm/pin (`Dockerfile` backup `.bak-update-tools-<ts>` + `docker compose build
+  --pull --no-cache` + `up -d`), Hermes (`hermes update --yes`), Multica CLI (asset + helper,
+  backup in `maintenance/backups/`). Flag: `--dry-run`, `--only <substr>`, `--no-refresh`, `--doc`.
+  Alla fine rilancia `update-check.py` per riallineare il documento. Log `update-tools.log`.
+  **Non è in cron**: lancio manuale. Prima di ogni modifica verifica il backup daily di oggi
+  (se manca lo esegue).
+- Uso consigliato: leggere `update-report.md` / `tools-status.json` → `update-tools.py --dry-run`
+  → applicare per gruppi (`--only image:`, `--only pin:`, …) o tutto, verificando log e servizi.
+  ⚠️ `scripts/04-aggiornamenti.sh` del repo è un vecchio script manuale non allineato (fa upgrade a
+  caldo dentro i container, che spariscono al recreate): usare `update-tools.py`.
+- Se `update-check.py`/Hermes segnalano `hermes: a source update is unfinished`, eseguire
+  `hermes update` da shell e verificare.
 
 ## 1. Pre-flight e protezione dati
 

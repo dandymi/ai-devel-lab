@@ -21,10 +21,13 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e [Se
 
 ### Aggiunto
 
-- `templates/maintenance/update-check.py`: report settimanale **solo report** delle versioni (cron
-  `30 5 * * 1`): apt host, digest immagini container vs registry, basi Dockerfile, npm nei container,
-  `opencode` vs GitHub Releases, `hermes update --check`, Multica CLI. Output
-  `/opt/arch/maintenance/update-report.md` + archivio `reports/` + log; nessun aggiornamento applicato.
+- `templates/maintenance/update-check.py`: inventario settimanale **solo report** (cron `30 5 * * 1`) che
+  scrive `/opt/arch/maintenance/tools-status.json` (tutti i tool con `current`, `available`, `status`
+  `ok`/`da aggiornare` e parametri `update`) + `update-report.md`; copre apt, immagini vs registry,
+  basi Dockerfile, npm nei container, pin `hermes-web-ui`, `opencode`, Hermes, Multica CLI.
+- `templates/maintenance/update-tools.py`: legge `tools-status.json` e aggiorna i tool `da aggiornare`
+  (`--dry-run`, `--only`), con backup giornaliero verificato, aggiornamento per tipo (apt, compose
+  pull/up, rebuild Dockerfile/pin, hermes update, release CLI) e refresh del documento; **non in cron**.
 - `templates/backups/`: copia versionata di `backup-daily.sh` e `backup-offsite.sh` con README
   (deploy, cron, esclusioni, verifica). Aggiunti gli exclude `monitoring/data/alloy` e `memory/pgdata`
   in entrambi gli script: erano la causa di `rc=2` sul tar locale (directory root-possedute) e di

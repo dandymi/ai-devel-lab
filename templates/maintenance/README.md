@@ -31,25 +31,44 @@ aggiungere la riga di crontab qui sopra con `crontab -e`.
 - Backup locale/off-site: vedi `templates/backups/` (esclusi `monitoring/data/alloy` e `memory/pgdata`,
   backup verificato con `rc=0`).
 
-## Report settimanale aggiornamenti (solo report)
+## Report e aggiornamento tool (`update-check` + `update-tools`)
 
-`update-check.py` gira ogni lunedì alle 05:30 (crontab `agent`: `30 5 * * 1 /usr/bin/python3
-/opt/arch/maintenance/update-check.py >> /opt/arch/maintenance/update-check-cron.log 2>&1`).
-**Non applica nulla**: confronta e scrive il report.
+Due script separati, entrambi in `/opt/arch/maintenance/` (copia versionata in questo repo):
 
-Cosa confronta:
-- host Ubuntu: `apt list --upgradable`, `reboot-required`, stato di `unattended-upgrades`;
-- immagini dei container in esecuzione: digest locale (`RepoDigests`) vs remoto per ogni immagine non `:local`
-  (Docker Hub via API pubblica `hub.docker.com` per evitare il pull rate limit di `registry-1.docker.io`;
-  GHCR/GCR/quay via `docker buildx imagetools inspect`).
-- basi `FROM` dei Dockerfile dei build locali (`agents`, `ade`, `devel`, `memory`, `infra`);
-- pacchetti npm installati nei container (`agent-pi`, `agent-codex`, `ade-paseo`, `dev`) + pin
-  `hermes-web-ui` nel Dockerfile; versione `opencode` vs GitHub Releases; `hermes update --check`;
-- Multica CLI (solo versione, canale automatico non mappato).
+**`update-check.py`** — inventario, **solo report** (cron `agent`: `30 5 * * 1`):
+confronta ogni tool con la sua origine e scrive
+- `/opt/arch/maintenance/tools-status.json` (documento macchina, schema 1): array `tools` con
+  `id`, `kind`, `name`, `current`, `available`, `status` (`"ok"` | `"da aggiornare"`), `target`,
+  `update` (parametri per `update-tools`) e `note`; più `summary`, `errors`, `notes`;
+- `/opt/arch/maintenance/update-report.md` (stessa lista in tabella; archivio `reports/`, ultimi 12).
 
-Output: report `/opt/arch/maintenance/update-report.md` (archivio in `reports/update-report-<data>.md`,
-ultimi 12) e riga di log in `update-check.log`. Richiede python3, docker CLI con buildx e accesso rete
-(Token GitHub opzionale da `/opt/arch/secrets/github_token` per il rate-limit API; nessun segreto nel report).
-Durata ~16 s. Per aggiornare: seguire la skill `ai-lab-dm/lab-tool-updates` (backup, pull/rebuild,
-verifica, rollback). Le basi `FROM` non presenti in locale (rimosse da prune) sono elencate a parte:
-il confronto di digest avviene al primo rebuild con `--pull`.
+Copre: pacchetti apt upgradable (uno per pacchetto), immagini Docker dei container in esecuzione
+(digest locale vs remoto: Docker Hub via API `hub.docker.com`, GHCR/GCR via `docker buildx imagetools
+inspect`), basi `FROM` presenti in locale, pacchetti npm nei container dei build locali (`agent-pi`,
+`agent-codex`, `ade-paseo`, `dev`), pin `hermes-web-ui` nel Dockerfile, `opencode` (pin + GitHub
+Releases), Hermes (`hermes update --check`), Multica CLI (release GitHub, asset `multica-cli-*-linux-amd64.tar.gz`).
+Le basi `FROM` non presenti in locale sono solo elencate nelle note. Durata ~13 s; nessun segreto
+nel report (token GitHub letto da `/opt/arch/secrets/github_token` solo per le API).
+
+**`update-tools.py`** — aggiorna i tool con `status == "da aggiornare"` leggendo `tools-status.json`:
+```
+/opt/arch/maintenance/update-tools.py --dry-run          # piano senza modifiche
+/opt/arch/maintenance/update-tools.py                    # applica tutti i "da aggiornare"
+/opt/arch/maintenance/update-tools.py --only <substr>    # solo id/nome che contengono substr
+```
+Procedure per tipo:
+- `apt_package`: `apt-get update && apt-get -y --only-upgrade install <pkg...>` via container helper
+  privilegiato con chroot sull'host;
+- `docker_image`: `docker compose pull` + `up -d` nella directory compose del container (per un DB
+  `db_backup: true` richiede il backup del giorno); `docker_image_base`: `docker pull`;
+- `npm_package` / `dockerfile_pin` / `github_release_pin`: aggiorna il pin nel Dockerfile (backup
+  `.bak-update-tools-<ts>`) e fa `docker compose build --pull --no-cache <svc>` + `up -d <svc>`,
+  con verifica della versione (npm ls / comando di verifica);
+- `hermes`: `docker exec hermes hermes update --yes`;
+- `github_release_cli` (Multica): scarica l'asset, backup del binario in
+  `/opt/arch/maintenance/backups/`, installa in `/usr/local/bin` via helper e verifica `--version`.
+Prima di qualsiasi modifica controlla che esista il backup daily di oggi; se manca esegue
+`/opt/arch/backups/backup-daily.sh` e abortisce se fallisce. Al termine (salvo `--no-refresh`)
+rilancia `update-check.py` per aggiornare `tools-status.json`. Log in `update-tools.log`.
+**Non è configurato in cron**: si lancia a mano. Per i dettagli operativi vedi la skill
+`ai-lab-dm/lab-tool-updates`.
