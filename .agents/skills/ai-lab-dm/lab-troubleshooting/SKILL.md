@@ -85,3 +85,19 @@ description: "Diagnosi per sintomi del lab AI DM: servizi giù/5xx, DNS/TLS, com
 - `ufw` non filtra i publish Docker; `gateway_gateway` è una rete propria di LiteLLM (nome progetto compose).
 - deSEC: `propagation_delay 16m` obbligatorio con TTL 900; delega Keliweb lenta (fino a 30-60 min).
 - Non usare `sudo` interattivo né chiedere password; usa Docker o passa blocco sudo all'utente.
+
+## LiteLLM / Hermes: chiave valida ma `/v1/models` vuoto
+
+- Sintomo: la chiave virtuale di un agente autentica (chat completion 200) ma `GET /v1/models` e
+  `GET /model/info` rispondono 200 con `data: []`; Hermes (discover_models) mostra "nessun modello".
+- Causa: chiavi LiteLLM con `models: ["*"]` → la lista modelli filtrata torna vuota.
+  Fix con master key: `POST /key/update` body `{"key": "<chiave>", "models": []}` (`[]` = nessuna
+  restrizione). Verificare poi `GET /v1/models` con ogni chiave e una chat `model=auto`.
+- Chiavi agenti in `/opt/arch/gateway/keys.env` (`LITELLM_KEY_HERMES|CODEX|OPENCODE|PI`), iniettate
+  nei container da `/opt/arch/agents/.env` + compose. L'immagine LiteLLM non ha `curl`: usare `python3`.
+- Hermes (`/opt/arch/agents/hermes/config.yaml`): `model.provider: litellm`, `default: auto`,
+  `base_url: http://litellm:4000/v1`, `api_mode: chat_completions`, `key_env: LITELLM_KEY_HERMES`;
+  `providers.litellm.discover_models: true`; fallback `litellm/fusion` poi `freellmapi/auto`
+  (`FREELM_API_KEY`). Dopo l'edit: `docker restart hermes`; cache modelli in
+  `provider_models_cache.json` (voce `custom:http://litellm:4000/v1#<hash>`).
+  Test end-to-end: `docker exec hermes hermes -z "Rispondi solo con la parola PONG"`.
