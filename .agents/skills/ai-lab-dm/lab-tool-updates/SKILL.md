@@ -45,6 +45,26 @@ docker image inspect <image:tag> --format '{{join .RepoDigests " "}}'
 Per le build locali che usano `npm install -g` senza pin (pi, codex, paseo, dev):
 `npm view` indica la versione che verrà presa al prossimo `--no-cache`; per Hermes web-ui il pin va cambiato a mano.
 
+
+## Report settimanale automatico (solo report)
+
+- Cron utente `agent`: `30 5 * * 1 /usr/bin/python3 /opt/arch/maintenance/update-check.py` (copia nel
+  repo `templates/maintenance/`; log `update-check.log`). Report: `/opt/arch/maintenance/update-report.md`
+  (archivio `reports/update-report-<data>.md`, ultimi 12). **Non applica nulla**: solo rilevazione.
+- Copre: apt host (+ reboot-required, stato unattended-upgrades), digest locale vs remoto delle immagini
+  dei container (`RepoDigests` vs `docker buildx imagetools inspect`), basi `FROM` dei Dockerfile, pacchetti
+  npm nei container dei build locali + pin `hermes-web-ui`, `opencode` vs GitHub Releases, `hermes update
+  --check`, versione Multica CLI (canale non mappato). Durata ~16 s, richiede docker buildx e rete.
+- Come usarlo: leggere il report → per ogni voce «AGGIORNABILE» applicare **questa** procedura (backup,
+  `:prev`, pull/rebuild, verifica, rollback). Note: DB (`postgres`, `mysql`, `pgvector`) solo dopo dump;
+  `main-stable`/`latest` possono saltare release → verificare changelog/breaking prima di aggiornare;
+  basi `FROM` «non presenti in locale» si confrontano al primo rebuild con `--pull`/`--no-cache`.
+- ⚠️ `scripts/04-aggiornamenti.sh` del repo è un vecchio script manuale e in parte **non** allineato:
+  fa `pip install --upgrade litellm` dentro il container e `apt upgrade` nel dev box (upgrade a caldo che
+  sparisce al recreate). Per i tool seguire questa skill, non quello script.
+- Se `update-check.py` riporta `hermes: a source update is unfinished`, eseguire `hermes update` da shell
+  e verificare (lock/checkout interrotto), poi `hermes update --check`.
+
 ## 1. Pre-flight e protezione dati
 
 **Backup live già attivo**: cron `17 3 * * *` di `agent` → `/opt/arch/backups/backup-daily.sh` produce

@@ -30,3 +30,25 @@ aggiungere la riga di crontab qui sopra con `crontab -e`.
   falliva a ogni boot (`systemctl --failed`), mentre `xrdp` resta attivo e non dipende da lightdm.
 - Backup locale/off-site: vedi `templates/backups/` (esclusi `monitoring/data/alloy` e `memory/pgdata`,
   backup verificato con `rc=0`).
+
+## Report settimanale aggiornamenti (solo report)
+
+`update-check.py` gira ogni lunedì alle 05:30 (crontab `agent`: `30 5 * * 1 /usr/bin/python3
+/opt/arch/maintenance/update-check.py >> /opt/arch/maintenance/update-check-cron.log 2>&1`).
+**Non applica nulla**: confronta e scrive il report.
+
+Cosa confronta:
+- host Ubuntu: `apt list --upgradable`, `reboot-required`, stato di `unattended-upgrades`;
+- immagini dei container in esecuzione: digest locale (`RepoDigests`) vs remoto (`docker buildx
+  imagetools inspect`) per ogni immagine non `:local`;
+- basi `FROM` dei Dockerfile dei build locali (`agents`, `ade`, `devel`, `memory`, `infra`);
+- pacchetti npm installati nei container (`agent-pi`, `agent-codex`, `ade-paseo`, `dev`) + pin
+  `hermes-web-ui` nel Dockerfile; versione `opencode` vs GitHub Releases; `hermes update --check`;
+- Multica CLI (solo versione, canale automatico non mappato).
+
+Output: report `/opt/arch/maintenance/update-report.md` (archivio in `reports/update-report-<data>.md`,
+ultimi 12) e riga di log in `update-check.log`. Richiede python3, docker CLI con buildx e accesso rete
+(Token GitHub opzionale da `/opt/arch/secrets/github_token` per il rate-limit API; nessun segreto nel report).
+Durata ~16 s. Per aggiornare: seguire la skill `ai-lab-dm/lab-tool-updates` (backup, pull/rebuild,
+verifica, rollback). Le basi `FROM` non presenti in locale (rimosse da prune) sono elencate a parte:
+il confronto di digest avviene al primo rebuild con `--pull`.
