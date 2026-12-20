@@ -5,6 +5,14 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e [Se
 
 ## [Unreleased]
 
+### Modificato
+
+- LiteLLM: 11 rotte wildcard `provider/*` (freellmapi, gemini, groq, openrouter, nvidia_nim, mistral, minimax,
+  zai, huggingface, vercel_ai_gateway, opencode-zen) e `check_provider_endpoint: true` (Model Discovery:
+  `/v1/models` elenca ~1420 modelli); alias espliciti e fallback invariati. Documentato in
+  `docs/TROUBLESHOOTING.md` (nuova sezione wildcard/discovery) e `docs/DEPLOYMENT.md`; skill aggiornate:
+  `lab-llm-access` (rotte, naming, pitfall) e `lab-troubleshooting` (wildcard, discovery, errori quota).
+
 ### Corretto
 
 - cAdvisor nello stack monitoring: `mem_limit` 160m → 384m e flag `--docker_only=true`,

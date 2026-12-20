@@ -123,7 +123,7 @@ docker compose logs litellm
 **Soluzione:**
 ```bash
 # 1. Controlla config
-docker exec litellm cat /app/.litellm/config.yaml
+docker exec litellm cat /app/config.yaml
 
 # 2. Verifica variabili d'ambiente
 docker exec litellm env | grep -i key
@@ -134,6 +134,30 @@ docker restart litellm
 # 4. Aggiorna config
 ./scripts/08-llm-providers.sh update-config
 ```
+
+### Modello non trovato o `/v1/models` vuoto (wildcard + Model Discovery)
+
+**Sintomo:** `model=...` risponde 404/model not found, oppure `/v1/models` non elenca i modelli attesi.
+
+**Causa e soluzione:**
+- La config letta da LiteLLM è `/app/config.yaml` (bind mount di `/opt/arch/gateway/config.yaml`), non
+  `/app/.litellm/config.yaml`. Dopo ogni modifica:
+  `docker exec litellm python -c "import yaml; yaml.safe_load(open('/app/config.yaml'))"` e poi
+  `cd /opt/arch/gateway && docker compose restart litellm` (la config si rilegge al boot).
+- Rotte **wildcard**: una voce `model_name: "<prefisso>/*"` copre tutto il catalogo del provider
+  (11 provider con chiave: `freellmapi`, `gemini`, `groq`, `openrouter`, `nvidia_nim`, `mistral`, `minimax`,
+  `zai`, `huggingface`, `vercel_ai_gateway`, `opencode-zen`). La richiesta deve usare il nome completo
+  `model: "<prefisso>/<id-upstream>"` (es. `freellmapi/deepseek-v4.1-flash-1017`), non il solo id.
+- L'elenco in `/v1/models` per le rotte wildcard richiede `litellm_settings.check_provider_endpoint: true`
+  (Model Discovery, ~1420 modelli in ~3 s). Senza il flag la wildcard instrada ma non elenca.
+- Chiave virtuale con `models: ["*"]` → `/v1/models` vuoto (200, `data: []`): aggiornare a `models: []`
+  (`POST /key/update`).
+- 402/403/429 su `provider/id` con routing corretto = credito/quota dell'account upstream (minimax, zai,
+  huggingface, vercel_ai_gateway, opencode-zen, mistral) o rate-limit free-tier di FreeLLMAPI: l'errore
+  LiteLLM cita `model group '<prefisso>/<id>'`.
+- Verifica rapida:
+  `curl -s http://127.0.0.1:3050/v1/models -H "Authorization: Bearer $MASTER_KEY" | python3 -c "import sys,json;print(len(json.load(sys.stdin)['data']))"`
+  e una chat su `model=auto` oppure `model=freellmapi/auto`.
 
 ## Problemi Backup
 

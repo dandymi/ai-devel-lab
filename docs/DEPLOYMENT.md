@@ -210,14 +210,19 @@ docker compose restart gitea
 
 ```bash
 # Verifica config
-docker exec litellm cat /app/.litellm/config.yaml
+docker exec litellm cat /app/config.yaml
 
 # Logs
 docker compose logs litellm
 
 # Test endpoint
-curl http://localhost:3050/health
+curl http://localhost:3050/health/liveliness
+# Catalogo (wildcard + Model Discovery): deve elencare ~1420 modelli
+curl -s http://127.0.0.1:3050/v1/models -H "Authorization: Bearer $LITELLM_MASTER_KEY" | head -c 200
 ```
+La config montata è `/opt/arch/gateway/config.yaml` → `/app/config.yaml`: si rilegge solo al riavvio
+(`docker compose restart litellm`). Rotte wildcard `provider/*` e discovery sono descritte in
+`docs/TROUBLESHOOTING.md` §«Modello non trovato o /v1/models vuoto».
 
 ### Backup fallito
 

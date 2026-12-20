@@ -101,3 +101,18 @@ description: "Diagnosi per sintomi del lab AI DM: servizi giù/5xx, DNS/TLS, com
   (`FREELM_API_KEY`). Dopo l'edit: `docker restart hermes`; cache modelli in
   `provider_models_cache.json` (voce `custom:http://litellm:4000/v1#<hash>`).
   Test end-to-end: `docker exec hermes hermes -z "Rispondi solo con la parola PONG"`.
+
+## LiteLLM wildcard e Model Discovery
+
+- 11 rotte `provider/*` in `/opt/arch/gateway/config.yaml` (`freellmapi/*`, `gemini/*`, `groq/*`, `openrouter/*`,
+  `nvidia_nim/*`, `mistral/*`, `minimax/*`, `zai/*`, `huggingface/*`, `vercel_ai_gateway/*`, `opencode-zen/*`):
+  richiesta `model: "<prefisso>/<id-upstream>"`. La config letta dal container è `/app/config.yaml` (bind mount),
+  non `.litellm/config.yaml`; dopo edit: check YAML con python nel container + `docker compose restart litellm`.
+- `/v1/models` elenca le wildcard solo con `litellm_settings.check_provider_endpoint: true` (Model Discovery):
+  con chiavi `models: []` sono ~1420 voci in ~3 s; senza il flag la wildcard instrada ma non elenca, con
+  `models: ["*"]` la chiave vede lista vuota.
+- `provider/<id>` che risponde 402/403/429 con `model group` corretto = routing ok, manca credito/quota
+  sull'account upstream (minimax, zai, huggingface, vercel_ai_gateway, opencode-zen, mistral) o rate-limit
+  free-tier FreeLLMAPI. I modelli via wildcard non sono nel price map: spend stimata 0, permessi per chiave validi.
+- Test con la chiave di un agente: copiare uno script python sul VPS e `docker exec -i hermes python3 - < file`
+  (un heredoc annidato dentro `ssh ... 'bash -s' <<` si mangia lo stdin).
