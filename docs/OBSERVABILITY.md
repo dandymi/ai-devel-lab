@@ -29,7 +29,10 @@ Jenkins (JVM, ~1 GB) e GitLab CE (≥ 4 GB RAM, ~10 GB disco) sono stati scartat
 | Grafana | `grafana` | `127.0.0.1:3300` | UI: `https://grafana.lab.danielemaraschi.it` (Caddy → 3300) |
 
 Rete docker: `monitoring` (interna). Dati in bind mount `./data/<servizio>`.
-Limiti RAM: prometheus 192m, node 48m, cadvisor 160m, loki 224m, alloy 160m, grafana 512m.
+Limiti RAM: prometheus 192m, node 48m, cadvisor 384m, loki 224m, alloy 160m, grafana 512m.
+cAdvisor gira con `--docker_only=true`, `--housekeeping_interval=15s` e `--disable_metrics=disk,diskIO`
+(metriche solo dei container Docker, scan meno frequente, niente disco container: il disco host lo dà
+node-exporter): con il limite di 160m veniva OOM-killato in loop dopo il reboot.
 
 UI pubblicate via Caddy (wildcard `*.lab.danielemaraschi.it`; raggiungibili dalla rete privata del lab — tailnet con `NETWORK_MODE=tailscale`, oppure secondo il proprio accesso con `NETWORK_MODE=direct`):
 

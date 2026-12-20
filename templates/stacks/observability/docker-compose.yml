@@ -55,6 +55,14 @@ services:
     container_name: cadvisor
     restart: unless-stopped
     privileged: true
+    # Solo container Docker (non tutti i cgroup host), housekeeping meno frequente,
+    # niente metriche disk/diskIO (usiamo node-exporter per il disco host).
+    # Senza questi flag + 384m cAdvisor veniva OOM-killed (limite 160m) e in loop.
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=15s
+      - --max_housekeeping_interval=60s
+      - --disable_metrics=disk,diskIO
     devices:
       - /dev/kmsg
     volumes:
@@ -65,7 +73,7 @@ services:
       - /dev/disk/:/dev/disk:ro
     ports:
       - "127.0.0.1:8088:8080"
-    mem_limit: 160m
+    mem_limit: 384m
     networks: [monitoring]
 
   loki:

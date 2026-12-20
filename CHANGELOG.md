@@ -5,6 +5,12 @@ Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e [Se
 
 ## [Unreleased]
 
+### Corretto
+
+- cAdvisor nello stack monitoring: `mem_limit` 160m → 384m e flag `--docker_only=true`,
+  `--housekeeping_interval=15s`, `--disable_metrics=disk,diskIO`; dopo il reboot del 20/12 veniva
+  OOM-killato in loop (restarts=7, memoria 127/160m). Ora stabile a ~59 MiB, 30 serie container su Prometheus.
+
 ### Aggiunto
 
 - `NETWORK_MODE=tailscale|direct`: Tailscale non è più obbligatorio. Con `direct` il lab si usa con
