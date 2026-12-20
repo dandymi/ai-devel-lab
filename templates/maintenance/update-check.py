@@ -82,14 +82,43 @@ def local_digests(img):
 _remote_cache = {}
 
 
+def hub_digest(img):
+    """Digest di un'immagine Docker Hub via API pubblica (evita il pull rate limit di registry-1)."""
+    name = img.split('@')[0]
+    last = name.rsplit('/', 1)[-1]
+    if ':' in last:
+        repo, tag = name.rsplit(':', 1)
+    else:
+        repo, tag = name, 'latest'
+    parts = repo.split('/')
+    if len(parts) == 1:
+        ns, rp = 'library', parts[0]
+    else:
+        ns, rp = parts[0], '/'.join(parts[1:])
+    d = http_json(f'https://hub.docker.com/v2/repositories/{ns}/{rp}/tags/{tag}', 20)
+    dig = (d or {}).get('digest') or ''
+    return dig if dig.startswith('sha256:') else ''
+
+
+def is_docker_hub(img):
+    first = img.split('/')[0]
+    return '/' not in img or ('.' not in first and ':' not in first and first != 'localhost')
+
+
 def remote_digest(img):
     if img in _remote_cache:
         return _remote_cache[img]
-    rc, out, err = run(['docker', 'buildx', 'imagetools', 'inspect', img,
-                        '--format', '{{.Manifest.Digest}}'], 30)
-    d = out.splitlines()[-1].strip() if rc == 0 and out else ''
-    _remote_cache[img] = d or ('ERR: ' + (err.splitlines()[-1][:80] if err else f'rc={rc}'))
-    return _remote_cache[img]
+    d = ''
+    if is_docker_hub(img):
+        d = hub_digest(img)
+    if not d:
+        rc, out, err = run(['docker', 'buildx', 'imagetools', 'inspect', img,
+                            '--format', '{{.Manifest.Digest}}'], 30)
+        d = out.splitlines()[-1].strip() if rc == 0 and out else ''
+        if not d:
+            d = 'ERR: ' + (err.splitlines()[-1][:90] if err else f'rc={rc}')
+    _remote_cache[img] = d
+    return d
 
 
 def check_image(img):

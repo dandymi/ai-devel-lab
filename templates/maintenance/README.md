@@ -39,8 +39,9 @@ aggiungere la riga di crontab qui sopra con `crontab -e`.
 
 Cosa confronta:
 - host Ubuntu: `apt list --upgradable`, `reboot-required`, stato di `unattended-upgrades`;
-- immagini dei container in esecuzione: digest locale (`RepoDigests`) vs remoto (`docker buildx
-  imagetools inspect`) per ogni immagine non `:local`;
+- immagini dei container in esecuzione: digest locale (`RepoDigests`) vs remoto per ogni immagine non `:local`
+  (Docker Hub via API pubblica `hub.docker.com` per evitare il pull rate limit di `registry-1.docker.io`;
+  GHCR/GCR/quay via `docker buildx imagetools inspect`).
 - basi `FROM` dei Dockerfile dei build locali (`agents`, `ade`, `devel`, `memory`, `infra`);
 - pacchetti npm installati nei container (`agent-pi`, `agent-codex`, `ade-paseo`, `dev`) + pin
   `hermes-web-ui` nel Dockerfile; versione `opencode` vs GitHub Releases; `hermes update --check`;

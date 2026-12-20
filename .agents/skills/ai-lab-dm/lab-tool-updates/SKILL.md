@@ -52,7 +52,8 @@ Per le build locali che usano `npm install -g` senza pin (pi, codex, paseo, dev)
   repo `templates/maintenance/`; log `update-check.log`). Report: `/opt/arch/maintenance/update-report.md`
   (archivio `reports/update-report-<data>.md`, ultimi 12). **Non applica nulla**: solo rilevazione.
 - Copre: apt host (+ reboot-required, stato unattended-upgrades), digest locale vs remoto delle immagini
-  dei container (`RepoDigests` vs `docker buildx imagetools inspect`), basi `FROM` dei Dockerfile, pacchetti
+  dei container (`RepoDigests` vs remoto: Docker Hub via API `hub.docker.com`, GHCR/GCR via `docker buildx
+  imagetools inspect` per evitare il rate limit di `registry-1`), basi `FROM` dei Dockerfile, pacchetti
   npm nei container dei build locali + pin `hermes-web-ui`, `opencode` vs GitHub Releases, `hermes update
   --check`, versione Multica CLI (canale non mappato). Durata ~16 s, richiede docker buildx e rete.
 - Come usarlo: leggere il report → per ogni voce «AGGIORNABILE» applicare **questa** procedura (backup,
