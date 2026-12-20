@@ -34,6 +34,14 @@ description: "Manutenzione host del lab AI DM: swap/zswap, disco e prune, system
 - `docker compose down` senza `-v` conserva i volumi nominati; file scritti da uid interni richiedono un
   container temporaneo con quel path montato; una directory stack è un mount point docker.
 - Dopo build o immagini grandi: `df -h /`, `docker system df`. Riporta lo spazio recuperato.
+- Pulizia mensile automatica: crontab agent `0 5 1 * * /bin/bash /opt/arch/maintenance/cleanup-monthly.sh`
+  (primo del mese 05:00, log `/opt/arch/maintenance/cleanup.log`; copia nel repo `templates/maintenance/`).
+  Svuota cache agenti (hermes pnpm/uv, opencode mise, pi npm), /root/.cache via container helper
+  (`postgres:18`), apt cache/lists, journal archiviati, immagini Docker dangling + build cache >7g,
+  e lascia solo le 2 versioni recenti di `.vscode-server/cli/servers`. NON rimuove immagini in uso
+  (es. `node:20-bookworm` di act-runner) né progetti/backup/stack. Eseguita a mano il 20/12/2026:
+  disco da 93G/97% a 76G/79%; la pulizia manuale aveva incluso anche backup vecchio, browser cache
+  e immagini non usate, non ripetute dal cron.
 
 ## Servizi host (systemd)
 
