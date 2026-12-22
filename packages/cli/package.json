@@ -16,6 +16,7 @@
     "@devera/catalog": "workspace:*",
     "@devera/core": "workspace:*",
     "@devera/shared": "workspace:*",
-    "commander": "^15.1.0"
+    "commander": "^15.1.0",
+    "@devera/server": "workspace:*"
   }
 }

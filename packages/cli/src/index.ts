@@ -701,6 +701,38 @@ program
     }),
   );
 
+// ---------------------------------------------------------------------------
+// serve (web edition: API + PWA)
+// ---------------------------------------------------------------------------
+program
+  .command("serve")
+  .description("Start the Devera web UI + API server (PWA edition)")
+  .option("--port <port>", "listen port", "4310")
+  .option("--host <host>", "listen host", "127.0.0.1")
+  .option("--static <dir>", "web UI build directory (default: apps/web/dist)")
+  .action(
+    handle(async (options: { port: string; host: string; static?: string }, command: Command) => {
+      const { startServer } = await import("@devera/server");
+      const globals = optsOf(command);
+      const started = await startServer({
+        configPath: configPathFrom(command),
+        catalogDir: globals.catalog ? path.resolve(globals.catalog) : undefined,
+        staticDir: options.static,
+        mode: "web",
+        version: VERSION,
+        port: Number.parseInt(options.port, 10),
+        host: options.host,
+      });
+      console.log(green(`Devera web UI: ${started.url}`));
+      console.log(dim(`config: ${started.configPath}`));
+      if (!started.staticDir) {
+        console.log(
+          yellow("warning: web UI build not found — build it with: pnpm --filter @devera/web build"),
+        );
+      }
+    }),
+  );
+
 program.parseAsync(process.argv).catch((error) => {
   console.error(red(error instanceof Error ? error.message : String(error)));
   process.exitCode = 1;

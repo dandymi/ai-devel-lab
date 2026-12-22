@@ -275,3 +275,8 @@ is additive (`.env` + `lab-state.json` → `blueprint.yaml` + `state.json`, impo
 - **Remote agent protocol**: the optional agent to install on VPS targets is not required to be
   HTTP-based; a **custom communication protocol** will be defined later. The `Transport` interface
   keeps the engine independent from the protocol.
+- **Phase 2 base (web PWA) + Phase 3 base (Electron) — 22/12/2026**: `apps/server` (Fastify API on
+  the TOML config + dashboard with per-server resource prerequisites), `apps/web` (React SPA/PWA:
+  dashboard sections to populate, Settings window mapping the whole config file, minimal menu with
+  Settings/Updates/About/Help placeholder), `apps/desktop` (Electron shell embedding the same API/UI,
+  native menu, electron-updater auto-update management, electron-builder targets). CLI gains `serve`.

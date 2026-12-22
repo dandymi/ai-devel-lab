@@ -43,13 +43,40 @@ packages/
   core/     @devera/core     resolver, planner, executor, transports (local/ssh), TOML config store, legacy import
   cli/      @devera/cli      `devera` command (catalog, targets, import-legacy, plan, apply, status)
 apps/
-  (server, web, desktop — Phase 2/3, see apps/README.md)
+  server/   @devera/server   Fastify API (config TOML, catalog, dashboard, updates) + static hosting
+  web/      @devera/web      React + Vite SPA / PWA: dashboard, Settings window, menu (Settings/Updates/About/Help)
+  desktop/  @devera/desktop  Electron shell: embeds the API, native menu, electron-updater, electron-builder
 docs/
   EVOLUTION.md    proposal + decisions (desktop/web product, tool library, agent protocol)
   DEVELOPMENT.md  this guide
 bin/, scripts/, config/, templates/   legacy v1 (still usable)
 devera.example.toml   example of the single TOML configuration file
 ```
+
+## Apps — web (PWA) and desktop (Electron)
+
+```bash
+pnpm build                                        # packages + server + web + desktop
+node packages/cli/dist/index.js serve             # web edition → http://127.0.0.1:4310 (API + PWA)
+pnpm --filter @devera/desktop start              # desktop edition (Electron)
+```
+
+- **API (`apps/server`)**: `GET /api/meta`, `GET|PUT /api/config`, `GET|PUT /api/config/raw`,
+  `GET /api/catalog`, `GET /api/dashboard` (per-server **resource prerequisites** computed from the
+  blueprint tools), `GET /api/updates`, `POST /api/updates/check`, `POST /api/updates/install`.
+  `startServer({ configPath, catalogDir, staticDir, mode, version, updateProvider })`.
+- **Web (`apps/web`)**: dashboard with sections (Servers with RAM/disk/images per configured server;
+  Activity, Operations, Agents & tools are placeholders to populate); **Settings** window mapping the
+  whole `devera.toml` (Settings, Targets, Blueprints with tool picker per module + option fields,
+  State read-only, Raw TOML); minimal menu: Settings, Updates, About, Help (placeholder). PWA:
+  `public/manifest.webmanifest`, `public/sw.js` (offline app shell, API network-only), icons.
+- **Desktop (`apps/desktop`)**: Electron main starts the same API in-process on `127.0.0.1`
+  (ephemeral port), loads the same SPA, native menu (Settings, Check for Updates, About, Help, View)
+  sending `menu-action` to the renderer via preload (`window.devera.onMenuAction`). Automatic
+  updates with electron-updater (packaged builds only; publish config on GitHub `dandymi/devera`);
+  electron-builder targets: AppImage/deb, NSIS, dmg. In dev: `DEVERA_CONFIG` selects the TOML file.
+  electron-updater is CommonJS: loaded via dynamic `import()` and `default.autoUpdater`.
+  If the Electron binary is missing: `node apps/desktop/node_modules/electron/install.js`.
 
 ## The configuration file — `devera.toml`
 

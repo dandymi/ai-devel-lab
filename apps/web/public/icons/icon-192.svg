@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Devera">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b8cff"/>
+      <stop offset="1" stop-color="#7a4dff"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0f1115"/>
+  <rect x="56" y="56" width="400" height="400" rx="88" fill="url(#g)"/>
+  <path d="M168 150h84c62 0 106 42 106 106s-44 106-106 106h-84V150zm60 54v104h24c30 0 50-20 50-52s-20-52-50-52h-24z" fill="#fff"/>
+</svg>

@@ -7,6 +7,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
 
 ### Added
 
+- **Web PWA + API server + Electron desktop (base)**: `apps/server` (Fastify: config TOML CRUD,
+  raw TOML, catalog, dashboard with per-server resource prerequisites, updates), `apps/web` (React
+  + Vite PWA: dashboard sections, Settings window over the whole `devera.toml`, menu with Settings,
+  Updates, About, Help placeholder), `apps/desktop` (Electron: same UI, native menu, electron-updater
+  management, electron-builder targets), `devera serve` command; PWA manifest + service worker.
 - **Project renamed to Devera (Development Remote AI)**: all references in documentation, code and
   scripts renamed (`devera` CLI and legacy binary, `@devera/*` packages, `DEVERA_*` env vars);
   single **TOML configuration file** (`devera.toml`, example in `devera.example.toml`) holding

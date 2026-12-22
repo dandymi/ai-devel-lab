@@ -6,3 +6,8 @@ allowBuilds:
   cpu-features: true
   esbuild: true
   ssh2: true
+  electron: true
+  electron-winstaller: true
+
+minimumReleaseAgeExclude:
+  - "@vitejs/plugin-react@6.4.0"

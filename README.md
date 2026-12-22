@@ -22,9 +22,15 @@ pnpm cli --help                       # catalog, targets, import-legacy, plan, a
 - `packages/shared` — zod schemas (module, tool, blueprint, state, target) and option coercion
 - `packages/catalog` — catalog loader/validation + catalog data (`modules/`, `assets/`)
 - `packages/core` — resolver, planner, executor, transports (local / SSH), state & targets store, legacy import
-- `packages/cli` — `devera` v2 command
+- `packages/cli` — `devera` v2 command (including `devera serve`)
+- `apps/server` — Fastify API + static hosting (web UI)
+- `apps/web` — React + Vite SPA / PWA: dashboard, Settings window (whole `devera.toml`), menu (Settings, Updates, About, Help)
+- `apps/desktop` — Electron shell (same UI, native menu, automatic updates via electron-updater)
 - `docs/EVOLUTION.md` — product proposal, decisions and phase status
-- `docs/DEVELOPMENT.md` — development guide (layout, commands, catalog authoring, CLI usage)
+- `docs/DEVELOPMENT.md` — development guide (layout, commands, catalog authoring, CLI usage, apps)
+
+Run the web edition: `pnpm build && node packages/cli/dist/index.js serve` → http://127.0.0.1:4310
+(installable as PWA). Run the desktop edition: `pnpm --filter @devera/desktop start`.
 
 ## Project structure
 

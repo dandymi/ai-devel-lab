@@ -36,3 +36,5 @@ venv/
 dist/
 coverage/
 *.tsbuildinfo
+apps/desktop/release/
+apps/web/dev-dist/
