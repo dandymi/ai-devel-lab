@@ -224,6 +224,11 @@ def main():
         out = p.stdout
     except Exception:  # noqa: BLE001
         out = ''
+    try:
+        p = subprocess.run(['apt-mark', 'showhold'], capture_output=True, text=True, timeout=15, env=env)
+        held = {l.strip() for l in p.stdout.splitlines() if l.strip()}
+    except Exception:  # noqa: BLE001
+        held = set()
     apt_re = re.compile(r'^(\S+)/(\S+)\s+(\S+)\s+(\S+)(?:\s+\[upgradable from: ([^\]]+)\])?')
     apt_pkgs = []
     for line in out.splitlines():
@@ -231,8 +236,11 @@ def main():
         if m and m.group(5):
             apt_pkgs.append((m.group(1), m.group(5), m.group(3)))
     for pkg, cur, avail in apt_pkgs:
+        is_held = pkg in held
         tools.append(entry('apt_package', pkg, cur, avail, target='host apt',
-                           update={'package': pkg}, eid=f'apt:{pkg}'))
+                           update={'package': pkg}, eid=f'apt:{pkg}',
+                           note='apt-mark hold: escluso dagli upgrade automatici' if is_held else '',
+                           ok=True if is_held else None))
     reboot = os.path.exists('/var/run/reboot-required')
     reboot_pkgs = ''
     if os.path.exists('/var/run/reboot-required.pkgs'):
@@ -242,7 +250,10 @@ def main():
         ua = 'Unattended-Upgrade "1"' in open('/etc/apt/apt.conf.d/20auto-upgrades', encoding='utf-8').read()
     except OSError:
         pass
-    notes.append(f'Host apt: {len(apt_pkgs)} aggiornamenti disponibili; unattended-upgrades sicurezza '
+    held_up = sorted(p for p, _, _ in apt_pkgs if p in held)
+    notes.append(f'Host apt: {len(apt_pkgs) - len(held_up)} aggiornamenti disponibili'
+                 + (f'; in hold (esclusi): {", ".join(held_up)}' if held_up else '')
+                 + f'; unattended-upgrades sicurezza '
                  f'{"attivo" if ua else "non attivo"}; reboot richiesto: '
                  f'{"SÌ" + (" (" + reboot_pkgs + ")") if reboot else "no"}')
 

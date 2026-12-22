@@ -99,7 +99,15 @@ def container_running(name):
 
 
 def apply_apt(entries, dry_run):
-    pkgs = sorted({e['update']['package'] for e in entries})
+    held_out = run(['apt-mark', 'showhold'], 15)[1]
+    held = {l.strip() for l in held_out.splitlines() if l.strip()}
+    pkgs = sorted({e['update']['package'] for e in entries if e['update']['package'] not in held})
+    skipped = sorted({e['update']['package'] for e in entries if e['update']['package'] in held})
+    if skipped:
+        log(f"apt: in hold, esclusi: {', '.join(skipped)}")
+    if not pkgs:
+        log('apt: nulla da fare')
+        return True
     log(f"apt: upgrade {len(pkgs)} pacchetti: {', '.join(pkgs[:15])}{' …' if len(pkgs) > 15 else ''}")
     if dry_run:
         return True
