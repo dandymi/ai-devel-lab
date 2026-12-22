@@ -1,10 +1,10 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/script/02-creazione-containers.sh
+# ai-devel-lab/script/02-containers-creation.sh
 # Deploy Docker stack for ai-devel-lab
 # ============================================================================
 # 
-# Usage: source .env && ./scripts/02-creazione-containers.sh
+# Usage: source .env && ./scripts/02-containers-creation.sh
 # 
 # Creates deploy:
 # - Caddy reverse proxy with ACME TLS

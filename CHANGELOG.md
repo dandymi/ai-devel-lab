@@ -7,6 +7,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
 
 ### Changed
 
+- Renamed Italian docs and scripts to English file names (docs/ARCHITECTURE.md, docs/MODULES.md,
+  docs/PARAMETERIZATION.md, scripts/01-initial-config.sh, 02-containers-creation.sh, 03-final-config.sh,
+  04-updates.sh, 09-ide-permissions.sh); references updated everywhere.
 - **Documentation and code comments translated to English** across the lab docs, shared skills,
   this repository and the deployed stack files; `update-check.py`/`update-tools.py` now emit
   English statuses (`ok` / `needs update`) and skip packages on `apt-mark hold` (`cloud-init`).
@@ -91,7 +94,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
 - Persistent priority overrides in `config/modules.local.conf` (gitignored) and on the fly with
   `--priority name=N`.
 - Parameter `COMPOSE_FILE` (default `$PROJECT_PATH/docker-compose.yml`) for the module services.
-- Menu entries 13–15 (modules, plan, apply) and guide `docs/MODULI.md`.
+- Menu entries 13–15 (modules, plan, apply) and guide `docs/MODULES.md`.
 
 ## [1.1.1] - 2026-12-18
 
@@ -122,7 +125,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
 
 ### Fixed
 
-- `08-llm-providers.sh` and `09-ide-permesi.sh`: off-by-one arguments in `add/remove/test` and
+- `08-llm-providers.sh` and `09-ide-permissions.sh`: off-by-one arguments in `add/remove/test` and
   `add/remove` tunnel.
 
 ## [1.0.0] - 2026-12-18

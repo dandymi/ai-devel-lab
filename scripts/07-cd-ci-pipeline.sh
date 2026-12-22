@@ -144,7 +144,7 @@ jobs:
           cd /opt/arch/devel/workspace/myrepos/ai-devel-lab
           git pull origin main
           source .env
-          ./scripts/04-aggiornamenti.sh
+          ./scripts/04-updates.sh
 DEPLOYWORKFLOW_EOF
     sed -i "s|/opt/arch|$LAB_ROOT|g" "$PROJECT_PATH/.github/workflows/deploy.yml"
 

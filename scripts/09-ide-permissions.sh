@@ -1,10 +1,10 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/script/09-ide-permesi.sh
+# ai-devel-lab/script/09-ide-permissions.sh
 # Configure local IDE/ADE permissions connected to the server
 # ============================================================================
 # 
-# Usage: source .env && ./scripts/09-ide-permesi.sh [setup|tunnel|status|add|remove]
+# Usage: source .env && ./scripts/09-ide-permissions.sh [setup|tunnel|status|add|remove]
 # 
 # This script configures:
 # - SSH tunneling for IDE/ADE

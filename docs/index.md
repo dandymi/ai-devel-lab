@@ -47,25 +47,25 @@ ai-devel-lab/
 │   ├── ai-devel-lab                  # Single CLI
 │   ├── ai-devel-lab.ps1 / .cmd       # Windows wrappers
 ├── scripts/
-│   ├── 01-config-iniziale.sh         # Initial server configuration
-│   ├── 02-creazione-containers.sh    # Docker stack deployment
-│   ├── 03-config-finale.sh           # Post-deploy configuration
-│   ├── 04-aggiornamenti.sh           # Updates all components
+│   ├── 01-initial-config.sh         # Initial server configuration
+│   ├── 02-containers-creation.sh    # Docker stack deployment
+│   ├── 03-final-config.sh           # Post-deploy configuration
+│   ├── 04-updates.sh           # Updates all components
 │   ├── 05-backup.sh                  # Full backup system
 │   ├── 06-knowledge-shared.sh        # Syncs shared knowledge
 │   ├── 07-cd-ci-pipeline.sh          # CI/CD pipeline management
 │   ├── 08-llm-providers.sh           # LLM provider management
-│   ├── 09-ide-permesi.sh             # Remote IDE/ADE configuration
+│   ├── 09-ide-permissions.sh             # Remote IDE/ADE configuration
 │   ├── 10-observability.sh           # Observability stack
 │   ├── 11-ci-runner.sh               # Gitea Actions runner
 │   └── utils.sh                      # Shared utility functions
 ├── templates/                        # Stacks (observability, gitea-runner) and 13 CI/CD templates
 ├── docs/
-│   ├── ARCHITTETTURA.md              # Project architecture
+│   ├── ARCHITECTURE.md              # Project architecture
 │   ├── DEPLOYMENT.md                 # Deployment guide
-│   ├── PARAMETRIZZAZIONE.md          # Parameter documentation
+│   ├── PARAMETERIZATION.md          # Parameter documentation
 │   ├── CLIENT-SETUP.md               # Usage from Linux, macOS, Windows
-│   ├── MODULI.md                     # Conceptual modules and priorities
+│   ├── MODULES.md                     # Conceptual modules and priorities
 │   ├── OBSERVABILITY.md              # Prometheus/Grafana/Loki
 │   ├── CI-CD.md                      # Pipelines and runner
 │   ├── TEMPLATES.md                  # Templates per stack
@@ -173,10 +173,10 @@ The agents' shared knowledge is automatically synced to:
 
 ## References
 
-- `docs/ARCHITTETTURA.md` - Component details
+- `docs/ARCHITECTURE.md` - Component details
 - `docs/DEPLOYMENT.md` - Step-by-step guide
-- `docs/PARAMETRIZZAZIONE.md` - All parameters
+- `docs/PARAMETERIZATION.md` - All parameters
 - `docs/CLIENT-SETUP.md` - Usage from a workstation
 - `docs/TROUBLESHOOTING.md` - Problems and solutions
 - `docs/SKILLS.md` - Index of skills in `.agents/skills/`
-- `docs/MODULI.md` - Conceptual modules, priorities and commands
+- `docs/MODULES.md` - Conceptual modules, priorities and commands

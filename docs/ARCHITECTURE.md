@@ -1,4 +1,4 @@
-# ARCHITETTURA - AI Dev Lab
+# Architecture - AI Dev Lab
 
 ## Overview
 
@@ -84,15 +84,15 @@
 
 | Script | Description |
 |--------|-------------|
-| 01-config-iniziale.sh | Initial server configuration |
-| 02-creazione-containers.sh | Docker stack deployment |
-| 03-config-finale.sh | Post-deploy configuration |
-| 04-aggiornamenti.sh | Updates components |
+| 01-initial-config.sh | Initial server configuration |
+| 02-containers-creation.sh | Docker stack deployment |
+| 03-final-config.sh | Post-deploy configuration |
+| 04-updates.sh | Updates components |
 | 05-backup.sh | Full backup |
 | 06-knowledge-shared.sh | Shared knowledge sync |
 | 07-cd-ci-pipeline.sh | CI/CD pipeline configuration |
 | 08-llm-providers.sh | LLM provider management |
-| 09-ide-permesi.sh | IDE/ADE configuration |
+| 09-ide-permissions.sh | IDE/ADE configuration |
 
 ## Configuration Variables
 
@@ -150,16 +150,16 @@ cp config/config.example.env .env
 nano .env
 
 # 3. Run in order
-source .env && ./scripts/01-config-iniziale.sh
-source .env && ./scripts/02-creazione-containers.sh
-source .env && ./scripts/03-config-finale.sh
+source .env && ./scripts/01-initial-config.sh
+source .env && ./scripts/02-containers-creation.sh
+source .env && ./scripts/03-final-config.sh
 ```
 
 ## Updates
 
 ```bash
 # Update everything
-source .env && ./scripts/04-aggiornamenti.sh
+source .env && ./scripts/04-updates.sh
 
 # Backup only
 source .env && ./scripts/05-backup.sh --full

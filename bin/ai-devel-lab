@@ -199,15 +199,15 @@ run_script() { # <script-name.sh> [arguments...]
 # --- Lab steps -----------------------------------------------------------
 step_name() {
   case "$1" in
-    01) printf '01-config-iniziale.sh' ;;
-    02) printf '02-creazione-containers.sh' ;;
-    03) printf '03-config-finale.sh' ;;
-    04) printf '04-aggiornamenti.sh' ;;
+    01) printf '01-initial-config.sh' ;;
+    02) printf '02-containers-creation.sh' ;;
+    03) printf '03-final-config.sh' ;;
+    04) printf '04-updates.sh' ;;
     05) printf '05-backup.sh' ;;
     06) printf '06-knowledge-shared.sh' ;;
     07) printf '07-cd-ci-pipeline.sh' ;;
     08) printf '08-llm-providers.sh' ;;
-    09) printf '09-ide-permesi.sh' ;;
+    09) printf '09-ide-permissions.sh' ;;
     10) printf '10-observability.sh' ;;
     11) printf '11-ci-runner.sh' ;;
     *)  return 1 ;;

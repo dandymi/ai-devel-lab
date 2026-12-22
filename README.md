@@ -24,24 +24,24 @@ ai-devel-lab/
 │   ├── ai-devel-lab.ps1 / .cmd    # Windows wrappers (PowerShell / cmd)
 ├── Makefile                       # make install | lint | test | status
 ├── scripts/
-│   ├── 01-config-iniziale.sh      # Initial server configuration
-│   ├── 02-creazione-containers.sh # Docker stack deployment
-│   ├── 03-config-finale.sh        # Post-deploy configuration
-│   ├── 04-aggiornamenti.sh        # Updates all components
+│   ├── 01-initial-config.sh      # Initial server configuration
+│   ├── 02-containers-creation.sh # Docker stack deployment
+│   ├── 03-final-config.sh        # Post-deploy configuration
+│   ├── 04-updates.sh        # Updates all components
 │   ├── 05-backup.sh               # Full backup system
 │   ├── 06-knowledge-shared.sh     # Syncs shared knowledge
 │   ├── 07-cd-ci-pipeline.sh       # CI/CD pipeline management
 │   ├── 08-llm-providers.sh        # LLM provider management
-│   ├── 09-ide-permesi.sh          # Remote IDE/ADE configuration
+│   ├── 09-ide-permissions.sh          # Remote IDE/ADE configuration
 │   ├── 10-observability.sh        # Prometheus+Grafana+Loki+Alloy+cAdvisor stack
 │   ├── 11-ci-runner.sh            # Gitea Actions runner (act_runner) — ci stack
 │   └── utils.sh                   # Shared utility functions
 ├── docs/
-│   ├── ARCHITTETTURA.md           # Project architecture
+│   ├── ARCHITECTURE.md           # Project architecture
 │   ├── DEPLOYMENT.md              # Deployment guide
-│   ├── PARAMETRIZZAZIONE.md       # Parameter documentation
+│   ├── PARAMETERIZATION.md       # Parameter documentation
 │   ├── CLIENT-SETUP.md            # Usage from Linux, macOS, Windows
-│   ├── MODULI.md                  # Conceptual modules, priorities, commands
+│   ├── MODULES.md                  # Conceptual modules, priorities, commands
 │   ├── OBSERVABILITY.md           # Metrics, logs, dashboards (Prometheus/Grafana/Loki)
 │   ├── CI-CD.md                   # Pipelines, Gitea Actions runner, deploy
 │   ├── TEMPLATES.md               # CI/CD templates per stack (13)
@@ -120,7 +120,7 @@ Alloy, node-exporter, cAdvisor); pipeline templates for 13 stacks in `templates/
 (see `docs/CI-CD.md`, `docs/OBSERVABILITY.md`, `docs/TEMPLATES.md`).
 
 Modules are declared in `config/modules.conf` (`name|priority|dependencies|steps|services|description`),
-see [`docs/MODULI.md`](docs/MODULI.md). `apply` walks the modules in priority order,
+see [`docs/MODULES.md`](docs/MODULES.md). `apply` walks the modules in priority order,
 respects dependencies and skips what is already in place.
 
 - **Modules**: the architecture is split into conceptual modules (`host`, `stack`, `configure`,

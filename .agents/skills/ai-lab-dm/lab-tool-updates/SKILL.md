@@ -66,7 +66,7 @@ For local builds that use `npm install -g` without a pin (pi, codex, paseo, dev)
   (if missing it runs it).
 - Recommended use: read `update-report.md` / `tools-status.json` → `update-tools.py --dry-run`
   → apply by groups (`--only image:`, `--only pin:`, …) or all, verifying logs and services.
-  ⚠️ The repo's `scripts/04-aggiornamenti.sh` is an old manual script not aligned with this (it upgrades live
+  ⚠️ The repo's `scripts/04-updates.sh` is an old manual script not aligned with this (it upgrades live
   inside the containers, which disappear on recreate): use `update-tools.py`.
 - If `update-check.py`/Hermes report `hermes: a source update is unfinished`, run
   `hermes update` from the shell and verify.

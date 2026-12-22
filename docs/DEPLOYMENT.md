@@ -48,17 +48,17 @@ cp config/config.example.env .env
 nano .env  # Edit with your values
 
 # 4. Run initial configuration
-source .env && ./scripts/01-config-iniziale.sh
+source .env && ./scripts/01-initial-config.sh
 ```
 
 ### Phase 2: Container Creation
 
 ```bash
 # Generate Docker secrets
-source .env && ./scripts/02-creazione-containers.sh generate-secrets
+source .env && ./scripts/02-containers-creation.sh generate-secrets
 
 # Deploy containers
-source .env && ./scripts/02-creazione-containers.sh deploy
+source .env && ./scripts/02-containers-creation.sh deploy
 
 # Verify
 docker compose ps
@@ -69,7 +69,7 @@ docker compose logs -f
 
 ```bash
 # Post-deploy configuration
-source .env && ./scripts/03-config-finale.sh
+source .env && ./scripts/03-final-config.sh
 
 # Verify services
 curl -I http://localhost:3000  # Gitea
@@ -107,7 +107,7 @@ curl -I http://localhost:8081  # Dev Box
 
 ```bash
 # Update all components
-source .env && ./scripts/04-aggiornamenti.sh
+source .env && ./scripts/04-updates.sh
 ```
 
 ### Partial update

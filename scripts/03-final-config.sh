@@ -1,10 +1,10 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/script/03-config-finale.sh
+# ai-devel-lab/script/03-final-config.sh
 # Post-deploy environment configuration
 # ============================================================================
 # 
-# Usage: source .env && ./scripts/03-config-finale.sh
+# Usage: source .env && ./scripts/03-final-config.sh
 # 
 # Configures:
 # - Git settings for agents (global config)

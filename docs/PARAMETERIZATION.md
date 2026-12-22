@@ -1,4 +1,4 @@
-# PARAMETRIZZAZIONE - Parameter Guide
+# Parameterization - Parameter Guide
 
 This document describes all configurable parameters for the `ai-devel-lab` project.
 
@@ -147,7 +147,7 @@ Many scripts accept overrides:
 
 ```bash
 # Use an environment variable
-PROJECT_PATH="/other/path" source .env && ./scripts/01-config-iniziale.sh
+PROJECT_PATH="/other/path" source .env && ./scripts/01-initial-config.sh
 
 # Parameter override
 ./scripts/08-llm-providers.sh test openai

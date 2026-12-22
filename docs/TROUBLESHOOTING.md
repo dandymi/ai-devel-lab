@@ -365,5 +365,5 @@ If the problems persist:
 1. **Check service state:** `docker compose ps`
 2. **Check logs:** `docker compose logs <service>`
 3. **Check the documentation:** `docs/TROUBLESHOOTING.md`
-4. **Update:** `./scripts/04-aggiornamenti.sh`
+4. **Update:** `./scripts/04-updates.sh`
 5. **Backup:** `./scripts/05-backup.sh --full`

@@ -1,10 +1,10 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/script/04-aggiornamenti.sh
+# ai-devel-lab/script/04-updates.sh
 # Environment component updates
 # ============================================================================
 # 
-# Usage: source .env && ./scripts/04-aggiornamenti.sh
+# Usage: source .env && ./scripts/04-updates.sh
 # 
 # Updates:
 # - Docker images

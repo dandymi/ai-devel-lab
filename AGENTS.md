@@ -60,7 +60,7 @@ Module architecture: catalog in `config/modules.conf`
 | `config/config.schema.conf` | .env schema for `ai-devel-lab config` (modules, keys, types, defaults, descriptions) |
 | `config/modules.conf` | Conceptual module catalog (priority, dependencies, steps, services) |
 | `config/lab-state.json` | Current state (generated/updated by the CLI) |
-| `docs/MODULI.md` | Guide to modules and management commands |
+| `docs/MODULES.md` | Guide to modules and management commands |
 | `docs/OBSERVABILITY.md`, `docs/CI-CD.md`, `docs/TEMPLATES.md` | Observability, pipeline/runner, templates |
 | `docs/` | Full documentation |
 | `.agents/skills/` | Skills for AI agents (router `ai-lab-dm/SKILL.md`, sub-skills `lab-*`, `references/`, other method skills) — index in `docs/SKILLS.md` |

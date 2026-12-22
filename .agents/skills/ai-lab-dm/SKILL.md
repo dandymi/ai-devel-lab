@@ -51,15 +51,15 @@ they follow the lab lifecycle, from boot on a new machine to current management 
 | Script | Description |
 |--------|-------------|
 | `bin/ai-devel-lab` | Single CLI `ai-devel-lab`: menu, status (config/lab-state.json), run 01-09, modules (`modules`, `module <name> status|apply|up|stop|logs|priority`, `plan`, `apply` in priority order), doctor, shell, json, config; local or remote via SSH |
-| `scripts/01-config-iniziale.sh` | Initial server configuration |
-| `scripts/02-creazione-containers.sh` | Docker stack deploy |
-| `scripts/03-config-finale.sh` | Post-deploy configuration |
-| `scripts/04-aggiornamenti.sh` | Updates components |
+| `scripts/01-initial-config.sh` | Initial server configuration |
+| `scripts/02-containers-creation.sh` | Docker stack deploy |
+| `scripts/03-final-config.sh` | Post-deploy configuration |
+| `scripts/04-updates.sh` | Updates components |
 | `scripts/05-backup.sh` | Full backup |
 | `scripts/06-knowledge-shared.sh` | Knowledge sync with Gitea |
 | `scripts/07-cd-ci-pipeline.sh` | CI/CD pipeline |
 | `scripts/08-llm-providers.sh` | LLM provider management |
-| `scripts/09-ide-permesi.sh` | Remote IDE/ADE configuration |
+| `scripts/09-ide-permissions.sh` | Remote IDE/ADE configuration |
 | `scripts/10-observability.sh` | Observability stack: Prometheus, Grafana, Loki, Alloy, node-exporter, cAdvisor |
 | `scripts/11-ci-runner.sh` | Gitea Actions runner (act_runner): ci stack |
 

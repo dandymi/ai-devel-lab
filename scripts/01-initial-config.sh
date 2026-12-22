@@ -1,10 +1,10 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/script/01-config-iniziale.sh
+# ai-devel-lab/script/01-initial-config.sh
 # Initial VPS server configuration
 # ============================================================================
 # 
-# Usage: source .env && ./scripts/01-config-iniziale.sh
+# Usage: source .env && ./scripts/01-initial-config.sh
 # 
 # This script performs:
 # - Checks system prerequisites
@@ -290,7 +290,7 @@ main() {
     else
         log_info "  2. Direct access (NETWORK_MODE=direct): verify SERVER_IP=$SERVER_IP and SSH port $SSH_PORT"
     fi
-    log_info "  3. Run: source .env && ./scripts/02-creazione-containers.sh"
+    log_info "  3. Run: source .env && ./scripts/02-containers-creation.sh"
     echo ""
 }
 
