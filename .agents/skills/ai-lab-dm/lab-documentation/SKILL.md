@@ -63,3 +63,8 @@ In addition to the above: commented headers in touched configuration files, clea
 not belonging to repos, `docker buildx prune -af` / `docker image prune -f`, final summary with changes and
 space freed. The equivalent Hermes routine is `vps-lab-closing`; this rule applies **during** the work,
 not just at the end of the session.
+
+## Language
+
+All lab documentation, skill files, prose and code comments are written in **English** (converted on 22/12/2026).
+New or edited docs/comments must be in English; only quoted UI literals and original product names keep their language.
