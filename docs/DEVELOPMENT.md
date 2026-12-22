@@ -86,9 +86,8 @@ pnpm --filter @devera/desktop exec electron-builder --linux AppImage deb rpm --p
 
 - Output in `apps/desktop/release/`: `Devera-<version>.AppImage`, `devera_<version>_amd64.deb`,
   `devera-<version>.x86_64.rpm`; Windows NSIS `Devera Setup <version>.exe`; macOS `Devera-<version>.dmg`.
-- Verified on the Linux dev desktop: **AppImage** (packaged app actually launched headless) and **deb**.
-  **rpm** needs `rpmbuild` (`sudo apt-get install rpm`, not installed there). **exe** needs Windows or
-  Wine; **dmg** needs macOS. `.github/workflows/release.yml` builds all five on tag `v*.*.*`
+- Verified on the Linux dev desktop: **AppImage** (packaged app actually launched headless), **deb**
+  and **rpm** (rpmbuild 4.18.2). **exe** needs Windows or Wine; **dmg** needs macOS. `.github/workflows/release.yml` builds all five on tag `v*.*.*`
   (ubuntu + windows + macos runners) and publishes them with `latest*.yml` to the GitHub release
   (feeds electron-updater; `GH_TOKEN` = `secrets.GITHUB_TOKEN`).
 - Config must keep: `executableName: "devera"` (the scoped package name `@devera/desktop` breaks
