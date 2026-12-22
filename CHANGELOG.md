@@ -7,6 +7,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
 
 ### Added
 
+- **Desktop packaging**: electron-builder targets AppImage/deb/rpm (Linux), NSIS exe (Windows),
+  dmg (macOS); app icon `apps/desktop/build/icon.png`, `executableName: devera`, per-target
+  artifact names, `homepage`/`author`; `.github/workflows/release.yml` builds all five on tag `v*`
+  and publishes them to GitHub Releases for electron-updater. Verified locally: AppImage + deb.
 - **Web PWA + API server + Electron desktop (base)**: `apps/server` (Fastify: config TOML CRUD,
   raw TOML, catalog, dashboard with per-server resource prerequisites, updates), `apps/web` (React
   + Vite PWA: dashboard sections, Settings window over the whole `devera.toml`, menu with Settings,

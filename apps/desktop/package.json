@@ -44,15 +44,67 @@
       "repo": "devera"
     },
     "linux": {
-      "target": ["AppImage", "deb"],
-      "category": "Development"
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm"
+      ],
+      "category": "Development",
+      "icon": "build/icon.png",
+      "maintainer": "Daniele Maraschi <daniele@danielemaraschi.it>",
+      "synopsis": "Devera \u2014 Development Remote AI",
+      "description": "Prepare one or more remote servers as AI-assisted development environments.",
+      "syncDesktopName": true
     },
     "win": {
-      "target": ["nsis"]
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png"
     },
     "mac": {
-      "target": ["dmg"],
-      "category": "public.app-category.developer-tools"
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.developer-tools",
+      "icon": "build/icon.png"
+    },
+    "deb": {
+      "packageName": "devera",
+      "artifactName": "devera_${version}_${arch}.${ext}",
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ]
+    },
+    "executableName": "devera",
+    "rpm": {
+      "packageName": "devera",
+      "artifactName": "devera-${version}.${arch}.${ext}",
+      "depends": [
+        "gtk3",
+        "libnotify",
+        "nss",
+        "libXScrnSaver",
+        "libXtst",
+        "xdg-utils",
+        "at-spi2-core",
+        "libuuid",
+        "libsecret"
+      ]
     }
-  }
+  },
+  "desktopName": "devera",
+  "author": {
+    "name": "Daniele Maraschi",
+    "email": "daniele@danielemaraschi.it"
+  },
+  "homepage": "https://github.com/dandymi/devera"
 }

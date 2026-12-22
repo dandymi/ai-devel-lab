@@ -78,6 +78,25 @@ pnpm --filter @devera/desktop start              # desktop edition (Electron)
   electron-updater is CommonJS: loaded via dynamic `import()` and `default.autoUpdater`.
   If the Electron binary is missing: `node apps/desktop/node_modules/electron/install.js`.
 
+### Packaging native artifacts (electron-builder)
+
+```bash
+pnpm --filter @devera/desktop exec electron-builder --linux AppImage deb rpm --publish never
+```
+
+- Output in `apps/desktop/release/`: `Devera-<version>.AppImage`, `devera_<version>_amd64.deb`,
+  `devera-<version>.x86_64.rpm`; Windows NSIS `Devera Setup <version>.exe`; macOS `Devera-<version>.dmg`.
+- Verified on the Linux dev desktop: **AppImage** (packaged app actually launched headless) and **deb**.
+  **rpm** needs `rpmbuild` (`sudo apt-get install rpm`, not installed there). **exe** needs Windows or
+  Wine; **dmg** needs macOS. `.github/workflows/release.yml` builds all five on tag `v*.*.*`
+  (ubuntu + windows + macos runners) and publishes them with `latest*.yml` to the GitHub release
+  (feeds electron-updater; `GH_TOKEN` = `secrets.GITHUB_TOKEN`).
+- Config must keep: `executableName: "devera"` (the scoped package name `@devera/desktop` breaks
+  file paths), per-target `artifactName` for deb/rpm (`packageName: devera`), `homepage` and
+  `author` (required by fpm), `build/icon.png` 512x512 (electron-builder derives ico/icns),
+  `build.publish` → `resources/app-update.yml`. Version comes from `apps/desktop/package.json`
+  (the release workflow stamps it from the tag).
+
 ## The configuration file — `devera.toml`
 
 **Everything the tool manages lives in one TOML file**, read and written transparently by the CLI,
