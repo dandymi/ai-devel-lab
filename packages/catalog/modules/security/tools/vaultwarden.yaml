@@ -1,0 +1,24 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: vaultwarden
+module: security
+name: Vaultwarden
+description: Secrets and credential vault (Bitwarden-compatible). Requires the vaultwarden service in the infra compose stack.
+tags:
+- security
+- vault
+legacyStep: '02'
+provides:
+- security.vault
+services:
+- vaultwarden
+resources:
+  ramMb: 80
+  diskGb: 0.5
+  imageGb: 0.15
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" up -d vaultwarden
+  verify:
+  - cmd: 'docker inspect vaultwarden | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" stop vaultwarden

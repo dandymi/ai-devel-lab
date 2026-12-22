@@ -1,0 +1,31 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: portainer
+module: monitoring
+name: Portainer
+description: Container management and monitoring UI.
+tags:
+- monitoring
+legacyStep: '02'
+provides:
+- monitoring.container-ui
+services:
+- portainer
+resources:
+  ramMb: 120
+  diskGb: 0.5
+  imageGb: 0.2
+options:
+- key: port
+  type: int
+  default: 9000
+  description: Host port mapped to Portainer
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" up -d portainer
+  update:
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" pull portainer
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" up -d portainer
+  verify:
+  - cmd: 'docker inspect portainer | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" stop portainer

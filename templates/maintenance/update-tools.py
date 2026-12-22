@@ -277,7 +277,7 @@ def apply_cli(e, dry_run):
     tmp = tempfile.mkdtemp(prefix='update-tools-')
     try:
         tgz = os.path.join(tmp, u['asset'])
-        headers = {'User-Agent': 'ai-devel-lab-update-tools'}
+        headers = {'User-Agent': 'devera-update-tools'}
         if os.path.exists(GH_TOKEN_FILE):
             try:
                 headers['Authorization'] = 'Bearer ' + open(GH_TOKEN_FILE, encoding='utf-8').read().strip()

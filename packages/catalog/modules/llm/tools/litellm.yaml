@@ -1,0 +1,44 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: litellm
+module: llm
+name: LiteLLM
+description: 'LLM governance gateway: virtual keys, budgets, fallbacks, spend logs.'
+tags:
+- llm
+legacyStep: '02'
+provides:
+- llm.gateway
+- llm.openai-compatible
+- llm.virtual-keys
+- llm.spend
+services:
+- litellm
+requires:
+- module: data
+  tool: postgres
+  optional: true
+resources:
+  ramMb: 300
+  diskGb: 4
+  imageGb: 3.8
+options:
+- key: port
+  type: int
+  default: 3050
+  description: Host port mapped to LiteLLM
+- key: model_aliases
+  type: list
+  default:
+  - auto
+  - fusion
+  description: Model aliases exposed to the agents
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/gateway/docker-compose.yml" up -d litellm
+  update:
+  - run: docker compose -f "{{lab_root}}/gateway/docker-compose.yml" pull litellm
+  - run: docker compose -f "{{lab_root}}/gateway/docker-compose.yml" up -d litellm
+  verify:
+  - cmd: 'docker inspect litellm | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/gateway/docker-compose.yml" stop litellm

@@ -1,0 +1,28 @@
+{
+  "name": "devera",
+  "version": "2.0.0-dev",
+  "private": true,
+  "description": "Devera (Development Remote AI) — prepare one or more remote servers as AI-assisted development environments",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm build && pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "cli": "node packages/cli/dist/index.js",
+    "catalog:validate": "node packages/cli/dist/index.js catalog validate"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

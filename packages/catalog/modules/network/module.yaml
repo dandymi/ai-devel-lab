@@ -1,0 +1,7 @@
+# devera catalog — module manifest (schema: ModuleManifestSchema)
+id: network
+name: Network
+priority: 40
+requires:
+- configure
+description: 'Ingress: reverse proxy and TLS front door.'

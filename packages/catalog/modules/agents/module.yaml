@@ -1,0 +1,8 @@
+# devera catalog — module manifest (schema: ModuleManifestSchema)
+id: agents
+name: Agents
+priority: 70
+requires:
+- configure
+multiple: true
+description: AI agent runtimes, dev box and orchestration.

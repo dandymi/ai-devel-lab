@@ -1,7 +1,7 @@
 version: '3.8'
 
 services:
-  # This is a placeholder - actual services defined in ai-devel-lab project
+  # This is a placeholder - actual services defined in devera project
   app:
     image: nginx:alpine
     ports:

@@ -1,0 +1,19 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: post-setup
+module: configure
+name: Post-deploy setup
+description: 'Post-deploy configuration: git identity, LLM wiring, IDE access, tailnet (legacy step 03).'
+tags:
+- configure
+- legacy-script
+legacyStep: '03'
+provides:
+- configure.done
+resources:
+  ramMb: 0
+  diskGb: 0
+actions:
+  install:
+  - run: cd "{{project_path}}" && . ./.env && bash scripts/03-final-config.sh
+  verify:
+  - cmd: test -d "{{lab_root}}/devel" && test -d "{{lab_root}}/agents"

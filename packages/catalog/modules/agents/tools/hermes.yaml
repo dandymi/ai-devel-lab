@@ -1,0 +1,33 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: hermes
+module: agents
+name: Hermes
+description: Hermes agent runtime with gateway (scheduled jobs, subagents).
+tags:
+- agents
+legacyStep: '02'
+provides:
+- agents.runtime
+- agent.hermes
+services:
+- hermes
+requires:
+- module: llm
+  capabilities:
+  - llm.openai-compatible
+  optional: true
+  reason: models are normally served through the LLM gateway
+resources:
+  ramMb: 400
+  diskGb: 2
+  imageGb: 1.8
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" up -d hermes
+  update:
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" pull hermes
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" up -d hermes
+  verify:
+  - cmd: 'docker inspect hermes | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" stop hermes

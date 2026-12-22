@@ -1,0 +1,8 @@
+# devera catalog — module manifest (schema: ModuleManifestSchema)
+id: knowledge
+name: Knowledge
+priority: 100
+requires:
+- git
+- agents
+description: Shared knowledge between agents.

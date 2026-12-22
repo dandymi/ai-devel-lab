@@ -1,0 +1,33 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: codex
+module: agents
+name: Codex
+description: Codex CLI agent in an isolated container.
+tags:
+- agents
+legacyStep: '02'
+provides:
+- agents.runtime
+- agent.codex
+services:
+- codex
+requires:
+- module: llm
+  capabilities:
+  - llm.openai-compatible
+  optional: true
+  reason: models are normally served through the LLM gateway
+resources:
+  ramMb: 300
+  diskGb: 1
+  imageGb: 3.0
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" up -d codex
+  update:
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" pull codex
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" up -d codex
+  verify:
+  - cmd: 'docker inspect agent-codex | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" stop codex

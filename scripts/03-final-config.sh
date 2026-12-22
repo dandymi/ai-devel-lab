@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/script/03-final-config.sh
+# devera/script/03-final-config.sh
 # Post-deploy environment configuration
 # ============================================================================
 # 
@@ -29,7 +29,7 @@ log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
 # Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
-PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
+PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/devera}"
 SECRETS_PATH="${SECRETS_PATH:-$LAB_ROOT/secrets}"
 DOMAIN="${DOMAIN:-lab.danielemaraschi.it}"
 DEV_BOX_NAME="${DEV_BOX_NAME:-dev}"
@@ -133,7 +133,7 @@ setup_docker_network() {
     log_info "Configuring Docker network..."
     
     # Check existing networks
-    docker network ls --format "table {{Name}}" | grep -E "ai-devel-lab" || {
+    docker network ls --format "table {{Name}}" | grep -E "devera" || {
         log_info "Docker networks not found, compose will create them"
     }
     
@@ -402,7 +402,7 @@ GITIGNORE_EOF
 # Main
 main() {
     log_info "=========================================="
-    log_info " ai-devel-lab - Final configuration"
+    log_info " devera - Final configuration"
     log_info "=========================================="
     
     check_env

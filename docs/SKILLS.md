@@ -14,7 +14,7 @@ Contents: 14 families, 88 files.
 ## ai-lab-dm (Daniele Maraschi's lab)
 
 Path: startup/rebuild → routine management → services → support. The project scripts
-and the `ai-devel-lab` CLI are listed in the "AI Dev Lab" section of the router.
+and the `devera` CLI are listed in the "AI Dev Lab" section of the router.
 
 | Sub-skill | Task |
 |---|---|

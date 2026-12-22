@@ -1,0 +1,27 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: postgres
+module: data
+name: PostgreSQL
+description: Shared PostgreSQL 18 database for lab services.
+tags:
+- data
+legacyStep: '02'
+provides:
+- data.postgres
+- data.sql
+services:
+- dbpgsql
+resources:
+  ramMb: 250
+  diskGb: 2
+  imageGb: 0.72
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/common/docker-compose.yml" up -d dbpgsql
+  update:
+  - run: docker compose -f "{{lab_root}}/common/docker-compose.yml" pull dbpgsql
+  - run: docker compose -f "{{lab_root}}/common/docker-compose.yml" up -d dbpgsql
+  verify:
+  - cmd: 'docker inspect dbpgsql | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/common/docker-compose.yml" stop dbpgsql

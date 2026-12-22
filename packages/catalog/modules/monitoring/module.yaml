@@ -1,0 +1,7 @@
+# devera catalog — module manifest (schema: ModuleManifestSchema)
+id: monitoring
+name: Monitoring
+priority: 90
+requires:
+- configure
+description: Container management and monitoring UI.

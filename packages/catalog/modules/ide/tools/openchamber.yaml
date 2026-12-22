@@ -1,0 +1,26 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: openchamber
+module: ide
+name: OpenChamber
+description: Web UI for coding agents (OpenCode/Codex) running in the ade stack.
+tags:
+- ide
+legacyStep: '02'
+provides:
+- ide.web
+services:
+- openchamber
+resources:
+  ramMb: 300
+  diskGb: 1
+  imageGb: 3.5
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/ade/docker-compose.yml" up -d openchamber
+  update:
+  - run: docker compose -f "{{lab_root}}/ade/docker-compose.yml" pull openchamber
+  - run: docker compose -f "{{lab_root}}/ade/docker-compose.yml" up -d openchamber
+  verify:
+  - cmd: 'docker inspect ade-openchamber | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/ade/docker-compose.yml" stop openchamber

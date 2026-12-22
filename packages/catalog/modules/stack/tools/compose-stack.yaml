@@ -1,0 +1,19 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: compose-stack
+module: stack
+name: Compose stack
+description: Deploy the project compose stack and its base layout (legacy step 02).
+tags:
+- stack
+- legacy-script
+legacyStep: '02'
+provides:
+- stack.compose
+resources:
+  ramMb: 0
+  diskGb: 0
+actions:
+  install:
+  - run: cd "{{project_path}}" && . ./.env && bash scripts/02-containers-creation.sh
+  verify:
+  - cmd: docker compose -f "{{lab_root}}/infra/docker-compose.yml" config -q

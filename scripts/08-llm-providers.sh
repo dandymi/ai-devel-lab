@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/script/08-llm-providers.sh
+# devera/script/08-llm-providers.sh
 # LLM provider management
 # ============================================================================
 # 
@@ -28,7 +28,7 @@ log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
 # Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
-PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
+PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/devera}"
 DOMAIN="${DOMAIN:-lab.danielemaraschi.it}"
 SERVER_IP="${SERVER_IP:-}"
 NETWORK_MODE="${NETWORK_MODE:-tailscale}"
@@ -274,7 +274,7 @@ LITELLM_EOF
 # Main
 main() {
     log_info "=========================================="
-    log_info " ai-devel-lab - LLM Providers"
+    log_info " devera - LLM Providers"
     log_info "=========================================="
     
     check_env

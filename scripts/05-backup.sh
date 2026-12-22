@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/script/05-backup.sh
+# devera/script/05-backup.sh
 # Full environment backup system
 # ============================================================================
 # 
@@ -27,7 +27,7 @@ log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
 # Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
-PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
+PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/devera}"
 BACKUP_PATH="${BACKUP_PATH:-$LAB_ROOT/backups}"
 SECRETS_PATH="${SECRETS_PATH:-$LAB_ROOT/secrets}"
 KNOWLEDGE_PATH="${KNOWLEDGE_PATH:-$LAB_ROOT/devel/workspace/.agents/skills/ai-lab-dm}"
@@ -222,7 +222,7 @@ restore_backup() {
 # Main
 main() {
     log_info "=========================================="
-    log_info " ai-devel-lab - Backup"
+    log_info " devera - Backup"
     log_info "=========================================="
     
     check_env

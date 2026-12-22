@@ -1,0 +1,22 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: builtin-updates
+module: updates
+name: Built-in updates
+description: Update check and update tooling shipped with the lab (maintenance scripts).
+tags:
+- updates
+legacyStep: '04'
+provides:
+- updates.builtin
+resources:
+  ramMb: 0
+  diskGb: 0
+actions:
+  install:
+  - run: test -x "{{project_path}}/scripts/04-updates.sh" && test -d "{{lab_root}}/maintenance"
+    description: Verify the update tooling is present
+  verify:
+  - cmd: test -d "{{lab_root}}/maintenance"
+  update:
+  - run: cd "{{project_path}}" && . ./.env && bash scripts/04-updates.sh
+    description: Run the legacy update pass

@@ -25,7 +25,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. ai-devel-lab status (or ./bin/ai-devel-lab)
+        1. devera status (or ./bin/devera)
         2. ...
     validations:
       required: true

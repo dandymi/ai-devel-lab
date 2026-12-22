@@ -50,7 +50,7 @@ they follow the lab lifecycle, from boot on a new machine to current management 
 
 | Script | Description |
 |--------|-------------|
-| `bin/ai-devel-lab` | Single CLI `ai-devel-lab`: menu, status (config/lab-state.json), run 01-09, modules (`modules`, `module <name> status|apply|up|stop|logs|priority`, `plan`, `apply` in priority order), doctor, shell, json, config; local or remote via SSH |
+| `bin/devera` | Single CLI `devera`: menu, status (config/lab-state.json), run 01-09, modules (`modules`, `module <name> status|apply|up|stop|logs|priority`, `plan`, `apply` in priority order), doctor, shell, json, config; local or remote via SSH |
 | `scripts/01-initial-config.sh` | Initial server configuration |
 | `scripts/02-containers-creation.sh` | Docker stack deploy |
 | `scripts/03-final-config.sh` | Post-deploy configuration |

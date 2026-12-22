@@ -1,0 +1,9 @@
+# devera catalog — module manifest (schema: ModuleManifestSchema)
+id: stack
+name: Stack
+priority: 20
+lifecycle: true
+optional: false
+requires:
+- host
+description: 'Project compose stack: networks, bind mounts, deploy.'

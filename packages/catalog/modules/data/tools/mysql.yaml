@@ -1,0 +1,26 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: mysql
+module: data
+name: MySQL
+description: Shared MySQL 8.x database (mail/Roundcube and legacy apps).
+tags:
+- data
+legacyStep: '02'
+provides:
+- data.mysql
+services:
+- dbmysql
+resources:
+  ramMb: 400
+  diskGb: 3
+  imageGb: 1.1
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/common/docker-compose.yml" up -d dbmysql
+  update:
+  - run: docker compose -f "{{lab_root}}/common/docker-compose.yml" pull dbmysql
+  - run: docker compose -f "{{lab_root}}/common/docker-compose.yml" up -d dbmysql
+  verify:
+  - cmd: 'docker inspect dbmysql | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/common/docker-compose.yml" stop dbmysql

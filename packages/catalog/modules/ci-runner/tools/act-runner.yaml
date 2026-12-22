@@ -1,0 +1,26 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: act-runner
+module: ci-runner
+name: Gitea Actions runner
+description: Self-hosted Gitea Actions runner (act_runner) in the ci stack (legacy step 11).
+tags:
+- ci-runner
+legacyStep: '11'
+provides:
+- ci.runner
+services:
+- act-runner
+resources:
+  ramMb: 300
+  diskGb: 1
+  imageGb: 0.07
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/ci/docker-compose.yml" up -d act-runner
+  update:
+  - run: docker compose -f "{{lab_root}}/ci/docker-compose.yml" pull act-runner
+  - run: docker compose -f "{{lab_root}}/ci/docker-compose.yml" up -d act-runner
+  verify:
+  - cmd: 'docker inspect act-runner | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/ci/docker-compose.yml" stop act-runner

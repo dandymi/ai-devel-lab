@@ -1,0 +1,21 @@
+{
+  "name": "@devera/cli",
+  "version": "2.0.0-dev",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "devera": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@devera/catalog": "workspace:*",
+    "@devera/core": "workspace:*",
+    "@devera/shared": "workspace:*",
+    "commander": "^15.1.0"
+  }
+}

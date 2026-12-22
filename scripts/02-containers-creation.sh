@@ -1,7 +1,7 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/script/02-containers-creation.sh
-# Deploy Docker stack for ai-devel-lab
+# devera/script/02-containers-creation.sh
+# Deploy Docker stack for devera
 # ============================================================================
 # 
 # Usage: source .env && ./scripts/02-containers-creation.sh
@@ -30,7 +30,7 @@ log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
 # Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
-PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
+PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/devera}"
 SECRETS_PATH="${SECRETS_PATH:-$LAB_ROOT/secrets}"
 DOMAIN="${DOMAIN:-lab.danielemaraschi.it}"
 SUBDOMAINS="${SUBDOMAINS:-git,vault,mail,lab}"
@@ -271,13 +271,13 @@ services:
 
 networks:
   infra:
-    name: "${PROJECT_NAME:-ai-devel-lab}_infra"
+    name: "${PROJECT_NAME:-devera}_infra"
   common:
-    name: "${PROJECT_NAME:-ai-devel-lab}_common"
+    name: "${PROJECT_NAME:-devera}_common"
   devel:
-    name: "${PROJECT_NAME:-ai-devel-lab}_devel"
+    name: "${PROJECT_NAME:-devera}_devel"
   agents:
-    name: "${PROJECT_NAME:-ai-devel-lab}_agents"
+    name: "${PROJECT_NAME:-devera}_agents"
 
 volumes:
   caddy_data:
@@ -313,7 +313,7 @@ create_caddyfile() {
     
     cat > "$PROJECT_PATH/containers/caddy/Caddyfile" << CADDY_EOF
 # ===========================================
-# Caddyfile for ai-devel-lab
+# Caddyfile for devera
 # ===========================================
 # Main domain
 $DOMAIN {
@@ -421,10 +421,10 @@ deploy_containers() {
     docker compose pull
     
     # Create networks
-    docker compose network create "${PROJECT_NAME:-ai-devel-lab}_infra" 2>/dev/null || true
-    docker compose network create "${PROJECT_NAME:-ai-devel-lab}_common" 2>/dev/null || true
-    docker compose network create "${PROJECT_NAME:-ai-devel-lab}_devel" 2>/dev/null || true
-    docker compose network create "${PROJECT_NAME:-ai-devel-lab}_agents" 2>/dev/null || true
+    docker compose network create "${PROJECT_NAME:-devera}_infra" 2>/dev/null || true
+    docker compose network create "${PROJECT_NAME:-devera}_common" 2>/dev/null || true
+    docker compose network create "${PROJECT_NAME:-devera}_devel" 2>/dev/null || true
+    docker compose network create "${PROJECT_NAME:-devera}_agents" 2>/dev/null || true
     
     # Deploy
     docker compose up -d
@@ -441,7 +441,7 @@ deploy_containers() {
 # Main
 main() {
     log_info "=========================================="
-    log_info " ai-devel-lab - Container creation"
+    log_info " devera - Container creation"
     log_info "=========================================="
     
     check_env

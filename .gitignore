@@ -31,3 +31,8 @@ __pycache__/
 *.pyc
 node_modules/
 venv/
+
+# Node monorepo
+dist/
+coverage/
+*.tsbuildinfo

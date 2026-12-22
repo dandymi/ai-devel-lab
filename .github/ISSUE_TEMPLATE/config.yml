@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Documentation
-    url: https://github.com/dandymi/ai-devel-lab/tree/main/docs
+    url: https://github.com/dandymi/devera/tree/main/docs
     about: Guides and troubleshooting
   - name: Security report
-    url: https://github.com/dandymi/ai-devel-lab/security/advisories/new
+    url: https://github.com/dandymi/devera/security/advisories/new
     about: Do not open public issues for vulnerabilities (see SECURITY.md)

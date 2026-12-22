@@ -1,0 +1,26 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: paseo
+module: ide
+name: Paseo
+description: ADE web application (agent desktop in the browser) in the ade stack.
+tags:
+- ide
+legacyStep: '02'
+provides:
+- ide.ade
+services:
+- paseo
+resources:
+  ramMb: 300
+  diskGb: 1
+  imageGb: 2.8
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/ade/docker-compose.yml" up -d paseo
+  update:
+  - run: docker compose -f "{{lab_root}}/ade/docker-compose.yml" pull paseo
+  - run: docker compose -f "{{lab_root}}/ade/docker-compose.yml" up -d paseo
+  verify:
+  - cmd: 'docker inspect ade-paseo | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/ade/docker-compose.yml" stop paseo

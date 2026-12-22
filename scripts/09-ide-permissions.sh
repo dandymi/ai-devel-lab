@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/script/09-ide-permissions.sh
+# devera/script/09-ide-permissions.sh
 # Configure local IDE/ADE permissions connected to the server
 # ============================================================================
 # 
@@ -27,7 +27,7 @@ log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
 # Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
-PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
+PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/devera}"
 WORKSPACE_PATH="${WORKSPACE_PATH:-$LAB_ROOT/devel/workspace}"
 DOMAIN="${DOMAIN:-lab.danielemaraschi.it}"
 SERVER_NAME="${SERVER_NAME:-srv1619230}"
@@ -319,7 +319,7 @@ show_tunnel_status() {
 # Main
 main() {
     log_info "=========================================="
-    log_info " ai-devel-lab - IDE/ADE Permissions"
+    log_info " devera - IDE/ADE Permissions"
     log_info "=========================================="
     
     check_env

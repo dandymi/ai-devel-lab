@@ -32,14 +32,14 @@ GitHub folder, so the same files work for both remotes.
 ## Commands
 
 ```bash
-./bin/ai-devel-lab run 11 deploy       # creates .env with token and starts act-runner
+./bin/devera run 11 deploy       # creates .env with token and starts act-runner
 ./scripts/11-ci-runner.sh status       # compose ps + runner list via Gitea API
 ./scripts/11-ci-runner.sh logs
 ./scripts/11-ci-runner.sh restart
 ./scripts/11-ci-runner.sh down
 ```
 
-CLI module: `ai-devel-lab module ci-runner status|apply` (priority 115, depends on `ci`).
+CLI module: `devera module ci-runner status|apply` (priority 115, depends on `ci`).
 
 ## How it works for a project
 
@@ -66,7 +66,7 @@ Login from a lab machine:
 docker login git.lab.danielemaraschi.it -u <user>
 ```
 
-The `admin/ai-devel-lab` repo uses its own `ci.yml` as a working example (lint + validate);
+The `admin/devera` repo uses its own `ci.yml` as a working example (lint + validate);
 for a new project copy `templates/deploy/<stack>/ci.yml` into `.github/workflows/ci.yml`
 and the `Dockerfile` into the root.
 
@@ -88,11 +88,11 @@ and the `Dockerfile` into the root.
   (as the lab's `ci.yml` does).
 - The job container **has no docker CLI or socket**: the template `build-push` jobs with `docker build`
   work on GitHub-hosted runners, not on `act-runner` as currently configured (see Notes and limitations).
-- `ai-devel-lab run 11 deploy|status|logs|restart|down`; runner state: `ai-devel-lab module ci-runner status`.
+- `devera run 11 deploy|status|logs|restart|down`; runner state: `devera module ci-runner status`.
 
 ## Notes and limitations
 
-- The `ai-devel-lab` repo workflows are written to work both on GitHub-hosted runners and on
+- The `devera` repo workflows are written to work both on GitHub-hosted runners and on
   act_runner: steps requiring `pwsh` or `docker` are optional (they check `command -v`).
 - The job container has no docker CLI/socket: to build images inside CI the default runner does not
   mount it (config `valid_volumes` + privileged at your own risk), or you use a job

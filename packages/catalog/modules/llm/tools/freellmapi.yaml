@@ -1,0 +1,35 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: freellmapi
+module: llm
+name: FreeLLMAPI
+description: Provider router and fallback gateway for free-tier LLM providers.
+tags:
+- llm
+legacyStep: '02'
+provides:
+- llm.fallback
+services:
+- freellmapi
+requires:
+- module: llm
+  tool: litellm
+  optional: true
+resources:
+  ramMb: 150
+  diskGb: 1
+  imageGb: 0.35
+options:
+- key: port
+  type: int
+  default: 3040
+  description: Host port mapped to FreeLLMAPI
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" up -d freellmapi
+  update:
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" pull freellmapi
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" up -d freellmapi
+  verify:
+  - cmd: 'docker inspect freellmapi | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" stop freellmapi

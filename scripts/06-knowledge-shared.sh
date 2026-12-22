@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/script/06-knowledge-shared.sh
+# devera/script/06-knowledge-shared.sh
 # Sync shared knowledge with Git
 # ============================================================================
 # 
@@ -27,7 +27,7 @@ log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
 # Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
-PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
+PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/devera}"
 KNOWLEDGE_PATH="${KNOWLEDGE_PATH:-$LAB_ROOT/devel/workspace/.agents/skills/ai-lab-dm}"
 DOMAIN="${DOMAIN:-lab.danielemaraschi.it}"
 
@@ -89,7 +89,7 @@ push_knowledge() {
 
 # Sync ai-lab-dm script
 sync_lab_project() {
-    log_info "Syncing ai-devel-lab project..."
+    log_info "Syncing devera project..."
     
     cd "$PROJECT_PATH"
     
@@ -99,7 +99,7 @@ sync_lab_project() {
     else
         log_warn "Initializing git repo for project..."
         git init
-        git remote add origin "http://gitea:3000/admin/ai-devel-lab.git"
+        git remote add origin "http://gitea:3000/admin/devera.git"
     fi
     
     # Add files (exclude .env)
@@ -171,7 +171,7 @@ create_pull_request() {
 # Main
 main() {
     log_info "=========================================="
-    log_info " ai-devel-lab - Knowledge sync"
+    log_info " devera - Knowledge sync"
     log_info "=========================================="
     
     check_env

@@ -1,0 +1,8 @@
+# devera catalog — module manifest (schema: ModuleManifestSchema)
+id: data
+name: Data
+priority: 45
+requires:
+- configure
+multiple: true
+description: Shared databases used by lab services.

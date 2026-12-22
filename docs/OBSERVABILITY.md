@@ -53,14 +53,14 @@ UIs published via Caddy (wildcard `*.lab.danielemaraschi.it`; reachable from the
 
 ```bash
 # deploy (copies the templates, generates .env if missing, docker compose up -d)
-./bin/ai-devel-lab run 10 deploy      # or ./scripts/10-observability.sh deploy
+./bin/devera run 10 deploy      # or ./scripts/10-observability.sh deploy
 ./scripts/10-observability.sh status
 ./scripts/10-observability.sh logs grafana
 ./scripts/10-observability.sh restart loki
 ./scripts/10-observability.sh down
 ```
 
-Via module CLI: `ai-devel-lab module observability status|apply` (priority 95, depends on `configure`).
+Via module CLI: `devera module observability status|apply` (priority 95, depends on `configure`).
 
 ## Integration with the rest of the architecture
 

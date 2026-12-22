@@ -1,0 +1,7 @@
+# devera catalog — module manifest (schema: ModuleManifestSchema)
+id: backup
+name: Backup
+priority: 130
+requires:
+- configure
+description: Backup and restore.

@@ -5,6 +5,24 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
 
 ## [Unreleased]
 
+### Added
+
+- **Project renamed to Devera (Development Remote AI)**: all references in documentation, code and
+  scripts renamed (`devera` CLI and legacy binary, `@devera/*` packages, `DEVERA_*` env vars);
+  single **TOML configuration file** (`devera.toml`, example in `devera.example.toml`) holding
+  targets, blueprints and state, shared by CLI, web and desktop (`--config`, `DEVERA_HOME`,
+  `DEVERA_CONFIG`); remote agent planned with a custom protocol (not necessarily HTTP) behind the
+  `Transport` abstraction.
+- **v2 monorepo (Phase 0 + Phase 1)**: catalog-driven engine and CLI in TypeScript
+  (`packages/shared`, `packages/catalog`, `packages/core`, `packages/cli`): modules as slots with a
+  per-module tool library (17 modules, 26 reference tools of the current stack), zod-validated
+  catalog, blueprint resolver (defaults, requirements, capabilities, conflicts, ordering), planner
+  (install/update/remove vs state), executor with local and SSH transports (an optional HTTP agent
+  transport can plug into the same `Transport` interface), state/targets store and `import-legacy`
+  (reads `.env` + `config/lab-state.json`). New CLI: `catalog`, `targets`, `import-legacy`,
+  `plan`, `apply`, `status`. Legacy bash CLI unchanged. Biome + tsc + vitest and a CI node job;
+  docs in `docs/EVOLUTION.md` and `docs/DEVELOPMENT.md`.
+
 ### Changed
 
 - Renamed top-level lab docs to English: /opt/arch/ARCHITECTURE.md and /opt/arch/VPS-INVENTORY.md
@@ -50,9 +68,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
   UFW 443 tcp/udp rules, `03` skips Tailscale configuration, `doctor` does not require tailscale and
   the SSH messages are oriented toward firewall/port/key. `TAILNET_NAME` is optional.
   Removed the hard-coded IPs (`100.89.99.65`) from CLI and scripts; `SERVER_IP` is mandatory and validated.
-- `ai-devel-lab config`: interactive management of the whole `.env` organized into 10 modules
+- `devera config`: interactive management of the whole `.env` organized into 10 modules
   (`config/config.schema.conf`), type validation, `.env.bak` backup, masked secrets;
-  subcommands `list | show | get | set | reset | validate | edit`, `AI_DEVEL_LAB_ENV` to
+  subcommands `list | show | get | set | reset | validate | edit`, `DEVERA_ENV` to
   operate on an alternative file; automated test in CI.
 - Parameters `MONITORING_DIR`, `CI_DIR`, `GITEA_API` in `config.example.env` and schema.
 - 3 provisioned Grafana dashboards in `templates/stacks/observability/grafana/provisioning/dashboards/`:
@@ -87,11 +105,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
   `monitoring`, `knowledge`, `ci`, `ide`, `backup`, `updates`, each with priority,
   dependencies, steps (01..09) and docker compose services.
 - New CLI commands:
-  - `ai-devel-lab modules` — list with priority, step/service state, ready dependencies
-  - `ai-devel-lab module <name> status|apply|up|stop|restart|ps|logs|priority N` —
+  - `devera modules` — list with priority, step/service state, ready dependencies
+  - `devera module <name> status|apply|up|stop|restart|ps|logs|priority N` —
     separate management of each module
-  - `ai-devel-lab plan` — full plan (dry-run) in priority order
-  - `ai-devel-lab apply [--only|--skip|--from|--priority|--dry-run|--yes|--force]` —
+  - `devera plan` — full plan (dry-run) in priority order
+  - `devera apply [--only|--skip|--from|--priority|--dry-run|--yes|--force]` —
     runs modules in priority order respecting dependencies
 - Persistent priority overrides in `config/modules.local.conf` (gitignored) and on the fly with
   `--priority name=N`.
@@ -117,8 +135,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
 
 ### Changed
 
-- `scripts/main.sh` becomes the CLI **`ai-devel-lab`** (`bin/ai-devel-lab`, Windows wrapper
-  `bin/ai-devel-lab.ps1` / `.cmd`), with subcommands `menu`, `status`, `run`, `doctor`, `shell`,
+- `scripts/main.sh` becomes the CLI **`devera`** (`bin/devera`, Windows wrapper
+  `bin/devera.ps1` / `.cmd`), with subcommands `menu`, `status`, `run`, `doctor`, `shell`,
   `json`, `config`, `init`, `version`, `help` and installation in PATH with `make install`.
 - All occurrences of `/opt/arch` in the scripts are parameterized via `LAB_ROOT`
   (with `WORKSPACE_PATH`, `PROJECT_PATH`, `BACKUP_PATH`, `KNOWLEDGE_PATH`, `SECRETS_PATH` derived).
@@ -134,7 +152,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
 
 ### Added
 
-- Base structure of the `ai-devel-lab` project with scripting for all lab phases:
+- Base structure of the `devera` project with scripting for all lab phases:
   initial configuration, containers, final configuration, updates, backup,
   shared knowledge, CI/CD pipelines, LLM providers and IDE/ADE permissions.
 - `scripts/main.sh`: single menu with state updated in `config/lab-state.json`, local (VPS)

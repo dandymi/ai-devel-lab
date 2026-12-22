@@ -1,4 +1,4 @@
-# Contributing to ai-devel-lab
+# Contributing to devera
 
 Thanks for your interest.
 
@@ -15,7 +15,7 @@ Thanks for your interest.
    ```bash
    bash -n scripts/*.sh
    shellcheck scripts/*.sh        # if installed
-   ./bin/ai-devel-lab --help
+   ./bin/devera --help
    python3 -m json.tool config/lab-state.json
    ```
 5. Update `CHANGELOG.md` (Unreleased section) and the documentation in `docs/` if behavior changes.

@@ -1,8 +1,8 @@
 # requires -Version 5.1
 <#
-  ai-devel-lab — Windows wrapper for the bash CLI (Git Bash or WSL).
-  Usage:  ai-devel-lab.ps1 [arguments]
-        ai-devel-lab.cmd [arguments]
+  devera — Windows wrapper for the bash CLI (Git Bash or WSL).
+  Usage:  devera.ps1 [arguments]
+        devera.cmd [arguments]
   Finds the Git for Windows bash, otherwise falls back to WSL.
 #>
 [CmdletBinding()]
@@ -12,7 +12,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$script = Join-Path $PSScriptRoot 'ai-devel-lab'
+$script = Join-Path $PSScriptRoot 'devera'
 
 function Find-Bash {
   $candidates = @(
@@ -43,7 +43,7 @@ if (Get-Command wsl -ErrorAction SilentlyContinue) {
   }
 }
 
-Write-Host "ai-devel-lab: bash is required to run the CLI." -ForegroundColor Yellow
+Write-Host "devera: bash is required to run the CLI." -ForegroundColor Yellow
 Write-Host "Install Git for Windows (includes Git Bash) or enable WSL:"
 Write-Host "  https://git-scm.com/download/win"
 Write-Host "  https://learn.microsoft.com/windows/wsl/install"

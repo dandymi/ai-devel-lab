@@ -1,0 +1,7 @@
+# devera catalog — module manifest (schema: ModuleManifestSchema)
+id: git
+name: Git
+priority: 60
+requires:
+- configure
+description: Git registry and collaboration.

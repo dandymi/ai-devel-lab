@@ -64,7 +64,7 @@ curl -I http://localhost:3000
 
 # 2. Check Docker network
 docker network ls
-docker network inspect ai-devel-lab_devel
+docker network inspect devera_devel
 
 # 3. Restart Gitea
 docker compose restart gitea
@@ -78,7 +78,7 @@ docker logs gitea | grep -i "database"
 
 **Symptom:** `ssh: connect to host ... port 22: Connection refused`
 
-**Solution:** distinguish based on `NETWORK_MODE` in `.env` (`ai-devel-lab config get NETWORK_MODE`):
+**Solution:** distinguish based on `NETWORK_MODE` in `.env` (`devera config get NETWORK_MODE`):
 ```bash
 # With NETWORK_MODE=tailscale (recommended): the server is reachable only from the tailnet
 tailscale status
@@ -264,7 +264,7 @@ docker compose logs caddy
 docker exec caddy reload --config /etc/caddy/Caddyfile
 
 # 5. Check the Caddyfile
-cat /opt/arch/devel/workspace/myrepos/ai-devel-lab/containers/caddy/Caddyfile
+cat /opt/arch/devel/workspace/myrepos/devera/containers/caddy/Caddyfile
 ```
 
 ### Mixed Content Error
@@ -321,7 +321,7 @@ docker compose version
 
 echo "=== Network ==="
 tailscale status
-docker network ls | grep ai-devel-lab
+docker network ls | grep devera
 
 echo "=== Containers ==="
 docker compose ps

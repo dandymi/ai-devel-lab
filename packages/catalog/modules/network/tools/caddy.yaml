@@ -1,0 +1,47 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: caddy
+module: network
+name: Caddy
+description: Reverse proxy and TLS front door (behind Tailscale serve or public ACME).
+tags:
+- network
+legacyStep: '02'
+provides:
+- network.proxy
+- network.tls
+services:
+- caddy
+requires:
+- module: stack
+  tool: compose-stack
+  optional: true
+resources:
+  ramMb: 60
+  diskGb: 1
+  imageGb: 0.16
+options:
+- key: caddy_port
+  type: int
+  default: 4430
+  description: Host port mapped to Caddy (4430 behind tailscale serve)
+- key: tls
+  type: enum
+  values:
+  - tailscale
+  - acme
+  - 'off'
+  default: tailscale
+  description: TLS/ingress mode
+- key: domain
+  type: string
+  description: Main domain served by the proxy
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" up -d caddy
+  update:
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" pull caddy
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" up -d caddy
+  verify:
+  - cmd: 'docker inspect caddy | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" stop caddy

@@ -1,0 +1,31 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: gitea
+module: git
+name: Gitea
+description: Self-hosted git registry and collaboration (issues, pull requests, Actions).
+tags:
+- git
+legacyStep: '02'
+provides:
+- git.registry
+services:
+- gitea
+resources:
+  ramMb: 300
+  diskGb: 3
+  imageGb: 0.3
+options:
+- key: git_port
+  type: int
+  default: 3000
+  description: Internal Gitea port
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/devel/docker-compose.yml" up -d gitea
+  update:
+  - run: docker compose -f "{{lab_root}}/devel/docker-compose.yml" pull gitea
+  - run: docker compose -f "{{lab_root}}/devel/docker-compose.yml" up -d gitea
+  verify:
+  - cmd: 'docker inspect gitea | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/devel/docker-compose.yml" stop gitea

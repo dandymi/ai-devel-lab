@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/script/utils.sh
+# devera/script/utils.sh
 # Shared utility functions for all scripts
 # ============================================================================
 

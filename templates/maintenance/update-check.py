@@ -55,7 +55,7 @@ def run(cmd, timeout=30, cwd=None):
 
 
 def http_json(url, timeout=15):
-    headers = {'User-Agent': 'ai-devel-lab-update-check', 'Accept': 'application/json'}
+    headers = {'User-Agent': 'devera-update-check', 'Accept': 'application/json'}
     if url.startswith('https://api.github.com') and os.path.exists(GH_TOKEN_FILE):
         try:
             headers['Authorization'] = 'Bearer ' + open(GH_TOKEN_FILE, encoding='utf-8').read().strip()

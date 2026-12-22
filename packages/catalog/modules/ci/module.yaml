@@ -1,0 +1,7 @@
+# devera catalog — module manifest (schema: ModuleManifestSchema)
+id: ci
+name: CI/CD
+priority: 110
+requires:
+- git
+description: CI/CD pipeline definition and workflows.

@@ -1,0 +1,7 @@
+# devera catalog — module manifest (schema: ModuleManifestSchema)
+id: updates
+name: Updates
+priority: 140
+requires:
+- configure
+description: Component update check and update tooling.

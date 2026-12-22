@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # ============================================================================
-# ai-devel-lab — single CLI to manage the AI development lab
+# devera — single CLI to manage the AI development lab
 #
 # Works on Linux, macOS and Windows (Git Bash / WSL / MSYS2).
 #
 # Usage:
-#   ai-devel-lab                    interactive menu (default)
-#   ai-devel-lab status             lab status (updates config/lab-state.json)
-#   ai-devel-lab run <id> [args]    runs a step without menu (01..11)
-#   ai-devel-lab doctor             client/server diagnostics
-#   ai-devel-lab shell              SSH shell on the server
-#   ai-devel-lab json               prints the current state
-#   ai-devel-lab config             interactive modular configuration (.env)
-#   ai-devel-lab config show|list|get|set|reset|validate|edit
-#   ai-devel-lab init               creates .env from config/config.example.env
-#   ai-devel-lab version            version
-#   ai-devel-lab help               this help
+#   devera                    interactive menu (default)
+#   devera status             lab status (updates config/lab-state.json)
+#   devera run <id> [args]    runs a step without menu (01..11)
+#   devera doctor             client/server diagnostics
+#   devera shell              SSH shell on the server
+#   devera json               prints the current state
+#   devera config             interactive modular configuration (.env)
+#   devera config show|list|get|set|reset|validate|edit
+#   devera init               creates .env from config/config.example.env
+#   devera version            version
+#   devera help               this help
 #
 # Installation: make install  (symlink in ~/.local/bin) or add bin/ to PATH
 #
@@ -65,10 +65,10 @@ if [ -f "$ROOT/.env" ]; then
   set +a
 fi
 
-PROJECT_NAME="${PROJECT_NAME:-ai-devel-lab}"
+PROJECT_NAME="${PROJECT_NAME:-devera}"
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
 WORKSPACE_PATH="${WORKSPACE_PATH:-$LAB_ROOT/devel/workspace}"
-PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
+PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/devera}"
 COMPOSE_FILE="${COMPOSE_FILE:-$PROJECT_PATH/docker-compose.yml}"
 SERVER_NAME="${SERVER_NAME:-}"
 NETWORK_MODE="${NETWORK_MODE:-tailscale}"
@@ -510,7 +510,7 @@ cmd_modules() {
       "$( [ "$(module_deps_ready "$m")" = "" ] && printf 'ok' || printf 'waiting for deps' )" \
       "$(module_field "$m" 6)"
   done
-  printf '\nDetails: ai-devel-lab module <name> status\nPlan: ai-devel-lab plan\n'
+  printf '\nDetails: devera module <name> status\nPlan: devera plan\n'
 }
 
 show_module() {
@@ -598,7 +598,7 @@ module_action() { # name action [arguments...]
       local missing
       if ! missing="$(module_deps_ready "$name")"; then
         log_error "[$name] dependency not ready: $missing"
-        log_error "Run first: ai-devel-lab module $missing apply   (or: ai-devel-lab apply)"
+        log_error "Run first: devera module $missing apply   (or: devera apply)"
         return 1
       fi
       module_apply_exec "$name"
@@ -624,7 +624,7 @@ module_action() { # name action [arguments...]
       compose_call logs --tail=100 $svcs $extra ;;
     *)
       log_error "Unknown action for module: $action"
-      printf 'Use: ai-devel-lab module %s [status|apply [--force]|up|stop|restart|ps|logs|priority N]\n' "$name"
+      printf 'Use: devera module %s [status|apply [--force]|up|stop|restart|ps|logs|priority N]\n' "$name"
       return 2 ;;
   esac
 }
@@ -733,7 +733,7 @@ open_shell() {
 # --- Doctor -------------------------------------------------------------------
 doctor() {
   local ok=0
-  printf '%s== Doctor ai-devel-lab ==%s\n' "$C_BOLD" "$C_NC"
+  printf '%s== Doctor devera ==%s\n' "$C_BOLD" "$C_NC"
   printf '  Client:  %s (bash %s)\n' "$(detect_os)" "${BASH_VERSION}"
   printf '  Mode: %s  ->  %s\n' "$MODE" "$( [ "$MODE" = local ] && hostname || printf '%s@%s:%s (%s)' "$SSH_USER" "${SSH_HOST:-?}" "$SSH_PORT" "${SERVER_NAME:-?}" )"
   printf '  Network:  NETWORK_MODE=%s%s\n' "$NETWORK_MODE" "$( [ "$NETWORK_MODE" = tailscale ] && [ -n "$TAILNET_NAME" ] && printf ' (tailnet %s)' "$TAILNET_NAME" )"
@@ -757,7 +757,7 @@ doctor() {
   esac
   if [ "$MODE" = "remote" ]; then
     if [ -z "$SSH_HOST" ]; then
-      log_error "SERVER_IP/SSH_HOST not configured: set NETWORK_MODE and SERVER_IP with 'ai-devel-lab config'"
+      log_error "SERVER_IP/SSH_HOST not configured: set NETWORK_MODE and SERVER_IP with 'devera config'"
       ok=1
     elif [ -f "$SSH_KEY" ]; then
       log_info "SSH key present: $SSH_KEY"
@@ -951,12 +951,12 @@ init_env() {
   fi
   cp "$ROOT/config/config.example.env" "$ROOT/.env"
   chmod 600 "$ROOT/.env" 2>/dev/null || true
-  log_info "Created $ROOT/.env (600) from template — edit it with: ai-devel-lab config"
+  log_info "Created $ROOT/.env (600) from template — edit it with: devera config"
 }
 
 show_config() {
   if [ ! -f "$ENV_FILE" ]; then
-    log_warn "$ENV_FILE missing — create it with: ai-devel-lab init"
+    log_warn "$ENV_FILE missing — create it with: devera init"
     return 0
   fi
   printf '%s# %s (secrets masked)%s\n' "$C_BOLD" "$ENV_FILE" "$C_NC"
@@ -974,9 +974,9 @@ show_config() {
   done < "$ENV_FILE"
 }
 
-# --- Interactive configuration (ai-devel-lab config) -----------------------
+# --- Interactive configuration (devera config) -----------------------
 SCHEMA_FILE="$ROOT/config/config.schema.conf"
-ENV_FILE="${AI_DEVEL_LAB_ENV:-$ROOT/.env}"
+ENV_FILE="${DEVERA_ENV:-$ROOT/.env}"
 
 cfg_sections() { awk -F'|' '$1=="section"{print $2}' "$SCHEMA_FILE"; }
 cfg_section_title() { awk -F'|' -v s="$1" '$1=="section" && $2==s {print $3; exit}' "$SCHEMA_FILE"; }
@@ -1052,7 +1052,7 @@ cfg_backup() {
 cfg_set() { # KEY VALUE
   local key="$1" value="$2" t err esc line tmp
   if ! cfg_is_known "$key"; then
-    log_error "Unknown key: $key (see: ai-devel-lab config list)"
+    log_error "Unknown key: $key (see: devera config list)"
     return 2
   fi
   t="$(cfg_type_of "$key")"
@@ -1064,7 +1064,7 @@ cfg_set() { # KEY VALUE
   ensure_env_file || return 1
   esc="$(cfg_escape "$value")"
   line="$key=\"$esc\""
-  tmp="$(mktemp "${TMPDIR:-/tmp}/ai-devel-lab-env.XXXXXX")" || return 1
+  tmp="$(mktemp "${TMPDIR:-/tmp}/devera-env.XXXXXX")" || return 1
   K="$key=" NV="$line" awk 'BEGIN{k=ENVIRON["K"]; nv=ENVIRON["NV"]; done=0}
     index($0,k)==1 { if(!done){print nv; done=1}; next }
     {print}
@@ -1080,7 +1080,7 @@ cfg_set() { # KEY VALUE
 
 cmd_config_get() {
   local key="${1:-}"
-  [ -n "$key" ] || { log_error "Usage: ai-devel-lab config get <KEY>"; return 2; }
+  [ -n "$key" ] || { log_error "Usage: devera config get <KEY>"; return 2; }
   cfg_is_known "$key" || { log_error "Unknown key: $key"; return 2; }
   cfg_eval "$key"; printf '\n'
 }
@@ -1211,7 +1211,7 @@ config_menu() {
 $(cfg_sections)
 EOF
   while true; do
-    printf '\n%sai-devel-lab configuration%s — %s\n' "$C_BOLD" "$C_NC" "$ENV_FILE"
+    printf '\n%sdevera configuration%s — %s\n' "$C_BOLD" "$C_NC" "$ENV_FILE"
     printf 'Values masked for secret keys; backup to %s.bak on every write.\n\n' "$ENV_FILE"
     i=1
     for s in "${secs[@]}"; do
@@ -1243,34 +1243,34 @@ EOF
 
 usage() {
   cat <<EOF
-ai-devel-lab v$VERSION — CLI for the AI development lab
+devera v$VERSION — CLI for the AI development lab
 
 Usage:
-  ai-devel-lab                    interactive menu (default)
-  ai-devel-lab modules            list conceptual modules (priority, dependencies, status)
-  ai-devel-lab module <name> <action>
+  devera                    interactive menu (default)
+  devera modules            list conceptual modules (priority, dependencies, status)
+  devera module <name> <action>
                                   manage a module separately:
                                   status | apply [--force] | up | stop | restart | ps | logs
                                   | priority <N>
-  ai-devel-lab plan [options]     execution plan ordered by priority (dry-run)
-  ai-devel-lab apply [options]    runs the modules in priority order
+  devera plan [options]     execution plan ordered by priority (dry-run)
+  devera apply [options]    runs the modules in priority order
                                   [--only a,b] [--skip c] [--from name]
                                   [--priority nome=N] [--dry-run] [--yes] [--force]
-  ai-devel-lab run <id> [args]    runs a raw step without menu (01..11)
-  ai-devel-lab status             lab status (updates config/lab-state.json)
-  ai-devel-lab doctor             client/server diagnostics
-  ai-devel-lab shell              SSH shell on the server
-  ai-devel-lab json               prints the JSON state
-  ai-devel-lab config             interactive modular configuration (.env)
-  ai-devel-lab config <sub>       show | list | get <K> | set <K> <V>
+  devera run <id> [args]    runs a raw step without menu (01..11)
+  devera status             lab status (updates config/lab-state.json)
+  devera doctor             client/server diagnostics
+  devera shell              SSH shell on the server
+  devera json               prints the JSON state
+  devera config             interactive modular configuration (.env)
+  devera config <sub>       show | list | get <K> | set <K> <V>
                                   reset <K> | validate | edit
-                                  (AI_DEVEL_LAB_ENV=/path/.env for another file)
-  ai-devel-lab init               creates .env from config/config.example.env
-  ai-devel-lab version            version
-  ai-devel-lab help               this help
+                                  (DEVERA_ENV=/path/.env for another file)
+  devera init               creates .env from config/config.example.env
+  devera version            version
+  devera help               this help
 
 Modules: defined in config/modules.conf (name|priority|dependencies|steps|services|description).
-Priorities can be changed with: ai-devel-lab module <name> priority <N>
+Priorities can be changed with: devera module <name> priority <N>
 (persistent override in config/modules.local.conf) or on the fly with --priority name=N.
 
 Main parameters (.env, see config/config.example.env):
@@ -1289,7 +1289,7 @@ case "$cmd" in
     usage
     ;;
   -v|--version|version)
-    printf 'ai-devel-lab %s\n' "$VERSION"
+    printf 'devera %s\n' "$VERSION"
     ;;
   ""|menu)
     interactive_menu
@@ -1351,11 +1351,11 @@ case "$cmd" in
       list|ls|moduli) cmd_config_list ;;
       get) cmd_config_get "${2:-}" ;;
       set)
-        [ $# -ge 3 ] || { log_error "Usage: ai-devel-lab config set <KEY> <VALUE>"; exit 2; }
+        [ $# -ge 3 ] || { log_error "Usage: devera config set <KEY> <VALUE>"; exit 2; }
         cfg_set "$2" "$3" || exit $?
         ;;
       reset)
-        [ $# -ge 2 ] || { log_error "Usage: ai-devel-lab config reset <KEY>"; exit 2; }
+        [ $# -ge 2 ] || { log_error "Usage: devera config reset <KEY>"; exit 2; }
         cfg_is_known "$2" || { log_error "Unknown key: $2"; exit 2; }
         cfg_set "$2" "$(cfg_default_of "$2")" || exit $?
         ;;

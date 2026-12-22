@@ -1,0 +1,19 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: vscode-remote
+module: ide
+name: VS Code Remote-SSH
+description: SSH config and tunneling setup for VS Code Remote-SSH and agent access (legacy step 09).
+tags:
+- ide
+- legacy-script
+legacyStep: '09'
+provides:
+- ide.remote
+resources:
+  ramMb: 0
+  diskGb: 0
+actions:
+  install:
+  - run: cd "{{project_path}}" && . ./.env && bash scripts/09-ide-permissions.sh setup
+  verify:
+  - cmd: test -f "{{project_path}}/config/ssh-config"

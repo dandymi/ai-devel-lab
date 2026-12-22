@@ -1,0 +1,9 @@
+# devera catalog — module manifest (schema: ModuleManifestSchema)
+id: configure
+name: Configure
+priority: 30
+lifecycle: true
+optional: false
+requires:
+- stack
+description: 'Post-deploy configuration: git identity, LLM wiring, IDE access, tailnet.'

@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/script/01-initial-config.sh
+# devera/script/01-initial-config.sh
 # Initial VPS server configuration
 # ============================================================================
 # 
@@ -29,7 +29,7 @@ log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
 # Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
-PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
+PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/devera}"
 DOMAIN="${DOMAIN:-lab.danielemaraschi.it}"
 SUBDOMAINS="${SUBDOMAINS:-git,vault,mail,lab}"
 SERVER_NAME="${SERVER_NAME:-}"
@@ -266,7 +266,7 @@ create_env_file() {
 # Main
 main() {
     log_info "=========================================="
-    log_info " ai-devel-lab - Initial configuration"
+    log_info " devera - Initial configuration"
     log_info "=========================================="
     
     check_env

@@ -1,0 +1,29 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: multica
+module: agents
+name: Multica
+description: Multi-agent orchestration platform (backend, web UI, database).
+tags:
+- agents
+legacyStep: '02'
+provides:
+- agents.orchestration
+services:
+- multica-db
+- multica-backend
+- multica-web
+resources:
+  ramMb: 300
+  diskGb: 1
+  imageGb: 0.8
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/devel/docker-compose.yml" up -d multica-db multica-backend multica-web
+  update:
+  - run: docker compose -f "{{lab_root}}/devel/docker-compose.yml" pull multica-db multica-backend multica-web
+  - run: docker compose -f "{{lab_root}}/devel/docker-compose.yml" up -d multica-db multica-backend multica-web
+  verify:
+  - cmd: 'docker inspect multica-backend | grep -q ''"Running": true'''
+  - cmd: 'docker inspect multica-web | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/devel/docker-compose.yml" stop multica-db multica-backend multica-web

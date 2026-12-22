@@ -24,17 +24,17 @@ jobs:
 
       - name: Bash syntax
         run: |
-          for f in scripts/*.sh bin/ai-devel-lab; do
+          for f in scripts/*.sh bin/devera; do
             bash -n "$f" && echo "OK $f"
           done
 
       - name: Shellcheck (errors)
-        run: shellcheck --severity=error scripts/*.sh bin/ai-devel-lab
+        run: shellcheck --severity=error scripts/*.sh bin/devera
 
       - name: PowerShell syntax check (if available)
         run: |
-          if command -v pwsh >/dev/null 2>&1 && [ -f bin/ai-devel-lab.ps1 ]; then
-            pwsh -NoProfile -Command '$errors = $null; [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path bin/ai-devel-lab.ps1), [ref]$null, [ref]$errors) | Out-Null; if ($errors.Count -gt 0) { $errors | Write-Error; exit 1 }; Write-Host "OK bin/ai-devel-lab.ps1"'
+          if command -v pwsh >/dev/null 2>&1 && [ -f bin/devera.ps1 ]; then
+            pwsh -NoProfile -Command '$errors = $null; [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path bin/devera.ps1), [ref]$null, [ref]$errors) | Out-Null; if ($errors.Count -gt 0) { $errors | Write-Error; exit 1 }; Write-Host "OK bin/devera.ps1"'
           else
             echo "pwsh not available in the runner: skipping the PowerShell check"
           fi
@@ -82,31 +82,61 @@ jobs:
       - name: Non-interactive CLI
         run: |
           export LAB_MODE=local
-          ./bin/ai-devel-lab --help
-          ./bin/ai-devel-lab version
-          ./bin/ai-devel-lab status
-          ./bin/ai-devel-lab json | python3 -m json.tool >/dev/null && echo "OK state JSON"
-          ./bin/ai-devel-lab config show >/dev/null 2>&1 || true
-          ./bin/ai-devel-lab modules
-          ./bin/ai-devel-lab plan --dry-run
-          ./bin/ai-devel-lab apply --dry-run
+          ./bin/devera --help
+          ./bin/devera version
+          ./bin/devera status
+          ./bin/devera json | python3 -m json.tool >/dev/null && echo "OK state JSON"
+          ./bin/devera config show >/dev/null 2>&1 || true
+          ./bin/devera modules
+          ./bin/devera plan --dry-run
+          ./bin/devera apply --dry-run
 
       - name: CLI config (temporary file)
         run: |
           T="$(mktemp)"
           cp config/config.example.env "$T"
           chmod 600 "$T"
-          export AI_DEVEL_LAB_ENV="$T"
-          ./bin/ai-devel-lab config list
-          ./bin/ai-devel-lab config validate
-          [ "$(./bin/ai-devel-lab config get LAB_MODE)" = "auto" ]
-          ./bin/ai-devel-lab config set LAB_MODE local
-          [ "$(./bin/ai-devel-lab config get LAB_MODE)" = "local" ]
-          ./bin/ai-devel-lab config set SSH_PORT 2200
-          [ "$(./bin/ai-devel-lab config get SSH_PORT)" = "2200" ]
-          if ./bin/ai-devel-lab config set LAB_MODE sbagliato 2>/dev/null; then echo "expected error"; exit 1; fi
-          ./bin/ai-devel-lab config reset LAB_MODE
-          [ "$(./bin/ai-devel-lab config get LAB_MODE)" = "auto" ]
-          printf '2\n1\nlocal\n0\n0\n' | ./bin/ai-devel-lab config interactive >/dev/null
-          [ "$(./bin/ai-devel-lab config get LAB_MODE)" = "local" ]
+          export DEVERA_ENV="$T"
+          ./bin/devera config list
+          ./bin/devera config validate
+          [ "$(./bin/devera config get LAB_MODE)" = "auto" ]
+          ./bin/devera config set LAB_MODE local
+          [ "$(./bin/devera config get LAB_MODE)" = "local" ]
+          ./bin/devera config set SSH_PORT 2200
+          [ "$(./bin/devera config get SSH_PORT)" = "2200" ]
+          if ./bin/devera config set LAB_MODE sbagliato 2>/dev/null; then echo "expected error"; exit 1; fi
+          ./bin/devera config reset LAB_MODE
+          [ "$(./bin/devera config get LAB_MODE)" = "auto" ]
+          printf '2\n1\nlocal\n0\n0\n' | ./bin/devera config interactive >/dev/null
+          [ "$(./bin/devera config get LAB_MODE)" = "local" ]
           echo "OK config CLI"
+
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Enable pnpm
+        run: corepack enable && corepack prepare pnpm@12.15.0 --activate
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Test
+        run: pnpm -r test
+
+      - name: Catalog validation
+        run: node packages/cli/dist/index.js catalog validate

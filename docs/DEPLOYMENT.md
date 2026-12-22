@@ -28,7 +28,7 @@
 ├── devel/
 │   └── workspace/
 │       └── myrepos/
-│           └── ai-devel-lab/
+│           └── devera/
 └── infra/             # Caddy, vault, roundcube
 ```
 
@@ -41,7 +41,7 @@
 ssh -i ~/.ssh/ed25519.hostinger.agent vps-agent
 
 # 2. Navigate to the project
-cd /opt/arch/devel/workspace/myrepos/ai-devel-lab
+cd /opt/arch/devel/workspace/myrepos/devera
 
 # 3. Configure variables
 cp config/config.example.env .env

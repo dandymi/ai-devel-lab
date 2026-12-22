@@ -1,0 +1,7 @@
+# devera catalog — module manifest (schema: ModuleManifestSchema)
+id: observability
+name: Observability
+priority: 95
+requires:
+- configure
+description: Metrics, logs and dashboards.

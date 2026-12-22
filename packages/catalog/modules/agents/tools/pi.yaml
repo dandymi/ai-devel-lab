@@ -1,0 +1,33 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: pi
+module: agents
+name: Pi
+description: Pi coding agent with web UI in an isolated container.
+tags:
+- agents
+legacyStep: '02'
+provides:
+- agents.runtime
+- agent.pi
+services:
+- pi
+requires:
+- module: llm
+  capabilities:
+  - llm.openai-compatible
+  optional: true
+  reason: models are normally served through the LLM gateway
+resources:
+  ramMb: 250
+  diskGb: 1
+  imageGb: 2.6
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" up -d pi
+  update:
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" pull pi
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" up -d pi
+  verify:
+  - cmd: 'docker inspect agent-pi | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" stop pi

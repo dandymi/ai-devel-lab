@@ -2,10 +2,10 @@
 
 The project can be used in two ways:
 
-- **On the VPS** (`local` mode): the repository lives in `/opt/arch/devel/workspace/myrepos/ai-devel-lab`
+- **On the VPS** (`local` mode): the repository lives in `/opt/arch/devel/workspace/myrepos/devera`
   and the scripts run directly on the machine.
 - **From a workstation** (`remote` mode): clone the repository locally and the command
-  `ai-devel-lab` (file `bin/ai-devel-lab`) runs the scripts on the VPS via SSH. The connection
+  `devera` (file `bin/devera`) runs the scripts on the VPS via SSH. The connection
   parameters are in `.env`: `SERVER_NAME`, `SSH_HOST`, `SSH_USER`, `SSH_PORT`, `SSH_KEY`,
   `SERVER_IP`; the lab root is `LAB_ROOT` (default `/opt/arch`) with `WORKSPACE_PATH` and `PROJECT_PATH`.
 
@@ -27,13 +27,13 @@ ssh -i ~/.ssh/ed25519.hostinger.agent agent@100.89.99.65 'hostname && docker ps 
 ## Linux
 
 ```bash
-git clone <url-repo> ai-devel-lab
-cd ai-devel-lab
+git clone <url-repo> devera
+cd devera
 cp config/config.example.env .env
 chmod 600 .env
 # set SSH_KEY, SSH_USER, SSH_HOST, PROJECT_PATH in .env
-make install            # optional: ai-devel-lab in ~/.local/bin
-./bin/ai-devel-lab      # or ai-devel-lab
+make install            # optional: devera in ~/.local/bin
+./bin/devera      # or devera
 ```
 
 ## macOS
@@ -51,18 +51,18 @@ Two paths are supported:
 2. Open **Git Bash** and clone the repository:
 
    ```bash
-   git clone <url-repo> ai-devel-lab
-   cd ai-devel-lab
+   git clone <url-repo> devera
+   cd devera
    cp config/config.example.env .env
    chmod 600 .env
-   ./bin/ai-devel-lab
+   ./bin/devera
    ```
 
    From PowerShell/cmd you can also use the wrapper:
 
    ```powershell
-   .\bin\ai-devel-lab.ps1        # finds Git Bash or WSL and starts the CLI
-   .\bin\ai-devel-lab.cmd        # double click / cmd
+   .\bin\devera.ps1        # finds Git Bash or WSL and starts the CLI
+   .\bin\devera.cmd        # double click / cmd
    ```
 
 ### 2) WSL (Windows Subsystem for Linux)
@@ -70,12 +70,12 @@ Two paths are supported:
 ```bash
 wsl --install -d Ubuntu
 # inside WSL:
-git clone <url-repo> ai-devel-lab && cd ai-devel-lab
+git clone <url-repo> devera && cd devera
 cp config/config.example.env .env
-./bin/ai-devel-lab
+./bin/devera
 ```
 
-The `ai-devel-lab.ps1` wrapper uses WSL automatically if Git Bash is not present.
+The `devera.ps1` wrapper uses WSL automatically if Git Bash is not present.
 
 ### SSH key on Windows
 
@@ -87,10 +87,10 @@ The `ai-devel-lab.ps1` wrapper uses WSL automatically if Git Bash is not present
 ## Non-interactive usage
 
 ```bash
-ai-devel-lab status
-ai-devel-lab run 05 --full
-ai-devel-lab json
-ai-devel-lab doctor
+devera status
+devera run 05 --full
+devera json
+devera doctor
 ```
 
 ## State and configuration

@@ -1,10 +1,10 @@
-# Evolution: ai-devel-lab as a desktop / web tool with a per-module tool library
+# Evolution: devera as a desktop / web tool with a per-module tool library
 
 **Status: draft proposal for decision — 22/12/2026**
 
 ## 1. Goal
 
-`ai-devel-lab` today is a bash CLI + `.env` + numbered scripts (`01..11`) with a fixed module catalog:
+`devera` today is a bash CLI + `.env` + numbered scripts (`01..11`) with a fixed module catalog:
 every module means one specific tool (network = Caddy, llm = LiteLLM + FreeLLMAPI, git = Gitea, …).
 The user drives it from a terminal and edits `.env` by hand.
 
@@ -103,8 +103,8 @@ modules:
         ┌───────────────┘   ┌───┘       └──────────────┐
         │                   │                          │
   packages/cli        apps/server (Fastify)      apps/desktop (Electron)
-  ai-devel-lab        REST + SSE + static UI     main: core in-process,
-  plan/apply/status   `ai-devel-lab serve`       renderer: same UI
+  devera        REST + SSE + static UI     main: core in-process,
+  plan/apply/status   `devera serve`       renderer: same UI
                             │                          │
                             └────────► apps/web ◄──────┘
                                   React + TS + Vite SPA
@@ -113,14 +113,14 @@ modules:
 - **Desktop (Electron)**: main process imports `core`, starts a local HTTP/SSE API on `127.0.0.1`
   and loads the same SPA as the web app; renderer has no Node privileges. Packaged with
   electron-builder: Linux AppImage/deb, Windows NSIS, macOS dmg.
-- **Web**: `ai-devel-lab serve` starts the same API + static UI (localhost by default, optional token).
+- **Web**: `devera serve` starts the same API + static UI (localhost by default, optional token).
   Runs where SSH keys live — the operator's machine, or a management VPS.
-- **CLI**: same engine, scriptable/CI-friendly; keeps the `ai-devel-lab` command name.
+- **CLI**: same engine, scriptable/CI-friendly; keeps the `devera` command name.
 
 ### Proposed repository layout (pnpm workspaces)
 
 ```
-ai-devel-lab/
+devera/
 ├── apps/
 │   ├── desktop/          Electron main + preload + electron-builder config
 │   ├── web/              SPA shared by Electron renderer and browser
@@ -128,7 +128,7 @@ ai-devel-lab/
 ├── packages/
 │   ├── core/             catalog loader/validator, resolver, planner, ssh executor, state
 │   ├── catalog/          module + tool manifests (YAML) and assets (templates, scripts)
-│   ├── cli/              `ai-devel-lab` binary (commander)
+│   ├── cli/              `devera` binary (commander)
 │   └── shared/           types, zod schemas, resource/sizing helpers
 ├── docs/
 └── legacy/               current scripts/ bin/ config/ during migration (until ported)
@@ -244,3 +244,34 @@ is additive (`.env` + `lab-state.json` → `blueprint.yaml` + `state.json`, impo
 4. **Tool library**: confirm the slot vocabulary (§2) and that the current stack is imported as the
    reference tools with the candidates in §4 as the initial roadmap.
 5. **Start**: Phase 0 + Phase 1 after approval; legacy CLI stays available meanwhile.
+
+## 9. Decision log and status (22/12/2026)
+
+- **Engine**: TypeScript / Node monorepo — approved.
+- **Execution**: direct SSH from the client for now — approved. The design must leave the door open
+  to an optional, non-binding **remote agent**: a small daemon installable on the VPS that the web
+  or desktop UI talks to over HTTP. In the code this is the `Transport` interface
+  (`packages/core/src/transport.ts`); a future `HttpTransport` implements it without touching
+  planner or executor.
+- **Slot vocabulary**: keeping the current modules for now; a revision is planned later.
+- **Current stack**: good starting point; imported as the reference tool library and improved
+  incrementally (parity first via legacy scripts as recipe actions, then ported tool by tool).
+- **Phase 0 — foundations**: DONE — pnpm workspace (`packages/{shared,catalog,core,cli}`,
+  `apps/` reserved for Phase 2–3), zod schemas, catalog loader + validation, biome/tsc/vitest,
+  CI job for the node workspace, docs.
+- **Phase 1 — core + CLI**: DONE — reference catalog (17 modules, 26 tools), resolver
+  (defaults, requirements, capabilities, conflicts, ordering), planner (install/update/remove vs
+  state), executor with `LocalTransport` and `SshTransport`, state/targets store,
+  `import-legacy`, CLI (`catalog`, `targets`, `import-legacy`, `plan`, `apply`, `status`).
+  Legacy `bin/devera` remains untouched and usable.
+- **Next**: Phase 2 — web UI (`apps/server` + `apps/web`); Phase 3 — Electron shell
+  (`apps/desktop`).
+- **Rename (22/12/2026)**: the project is now **Devera — Development Remote AI**. All references in
+  docs, code and scripts use the new name (`devera` CLI, `@devera/*` packages, `DEVERA_*`
+  environment variables, `devera.toml`).
+- **Configuration file**: every piece of information managed by the tool (targets, blueprints,
+  state) lives in a **single TOML file** (`devera.toml`), read/written atomically by the core store
+  and shared transparently by the CLI, the web UI and the desktop app (same schema, same APIs).
+- **Remote agent protocol**: the optional agent to install on VPS targets is not required to be
+  HTTP-based; a **custom communication protocol** will be defined later. The `Transport` interface
+  keeps the engine independent from the protocol.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/scripts/11-ci-runner.sh
+# devera/scripts/11-ci-runner.sh
 # Deploy and manage the Gitea Actions runner (act_runner) — "ci" stack.
 #
 # Usage: source .env && ./scripts/11-ci-runner.sh [deploy|status|logs|restart|down]
@@ -16,7 +16,7 @@ log_warn()  { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
-PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
+PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/devera}"
 CI_DIR="${CI_DIR:-$LAB_ROOT/ci}"
 SECRETS_PATH="${SECRETS_PATH:-$LAB_ROOT/secrets}"
 GITEA_API="${GITEA_API:-http://127.0.0.1:8082}"

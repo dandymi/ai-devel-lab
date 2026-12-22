@@ -1,0 +1,32 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: shared-knowledge
+module: knowledge
+name: Shared knowledge
+description: 'Shared knowledge between agents: memory stack (Hindsight, knowledge REST, handoff, database).'
+tags:
+- knowledge
+- memory
+legacyStep: '02'
+provides:
+- knowledge.shared
+services:
+- memory-db
+- hindsight
+- obsidian-rest
+- lab-handoff
+resources:
+  ramMb: 500
+  diskGb: 3
+  imageGb: 2.0
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/memory/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/memory/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/memory/docker-compose.yml" up -d
+  verify:
+  - cmd: 'docker inspect lab-memory-hindsight | grep -q ''"Running": true'''
+  - cmd: 'docker inspect lab-handoff | grep -q ''"Running": true'''
+  - cmd: 'docker inspect lab-knowledge | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/memory/docker-compose.yml" stop

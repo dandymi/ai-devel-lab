@@ -1,0 +1,8 @@
+# devera catalog — module manifest (schema: ModuleManifestSchema)
+id: ide
+name: IDE / ADE
+priority: 120
+requires:
+- agents
+multiple: true
+description: Remote IDE/ADE access.

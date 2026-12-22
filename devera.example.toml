@@ -1,0 +1,73 @@
+# Devera configuration file example — copy to ~/.config/devera/devera.toml
+# (or pass --config <file>; DEVERA_HOME / DEVERA_CONFIG are also honoured).
+# Everything the tool manages lives in this single TOML file.
+version = 1
+
+[settings]
+# default_blueprint = "lab"
+
+[targets.vps-1]
+name = "my-vps"
+mode = "ssh"            # ssh | local
+host = "203.0.113.10"
+port = 22
+user = "agent"
+key = "~/.ssh/id_ed25519"
+workdir = "/opt/arch"
+tags = []
+
+[blueprints.lab]
+target = "vps-1"
+
+[blueprints.lab.vars]
+lab_root = "/opt/arch"
+domain = "lab.example.test"
+
+[blueprints.lab.modules.host]
+tool = "baseline"
+
+[blueprints.lab.modules.stack]
+tool = "compose-stack"
+
+[blueprints.lab.modules.configure]
+tool = "post-setup"
+
+[blueprints.lab.modules.network]
+tool = "caddy"
+options = { caddy_port = 4430, tls = "tailscale" }
+
+[blueprints.lab.modules.data]
+tool = ["postgres", "mysql"]
+
+[blueprints.lab.modules.llm]
+tool = ["litellm", "freellmapi"]
+
+[blueprints.lab.modules.git]
+tool = "gitea"
+
+[blueprints.lab.modules.agents]
+tool = ["dev", "hermes", "opencode", "pi", "codex", "multica"]
+
+[blueprints.lab.modules.observability]
+tool = "observability-stack"
+
+[blueprints.lab.modules.monitoring]
+tool = "portainer"
+
+[blueprints.lab.modules.knowledge]
+tool = "shared-knowledge"
+
+[blueprints.lab.modules.ci]
+tool = "gitea-actions"
+
+[blueprints.lab.modules.ci-runner]
+tool = "act-runner"
+
+[blueprints.lab.modules.ide]
+tool = ["vscode-remote", "openchamber", "paseo"]
+
+[blueprints.lab.modules.backup]
+tool = "restic-backup"
+
+[blueprints.lab.modules.updates]
+tool = "builtin-updates"

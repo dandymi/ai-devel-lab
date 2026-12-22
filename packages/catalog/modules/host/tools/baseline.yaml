@@ -1,0 +1,20 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: baseline
+module: host
+name: Host baseline
+description: 'Host prerequisites: lab directories, Docker engine, UFW/Tailscale when in scope (legacy step 01).'
+tags:
+- host
+- legacy-script
+legacyStep: '01'
+provides:
+- host.baseline
+resources:
+  ramMb: 0
+  diskGb: 0
+actions:
+  install:
+  - run: cd "{{project_path}}" && . ./.env && bash scripts/01-initial-config.sh
+  verify:
+  - cmd: docker info >/dev/null 2>&1
+  - cmd: test -d "{{lab_root}}"

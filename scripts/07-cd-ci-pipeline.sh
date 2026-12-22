@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/script/07-cd-ci-pipeline.sh
+# devera/script/07-cd-ci-pipeline.sh
 # CI/CD pipeline configuration
 # ============================================================================
 # 
@@ -26,7 +26,7 @@ log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
 # Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
-PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
+PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/devera}"
 DOMAIN="${DOMAIN:-lab.danielemaraschi.it}"
 
 # Default action
@@ -110,12 +110,12 @@ jobs:
     
     - name: Docker Build Test
       run: |
-        docker build -t ai-devel-lab:test .
+        docker build -t devera:test .
     
     - name: Clean up
       if: always()
       run: |
-        docker rmi ai-devel-lab:test
+        docker rmi devera:test
 CIWORKFLOW_EOF
 
     # Deploy workflow
@@ -141,7 +141,7 @@ jobs:
         username: ${{ secrets.VPS_USER }}
         key: ${{ secrets.SSH_KEY }}
         script: |
-          cd /opt/arch/devel/workspace/myrepos/ai-devel-lab
+          cd /opt/arch/devel/workspace/myrepos/devera
           git pull origin main
           source .env
           ./scripts/04-updates.sh
@@ -175,7 +175,7 @@ jobs:
         username: ${{ secrets.VPS_USER }}
         key: ${{ secrets.SSH_KEY }}
         script: |
-          cd /opt/arch/devel/workspace/myrepos/ai-devel-lab
+          cd /opt/arch/devel/workspace/myrepos/devera
           
           # Backup before deploy
           ./scripts/05-backup.sh --configs
@@ -248,7 +248,7 @@ show_status() {
 # Main
 main() {
     log_info "=========================================="
-    log_info " ai-devel-lab - CI/CD Pipeline"
+    log_info " devera - CI/CD Pipeline"
     log_info "=========================================="
     
     check_env

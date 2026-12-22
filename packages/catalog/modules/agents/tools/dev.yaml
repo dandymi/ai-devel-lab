@@ -1,0 +1,26 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: dev
+module: agents
+name: Dev box
+description: Development container with the shared toolbox (heavy CLI tools) and workspace mount.
+tags:
+- agents
+legacyStep: '02'
+provides:
+- agents.devbox
+services:
+- dev
+resources:
+  ramMb: 500
+  diskGb: 2
+  imageGb: 2.7
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/devel/docker-compose.yml" up -d dev
+  update:
+  - run: docker compose -f "{{lab_root}}/devel/docker-compose.yml" pull dev
+  - run: docker compose -f "{{lab_root}}/devel/docker-compose.yml" up -d dev
+  verify:
+  - cmd: 'docker inspect dev | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/devel/docker-compose.yml" stop dev

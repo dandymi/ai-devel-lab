@@ -1,6 +1,6 @@
 # Parameterization - Parameter Guide
 
-This document describes all configurable parameters for the `ai-devel-lab` project.
+This document describes all configurable parameters for the `devera` project.
 
 ## Main Variables
 
@@ -8,8 +8,8 @@ This document describes all configurable parameters for the `ai-devel-lab` proje
 
 | Variable | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `PROJECT_NAME` | string | `ai-devel-lab` | Project/Docker stack name |
-| `PROJECT_PATH` | path | `/opt/arch/devel/workspace/myrepos/ai-devel-lab` | Absolute project path |
+| `PROJECT_NAME` | string | `devera` | Project/Docker stack name |
+| `PROJECT_PATH` | path | `/opt/arch/devel/workspace/myrepos/devera` | Absolute project path |
 | `DOMAIN` | string | `lab.danielemaraschi.it` | Main domain |
 | `SUBDOMAINS` | string | `git,vault,mail,lab` | Comma-separated subdomains |
 | `NETWORK_MODE` | enum | `tailscale` | Server access: `tailscale` (recommended, private network only) or `direct` (direct SSH on public IP/hostname, no Tailscale) |
@@ -47,10 +47,10 @@ service ports remain bound to `127.0.0.1`/private network, so in `direct` only w
 
 | Variable | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `DOCKER_NETWORK_INFRA` | string | `ai-devel-lab_infra` | Infrastructure network |
-| `DOCKER_NETWORK_COMMON` | string | `ai-devel-lab_common` | Common services network |
-| `DOCKER_NETWORK_DEVEL` | string | `ai-devel-lab_devel` | Development network |
-| `DOCKER_NETWORK_AGENTS` | string | `ai-devel-lab_agents` | Agents network |
+| `DOCKER_NETWORK_INFRA` | string | `devera_infra` | Infrastructure network |
+| `DOCKER_NETWORK_COMMON` | string | `devera_common` | Common services network |
+| `DOCKER_NETWORK_DEVEL` | string | `devera_devel` | Development network |
+| `DOCKER_NETWORK_AGENTS` | string | `devera_agents` | Agents network |
 
 ### Container Tools
 
@@ -108,7 +108,7 @@ service ports remain bound to `127.0.0.1`/private network, so in `direct` only w
 ### Path
 ```bash
 # Use absolute paths
-PROJECT_PATH="/opt/arch/devel/workspace/myrepos/ai-devel-lab"
+PROJECT_PATH="/opt/arch/devel/workspace/myrepos/devera"
 
 # Path with environment variables
 KNOWLEDGE_PATH="${PROJECT_PATH}/../.agents/skills/ai-lab-dm"
@@ -158,8 +158,8 @@ PROJECT_PATH="/other/path" source .env && ./scripts/01-initial-config.sh
 
 ```bash
 # .env
-PROJECT_NAME="ai-devel-lab"
-PROJECT_PATH="/opt/arch/devel/workspace/myrepos/ai-devel-lab"
+PROJECT_NAME="devera"
+PROJECT_PATH="/opt/arch/devel/workspace/myrepos/devera"
 DOMAIN="lab.danielemaraschi.it"
 SUBDOMAINS="git,vault,mail,lab"
 NETWORK_MODE="tailscale"      # tailscale (recommended) | direct
@@ -187,7 +187,7 @@ IDE_ACCESS=true
 VS_CODE_PORT=9222
 ```
 
-## Interactive management: `ai-devel-lab config`
+## Interactive management: `devera config`
 
 All `.env` parameters are managed from the CLI, without opening the file by hand.
 The schema (modules, keys, types, defaults, descriptions) is in `config/config.schema.conf`;
@@ -195,15 +195,15 @@ the menu is generated from it, so adding a parameter = adding a line to the sche
 (and an entry in `config/config.example.env`).
 
 ```bash
-ai-devel-lab config                 # interactive module-based menu (default)
-ai-devel-lab config list            # list modules with number of parameters
-ai-devel-lab config show            # all parameters (secrets masked ***)
-ai-devel-lab config get <KEY>    # prints the value
-ai-devel-lab config set <KEY> <VALUE>
-ai-devel-lab config reset <KEY>  # resets to the schema default
-ai-devel-lab config validate        # checks types (int/bool/enum) and mandatory keys
-ai-devel-lab config edit            # opens .env in the editor ($EDITOR, nano, vim, notepad)
-ai-devel-lab config interactive     # like `config` with no arguments
+devera config                 # interactive module-based menu (default)
+devera config list            # list modules with number of parameters
+devera config show            # all parameters (secrets masked ***)
+devera config get <KEY>    # prints the value
+devera config set <KEY> <VALUE>
+devera config reset <KEY>  # resets to the schema default
+devera config validate        # checks types (int/bool/enum) and mandatory keys
+devera config edit            # opens .env in the editor ($EDITOR, nano, vim, notepad)
+devera config interactive     # like `config` with no arguments
 ```
 
 Configuration modules (interactive menu: choose the module, then the key):
@@ -227,7 +227,7 @@ Notes:
 - on every write a backup is made in `.env.bak` and the file stays `600`;
 - `config set` validates the type: `int` (number), `bool` (`true|false`), `enum` (`LAB_MODE` =
   `auto|local|remote`, `LOG_LEVEL` = `debug|info|warn|error`); unknown key → error rc=2;
-- `AI_DEVEL_LAB_ENV=/path/.env ai-devel-lab config ...` operates on a different file (also used in CI tests);
+- `DEVERA_ENV=/path/.env devera config ...` operates on a different file (also used in CI tests);
 - the modified `.env` is the one of the repo the CLI runs from: on the VPS it is the operating configuration
   of the scripts; on the desktop it contains the connection parameters (`SSH_*`, `LAB_MODE`). To align it
   with the server, copy it by hand (never paste it into chat/logs).

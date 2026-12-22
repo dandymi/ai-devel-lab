@@ -1,0 +1,33 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: opencode
+module: agents
+name: OpenCode
+description: OpenCode CLI/TUI agent in an isolated container with the shared workspace.
+tags:
+- agents
+legacyStep: '02'
+provides:
+- agents.runtime
+- agent.opencode
+services:
+- opencode
+requires:
+- module: llm
+  capabilities:
+  - llm.openai-compatible
+  optional: true
+  reason: models are normally served through the LLM gateway
+resources:
+  ramMb: 300
+  diskGb: 1
+  imageGb: 2.0
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" up -d opencode
+  update:
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" pull opencode
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" up -d opencode
+  verify:
+  - cmd: 'docker inspect agent-opencode | grep -q ''"Running": true'''
+  remove:
+  - run: docker compose -f "{{lab_root}}/agents/docker-compose.yml" stop opencode

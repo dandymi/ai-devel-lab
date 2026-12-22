@@ -1,0 +1,36 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: observability-stack
+module: observability
+name: Observability stack
+description: Prometheus, Grafana, Loki, Alloy, node-exporter, cAdvisor (legacy step 10).
+tags:
+- observability
+legacyStep: '10'
+provides:
+- observability.metrics
+- observability.logs
+- observability.dashboards
+services:
+- prometheus
+- node-exporter
+- cadvisor
+- loki
+- alloy
+- grafana
+resources:
+  ramMb: 700
+  diskGb: 4
+  imageGb: 3.2
+actions:
+  install:
+  - run: docker compose -f "{{lab_root}}/monitoring/docker-compose.yml" up -d prometheus node-exporter cadvisor loki alloy grafana
+  update:
+  - run: docker compose -f "{{lab_root}}/monitoring/docker-compose.yml" pull prometheus node-exporter cadvisor loki alloy grafana
+  - run: docker compose -f "{{lab_root}}/monitoring/docker-compose.yml" up -d prometheus node-exporter cadvisor loki alloy grafana
+  verify:
+  - cmd: 'docker inspect prometheus | grep -q ''"Running": true'''
+  - cmd: 'docker inspect grafana | grep -q ''"Running": true'''
+  - cmd: 'docker inspect loki | grep -q ''"Running": true'''
+  - cmd: 'docker inspect alloy | grep -q ''"Running": true"'
+  remove:
+  - run: docker compose -f "{{lab_root}}/monitoring/docker-compose.yml" stop prometheus node-exporter cadvisor loki alloy grafana

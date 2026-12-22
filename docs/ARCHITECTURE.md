@@ -2,9 +2,9 @@
 
 ## Overview
 
-`ai-devel-lab` project for the complete management of a server-based AI development environment.
+`devera` project for the complete management of a server-based AI development environment.
 
-**Location:** `/opt/arch/devel/workspace/myrepos/ai-devel-lab`
+**Location:** `/opt/arch/devel/workspace/myrepos/devera`
 
 ## Component Structure
 
@@ -75,10 +75,10 @@
 
 | Network | Name | Usage |
 |------|------|-----|
-| infra | ai-devel-lab_infra | Caddy, Vaultwarden, Portainer |
-| common | ai-devel-lab_common | Shared DBs (PostgreSQL) |
-| devel | ai-devel-lab_devel | Gitea, Dev Box, Multica |
-| agents | ai-devel-lab_agents | LiteLLM, FreeLLMAPI, Dev Box, Multica |
+| infra | devera_infra | Caddy, Vaultwarden, Portainer |
+| common | devera_common | Shared DBs (PostgreSQL) |
+| devel | devera_devel | Gitea, Dev Box, Multica |
+| agents | devera_agents | LiteLLM, FreeLLMAPI, Dev Box, Multica |
 
 ## Main Scripts
 
@@ -141,7 +141,7 @@ Main skills:
 ## Initial configuration
 
 ```bash
-cd /opt/arch/devel/workspace/myrepos/ai-devel-lab
+cd /opt/arch/devel/workspace/myrepos/devera
 
 # 1. Copy config
 cp config/config.example.env .env

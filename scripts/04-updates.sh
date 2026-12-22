@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/script/04-updates.sh
+# devera/script/04-updates.sh
 # Environment component updates
 # ============================================================================
 # 
@@ -27,7 +27,7 @@ log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
 # Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
-PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
+PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/devera}"
 MONITORING_DIR="${MONITORING_DIR:-$LAB_ROOT/monitoring}"
 CI_DIR="${CI_DIR:-$LAB_ROOT/ci}"
 DOMAIN="${DOMAIN:-lab.danielemaraschi.it}"
@@ -178,7 +178,7 @@ update_system_tools() {
 # Main
 main() {
     log_info "=========================================="
-    log_info " ai-devel-lab - Updates"
+    log_info " devera - Updates"
     log_info "=========================================="
     
     check_env

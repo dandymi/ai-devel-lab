@@ -1,0 +1,25 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: restic-backup
+module: backup
+name: Backup (local + restic)
+description: 'Backup system: local daily tar + database dumps and encrypted off-site restic copy.'
+tags:
+- backup
+legacyStep: '05'
+provides:
+- backup.local
+- backup.offsite
+resources:
+  ramMb: 100
+  diskGb: 2
+options:
+- key: retention_days
+  type: int
+  default: 3
+  description: Local backup retention (days)
+actions:
+  install:
+  - run: cd "{{project_path}}" && . ./.env && bash scripts/05-backup.sh --configs
+    description: Create a first configs backup (legacy step 05)
+  verify:
+  - cmd: test -x "{{lab_root}}/backups/backup-daily.sh" || test -d "{{lab_root}}/backups"

@@ -1,0 +1,19 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: gitea-actions
+module: ci
+name: Gitea Actions workflows
+description: CI/CD workflow definitions and pipeline configuration on the git registry (legacy step 07).
+tags:
+- ci
+- legacy-script
+legacyStep: '07'
+provides:
+- ci.pipelines
+resources:
+  ramMb: 0
+  diskGb: 0
+actions:
+  install:
+  - run: cd "{{project_path}}" && . ./.env && bash scripts/07-cd-ci-pipeline.sh install
+  verify:
+  - cmd: test -d "{{project_path}}/.github" || test -d "{{project_path}}/templates/deploy"

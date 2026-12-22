@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================================
-# ai-devel-lab/scripts/10-observability.sh
+# devera/scripts/10-observability.sh
 # Deploy and manage the observability stack:
 #   prometheus, node-exporter, cadvisor, loki, alloy, grafana
 #
@@ -14,7 +14,7 @@ log_warn()  { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
-PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
+PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/devera}"
 MONITORING_DIR="${MONITORING_DIR:-$LAB_ROOT/monitoring}"
 TEMPLATES_SRC="$PROJECT_PATH/templates/stacks/observability"
 ACTION="${1:-deploy}"
