@@ -4,7 +4,7 @@
 # data + logical DB dumps + manifest. Rotation: configurable retention days.
 # Run by cron as user agent (no sudo). Secrets INSIDE the tar
 # (./secrets and .env): the backup directory stays 700 and outside every repo.
-# References: ai-lab-dm/lab-data-protection · INVENTARIO-VPS.md §Backup
+# References: ai-lab-dm/lab-data-protection · VPS-INVENTORY.md §Backup
 set -uo pipefail
 
 RETENTION_DAYS=${RETENTION_DAYS:-3}

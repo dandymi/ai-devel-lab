@@ -18,7 +18,7 @@ MCP server configured: `hermes`, `opencode`, `pi`, `codex` see the same tools
 - **After a decision/convention/lesson**: `retain` (async, recommended) or `sync_retain` if it needs to be
   read back right away. One entry per fact, standalone and readable.
 - **Never**: secrets/tokens/password values, code/log dumps, unconfirmed hypotheses.
-- **Documentation knowledge**: sources are the versioned files (ARCHITETTURA.md, INVENTARIO-VPS.md, skills in
+- **Documentation knowledge**: sources are the versioned files (ARCHITECTURE.md, VPS-INVENTORY.md, skills in
   `.agents/skills/ai-lab-dm/`). The script `/opt/arch/memory/memory-sync.py` sends them as documents to the
   `lab` bank (`document_id` per file, hash check in `sync-state.json`); re-run it when documents change (automatic nightly cron 03:30; manual re-run for immediate updates: `python3 /opt/arch/memory/memory-sync.py`).
 

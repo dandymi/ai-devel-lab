@@ -84,10 +84,10 @@ require approval (delete root path, restart container) go in separate calls.
 - `docker exec caddy caddy list-certificates` (wildcard/apex expiries).
 - `docker compose pull && docker compose up -d` per stack when updating images (verify afterwards for warm-up/logs);
   Hermes: `hermes update --check` then `--plan`/`--yes`, standalone/background, then recreate container.
-- Expiring tokens: table in `/opt/arch/INVENTARIO-VPS.md` (rotation = overwrite the file, no rebuild).
+- Expiring tokens: table in `/opt/arch/VPS-INVENTORY.md` (rotation = overwrite the file, no rebuild).
 
 ## What not to do
 
 - Don't use interactive `sudo` or ask for a password; use Docker or hand the user a single sudo block with backup/revert.
 - Don't modify `tuxee.service`/host units without need; don't re-enable Tuxee HTTPS.
-- Don't move/rename stack directories without updating compose, networks, `ARCHITETTURA.md`, `INVENTARIO-VPS.md`, lab page.
+- Don't move/rename stack directories without updating compose, networks, `ARCHITECTURE.md`, `VPS-INVENTORY.md`, lab page.

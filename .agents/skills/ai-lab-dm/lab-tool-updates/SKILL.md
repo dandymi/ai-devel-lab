@@ -23,7 +23,7 @@ It applies to the `/opt/arch` stack containers and to the runtimes mounted from 
 
 ## Update channel inventory
 
-State as of 17/12/2026 (always verify before acting; point-in-time details are in `INVENTARIO-VPS.md`).
+State as of 17/12/2026 (always verify before acting; point-in-time details are in `VPS-INVENTORY.md`).
 
 | Family | Tool/services | How it's updated | Where to check the version |
 |---|---|---|---|
@@ -87,8 +87,8 @@ mkdir -p "$BK"/{db,config}; chmod 700 "$BK" "$BK"/{db,config}
 ```
 1. **Manifest**: save in `$BK/manifest.txt` the output of `docker ps`, `docker images`, `docker image inspect`
    (ID + RepoDigests), current tool versions, `hermes --version`, `git rev-parse HEAD` of the Hermes checkout.
-2. **Config**: copy/tar composes, Dockerfiles, Caddyfile, `.dockerignore`, docs (`ARCHITETTURA.md`,
-   `INVENTARIO-VPS.md`), `lab-index` — **excluding** `.env` and `/opt/arch/secrets`.
+2. **Config**: copy/tar composes, Dockerfiles, Caddyfile, `.dockerignore`, docs (`ARCHITECTURE.md`,
+   `VPS-INVENTORY.md`), `lab-index` — **excluding** `.env` and `/opt/arch/secrets`.
 3. **Persistent state**: check `docker inspect <c> --format '{{range .Mounts}}...'` for each container to
    touch; verify data and config are on bind mounts (or `portainer_data`). For DBs make logical dumps:
    ```bash
@@ -257,6 +257,6 @@ After everything is verified: remove the `:prev-$TS` tags and dangling images (`
 
 ## 5. Closeout
 
-Update `INVENTARIO-VPS.md` (versions/digests, images), the lab page if versions/descriptions change, and this
+Update `VPS-INVENTORY.md` (versions/digests, images), the lab page if versions/descriptions change, and this
 skill with any new exceptions discovered. Check `df -h /`. The lab's shared skills live in
 `.agents/skills/ai-lab-dm/`.

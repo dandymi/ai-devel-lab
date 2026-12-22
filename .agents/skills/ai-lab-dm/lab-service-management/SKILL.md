@@ -88,6 +88,6 @@ Expect 200/302/307 (multica-api root 404, `/health` 200), apex 200, 6/6 composes
 
 - After a build: `docker buildx prune -af` (more effective than `builder prune -f`), `docker image prune -f`.
 - Keep ≥20% disk free; before deleting data, measure and ask authorization for each item.
-- At end of session: update lab page + ARCHITETTURA.md + INVENTARIO-VPS.md (`lab-documentation`), commented
+- At end of session: update lab page + ARCHITECTURE.md + VPS-INVENTORY.md (`lab-documentation`), commented
   headers in touched files, remove temporary scripts/`.bak`/scratch (not the snapshots managed by services),
   report what changed and the space freed.

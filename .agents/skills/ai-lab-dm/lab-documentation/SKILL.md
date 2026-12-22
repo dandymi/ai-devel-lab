@@ -1,6 +1,6 @@
 ---
 name: lab-documentation
-description: "Sync the lab page, ARCHITETTURA.md, INVENTARIO-VPS.md, and turn every lesson into an ai-lab-dm skill."
+description: "Sync the lab page, ARCHITECTURE.md, VPS-INVENTORY.md, and turn every lesson into an ai-lab-dm skill."
 ---
 
 # Documentation, lab page, and shared skills
@@ -19,18 +19,18 @@ File `/opt/arch/infra/lab-index/index.html` (served live by Caddy at `lab.daniel
 - Verify: `curl -sk -o /dev/null -w '%{http_code}' https://lab.danielemaraschi.it/` (200) and
   `curl -sk https://lab.danielemaraschi.it/ | grep -c 'class="card"'`.
 
-## 2. `ARCHITETTURA.md`
+## 2. `ARCHITECTURE.md`
 
-File `/opt/arch/ARCHITETTURA.md` — complete architecture to rebuild from scratch.
+File `/opt/arch/ARCHITECTURE.md` — complete architecture to rebuild from scratch.
 - Sections: 1 principles, 2 prerequisites, 3 server requirements (actual measurements), 4 build phases, 5 flow,
   6 what is NOT in the files, 7 restore/migration, 8 checklist, 9 known traps.
 - Update the date at the top; if a rule changes, change the principle; if containers/images/resources change
   update §3 (measurements and RAM per service); for a new service: stack phase, build order, flow diagram,
   §6, §7, §8, §9 (add discovered traps). Renumber `§N` references if you insert sections.
 
-## 3. `INVENTARIO-VPS.md`
+## 3. `VPS-INVENTORY.md`
 
-File `/opt/arch/INVENTARIO-VPS.md` — up-to-date operational state.
+File `/opt/arch/VPS-INVENTORY.md` — up-to-date operational state.
 - Update date at the top, access map, Docker networks (container→networks), service section (role,
   containers, ports, volumes, env/.env, images, operation), listening ports, secrets, images/sizes,
   token rotation, backups, cheat sheet. Don't write migration stories; only how it is now and how to operate it.

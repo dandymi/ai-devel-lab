@@ -7,13 +7,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
 
 ### Changed
 
+- Renamed top-level lab docs to English: /opt/arch/ARCHITECTURE.md and /opt/arch/VPS-INVENTORY.md
+  (references updated across docs, skills and stack configs).
 - Renamed Italian docs and scripts to English file names (docs/ARCHITECTURE.md, docs/MODULES.md,
   docs/PARAMETERIZATION.md, scripts/01-initial-config.sh, 02-containers-creation.sh, 03-final-config.sh,
   04-updates.sh, 09-ide-permissions.sh); references updated everywhere.
 - **Documentation and code comments translated to English** across the lab docs, shared skills,
   this repository and the deployed stack files; `update-check.py`/`update-tools.py` now emit
   English statuses (`ok` / `needs update`) and skip packages on `apt-mark hold` (`cloud-init`).
-- `ARCHITETTURA.md` §3 (server requirements) rewritten with fresh measured figures: per-component
+- `ARCHITECTURE.md` §3 (server requirements) rewritten with fresh measured figures: per-component
   image size / idle RAM / data on disk, install & update peak profiles (build, hermes update,
   full update round, daily backup) and disk-headroom policy.
 - LiteLLM: 11 wildcard routes `provider/*` (freellmapi, gemini, groq, openrouter, nvidia_nim, mistral, minimax,

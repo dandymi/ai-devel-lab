@@ -84,5 +84,5 @@ docker logs litellm --tail 100          # don't print headers with keys
 
 - All four agents are migrated to LiteLLM; cleanup of direct providers and per-key budget/quota remain open
   evaluation items.
-- Token rotation: overwrite the file, no rebuild; expiry table in `/opt/arch/INVENTARIO-VPS.md`.
+- Token rotation: overwrite the file, no rebuild; expiry table in `/opt/arch/VPS-INVENTORY.md`.
 - Provider API keys from `gateway/.env` don't show in the LiteLLM UI (API Keys = virtual keys only; `/credentials` are the ones saved in DB): they are invisible env vars, operative only if a model references them (`api_key: os.environ/<NAME>` in `config.yaml` or in the API key field of Add Model). To verify they reached the container: `docker exec litellm python3 -c "import os; print([k for k in os.environ if k.endswith((\"_API_KEY\",\"_TOKEN\")) and os.environ[k]])"` (names, never values).

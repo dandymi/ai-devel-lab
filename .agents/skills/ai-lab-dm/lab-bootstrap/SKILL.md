@@ -6,7 +6,7 @@ description: "Boot or rebuild the AI DM lab from scratch on a new VPS: host, Tai
 # Bootstrap / rebuilding the lab from scratch
 
 Goal: from an empty Ubuntu VPS (or a restore onto a new machine) to an operational lab. Extended detail:
-`/opt/arch/ARCHITETTURA.md`; up-to-date state: `/opt/arch/INVENTARIO-VPS.md`.
+`/opt/arch/ARCHITECTURE.md`; up-to-date state: `/opt/arch/VPS-INVENTORY.md`.
 
 ## 0. Requirements and base host
 
@@ -51,8 +51,8 @@ tailscale serve --bg --tcp=443 tcp://127.0.0.1:4430   # tailscaled owns :443
 
 ```
 /opt/arch/
-├── ARCHITETTURA.md       # complete architecture / rebuild
-├── INVENTARIO-VPS.md     # state of services, ports, URLs, tokens, images
+├── ARCHITECTURE.md       # complete architecture / rebuild
+├── VPS-INVENTORY.md     # state of services, ports, URLs, tokens, images
 ├── secrets/              # 600, docker secrets and token files
 ├── ufw/                  # rules snapshot
 ├── infra/                # caddy, portainer, roundcube, lab-index

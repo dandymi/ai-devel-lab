@@ -28,8 +28,8 @@ The operator expects this sweep at the end of any session that changed the host,
 
 | File | Answers | Shape |
 |---|---|---|
-| `INVENTARIO-VPS.md` | "what runs here right now?" | state snapshot: containers, image sizes, ports, URLs, networks, secrets locations, backups present, maintenance, cheat sheet |
-| `ARCHITETTURA.md` | "how would I rebuild this from nothing?" | principles, prerequisites to procure, ordered phases with commands, request-flow diagram, what is NOT in the files, restore/migration procedure, verification checklist, traps learned |
+| `VPS-INVENTORY.md` | "what runs here right now?" | state snapshot: containers, image sizes, ports, URLs, networks, secrets locations, backups present, maintenance, cheat sheet |
+| `ARCHITECTURE.md` | "how would I rebuild this from nothing?" | principles, prerequisites to procure, ordered phases with commands, request-flow diagram, what is NOT in the files, restore/migration procedure, verification checklist, traps learned |
 
 - Keep both as state/design, never as changelogs: no dates-in-narrative, no "removed at the request of", no session history.
 - The build-from-zero document MUST enumerate the manual prerequisites (DNS delegation + API token, tailnet auth key, app admin tokens, paid licences, provider API keys): those are exactly what a rebuild stalls on.

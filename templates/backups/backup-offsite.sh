@@ -4,7 +4,7 @@
 # Cron 20 4 * * * (after the local backup at 3:17). User agent, no sudo.
 # Repo: pcloud:lab-backups/vps-srv1619230 · key: /opt/arch/secrets/restic_password (600)
 # Retention: 7 daily, 5 weekly, 6 monthly (~space: 8 TB total, 1 TB free — wide margins).
-# References: ai-lab-dm/lab-data-protection · INVENTARIO-VPS.md §Backup
+# References: ai-lab-dm/lab-data-protection · VPS-INVENTORY.md §Backup
 set -uo pipefail
 export PATH=/home/agent/.local/bin:$PATH
 export RESTIC_REPOSITORY="rclone:pcloud:lab-backups/vps-srv1619230"

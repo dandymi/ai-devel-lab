@@ -25,7 +25,7 @@ they follow the lab lifecycle, from boot on a new machine to current management 
 | `lab-service-management/SKILL.md` | Operate on stacks: SSH, compose, service/config changes, Caddy, tests, safe recreate, cleanup, final verification. |
 | `lab-tool-updates/SKILL.md` | Update tools and images to the latest releases. |
 | `lab-host-maintenance/SKILL.md` | Host maintenance: swap/zswap, disk, systemd services. |
-| `lab-documentation/SKILL.md` | After every change: update lab page, ARCHITETTURA.md, INVENTARIO-VPS.md. |
+| `lab-documentation/SKILL.md` | After every change: update lab page, ARCHITECTURE.md, VPS-INVENTORY.md. |
 
 ### 3. Lab services
 
@@ -69,7 +69,7 @@ they follow the lab lifecycle, from boot on a new machine to current management 
 - One Docker network per group (`infra`, `common`, `devel`, `agents`, `ade`, `gateway`).
 - Ports only on `127.0.0.1` or tailnet IP `100.89.99.65`; never `0.0.0.0`.
 - Secrets in `/opt/arch/secrets` (600) and `.env` (600); never in chat or logs.
-- After every documentation change: update lab page, ARCHITETTURA.md, INVENTARIO-VPS.md.
+- After every documentation change: update lab page, ARCHITECTURE.md, VPS-INVENTORY.md.
 
 ## Verification
 

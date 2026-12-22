@@ -29,12 +29,12 @@ description: "Lab backup and restore: critical data, tiered strategy, pcloud, Te
 - **Tier 3 not implemented**: Terramaster NAS on the LAN (the VPS can't reach it without a Tailscale tunnel).
 - The user has a **pcloud** account and a local **Terramaster F4-425** NAS (4×8 TB), not yet integrated.
 - Before implementing: reasoned proposal (options with pros/cons, shortlist) and user authorization;
-  no reformatting/deletions without ok. After implementation update `ARCHITETTURA.md`,
-  `INVENTARIO-VPS.md`, lab page and this skill.
+  no reformatting/deletions without ok. After implementation update `ARCHITECTURE.md`,
+  `VPS-INVENTORY.md`, lab page and this skill.
 
 ## Critical data
 
-- `/opt/arch/ARCHITETTURA.md`, `INVENTARIO-VPS.md`, `infra/Caddyfile`, `lab-index/`, composes and Dockerfiles.
+- `/opt/arch/ARCHITECTURE.md`, `VPS-INVENTORY.md`, `infra/Caddyfile`, `lab-index/`, composes and Dockerfiles.
 - Secrets: `/opt/arch/secrets/` (600) and all per-stack `.env` files (caddy, common, devel, agents, gateway, ade).
 - Consistent logical DB dumps: `dbpgsql` → databases `gitea`, `litellm`, `multica`; `memory-db` → database `hindsight`
   (banks `lab`+`handoffs`); `dbmysql` → schema `roundcube`.

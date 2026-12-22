@@ -22,7 +22,7 @@ and the `ai-devel-lab` CLI are listed in the "AI Dev Lab" section of the router.
 | `lab-service-management` | Operate on the stacks: SSH, compose, service/config changes, Caddy, tests, safe recreate, cleanup |
 | `lab-tool-updates` | Update tools and images to the latest release |
 | `lab-host-maintenance` | Host maintenance: swap/zswap, disk, systemd services |
-| `lab-documentation` | After every change: update the lab page, ARCHITETTURA.md, INVENTARIO-VPS.md, skills |
+| `lab-documentation` | After every change: update the lab page, ARCHITECTURE.md, VPS-INVENTORY.md, skills |
 | `lab-network-frontdoor` | Ingress and network: Tailscale/MagicDNS, deSEC DNS, Caddy :4430/TLS |
 | `lab-agent-development` | Agent development environment: shared workspace, Gitea/GitHub |
 | `lab-agent-workbench` | Human interfaces: Multica, ADE, VS Code/ACP, Orca |
