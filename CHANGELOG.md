@@ -7,6 +7,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
 
 ### Added
 
+- **INSTALL.md**: installation and source-build guide (requirements, pnpm commands, run from source CLI/web/desktop, electron-builder packaging for AppImage/deb/rpm/exe/dmg, release workflow, package install and uninstall, troubleshooting).
 - **Desktop packaging**: electron-builder targets AppImage/deb/rpm (Linux), NSIS exe (Windows),
   dmg (macOS); app icon `apps/desktop/build/icon.png`, `executableName: devera`, per-target
   artifact names, `homepage`/`author`; `.github/workflows/release.yml` builds all five on tag `v*`

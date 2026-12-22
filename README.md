@@ -1,6 +1,9 @@
 # Devera — Development Remote AI
 
 Devera (**Development Remote AI**) prepares one or more remote servers (VPS) as AI-assisted development environments: modular architecture with a library of tools per module, single TOML configuration file, plans applied over SSH, and web/desktop front-ends in Phase 2–3.
+**Install and build**: see [INSTALL.md](INSTALL.md) — requirements, source build, web/desktop
+editions, installer builds (AppImage/deb/rpm, exe, dmg), package installation and troubleshooting.
+
 Everything is parameterized in `.env`: **lab root** (`LAB_ROOT`, default `/opt/arch`), paths
 (`WORKSPACE_PATH`, `PROJECT_PATH`, `BACKUP_PATH`, `KNOWLEDGE_PATH`, `SECRETS_PATH`) and
 **server connection** (`SERVER_NAME`, `SERVER_IP`, `SSH_HOST`, `SSH_USER`, `SSH_PORT`, `SSH_KEY`).
@@ -37,6 +40,7 @@ Run the web edition: `pnpm build && node packages/cli/dist/index.js serve` → h
 ```
 devera/
 ├── README.md                      # This file
+├── INSTALL.md                     # Installation and source build guide
 ├── LICENSE                        # MIT License
 ├── AGENTS.md                      # Instructions for AI assistants
 ├── config/
