@@ -1,4 +1,4 @@
-# Segreti e configurazione locale
+# Secrets and local configuration
 .env
 .env.*
 !.env.example
@@ -8,15 +8,15 @@ config/ssh-config
 config/vscode/
 config/orca-setup.sh
 
-# Backups e artefatti
-# backup locali rigenerabili (non templates/backups/)
+# Backups and artifacts
+# regenerable local backups (not templates/backups/)
 /backups/
 *.tar.gz
 *.bak
 *.tmp
 *.log
 
-# Sistema
+# System
 .DS_Store
 Thumbs.db
 *.swp

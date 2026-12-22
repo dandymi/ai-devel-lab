@@ -1,21 +1,21 @@
 # Security Policy
 
-## Segnalare una vulnerabilità
+## Reporting a vulnerability
 
-Non aprire issue pubbliche per vulnerabilità di sicurezza.
-Contatta privatamente il manutentore (Daniele Maraschi) e descrivi:
+Do not open public issues for security vulnerabilities.
+Contact the maintainer privately (Daniele Maraschi) and describe:
 
-- componente interessato;
-- passi per riprodurre il problema;
-- eventuale prova del concetto (senza dati sensibili).
+- the affected component;
+- steps to reproduce the problem;
+- any proof of concept (without sensitive data).
 
-## Regole di sicurezza del progetto
+## Project security rules
 
-- **Nessun segreto nel repository**: `.env`, chiavi SSH, API key, token non vanno mai committati.
-- `.env` e file di segreti devono avere permessi `600` sulla macchina server.
-- Le porte dei servizi non vanno esposte su `0.0.0.0`: solo `127.0.0.1` o IP tailnet.
-- Nel dubbio, ruota la credenziale compromessa prima di ogni altra azione.
+- **No secrets in the repository**: `.env`, SSH keys, API keys and tokens must never be committed.
+- `.env` and secret files must have `600` permissions on the server machine.
+- Service ports must not be exposed on `0.0.0.0`: only `127.0.0.1` or tailnet IP.
+- When in doubt, rotate the compromised credential before any other action.
 
-## Versioni supportate
+## Supported versions
 
-Solo l'ultima release (`main`) riceve aggiornamenti di sicurezza.
+Only the latest release (`main`) receives security updates.

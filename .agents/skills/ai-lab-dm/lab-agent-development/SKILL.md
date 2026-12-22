@@ -1,87 +1,102 @@
 ---
 name: lab-agent-development
-description: "Servizio di sviluppo agenti: workspace condiviso, Gitea/GitHub, gh, toolbox dev, container agenti e ACP."
+description: "Agent development service: shared workspace, Gitea/GitHub, gh, dev toolbox, agent containers and ACP."
 ---
 
-# Ambiente di sviluppo per agenti
+# Agent development environment
 
-## Workspace condiviso
+## Shared workspace
 
-- `/opt/arch/devel/workspace` è montato come `/workspace` in agenti e ADE e come `/home/dev/workspace` nel dev box.
-  Non è un repo git: è un contenitore di **sottospazi** (`myrepos/`, `nexi/`, `studio/`…), ognuno con repo indipendenti.
-- Convenzioni per gli agenti in `/workspace/AGENTS.md` e `/workspace/README.md`.
-- Lavorare sempre dentro un repo; mai `git init` della root.
-- Skill condivise in `/workspace/.agents/skills/ai-lab-dm/` (questo albero).
+- `/opt/arch/devel/workspace` is mounted as `/workspace` in agents and ADE and as `/home/dev/workspace` in the dev box.
+  It's not a git repo: it's a container of **subspaces** (`myrepos/`, `nexi/`, `studio/`…), each with independent repos.
+- Agent conventions in `/workspace/AGENTS.md` and `/workspace/README.md`.
+- Always work inside a repo; never `git init` the root.
+- Shared skills in `/workspace/.agents/skills/ai-lab-dm/` (this tree).
 
-## Git: due registry, ruoli distinti
+## Git: two registries, distinct roles
 
-- `origin` → **Gitea** (`gitea-lab:admin/<repo>.git`): lavoro quotidiano (commit, branch, PR).
-  Raggiungibile dagli agenti via rete `agents` su `http://gitea:3000`; l'alias `gitea-lab:` è riscritto in
-  `insteadOf` dentro `/opt/arch/agents/git/gitconfig`.
-- `github` → GitHub `dandymi/<repo>`: sorgente per clonare progetti da studiare e vetrina per pubblicare.
+- `origin` → **Gitea** (`gitea-lab:admin/<repo>.git`): daily work (commit, branch, PR).
+  Reachable by agents via the `agents` network on `http://gitea:3000`; the `gitea-lab:` alias is rewritten in
+  `insteadOf` inside `/opt/arch/agents/git/gitconfig`.
+- `github` → GitHub `dandymi/<repo>`: source for cloning projects to study and showcase for publishing.
 - Commit author: `Daniele Maraschi <d.maraschi@gmail.com>`.
-- Gitconfig unica per tutti gli agenti: `/opt/arch/agents/git/gitconfig` (600) montata read-only in
-  `/run/git/gitconfig` con `GIT_CONFIG_GLOBAL=/run/git/gitconfig`. Il token Gitea sta nel rule
-  `url.http://gitea:3000.insteadOf` (non in credential helper: il mount è read-only). Nessun setup per nuovo repo.
-- Nessun segreto nei repo: credenziali fuori (`/opt/arch/secrets`, `/opt/arch/agents/git`).
+- Single gitconfig for all agents: `/opt/arch/agents/git/gitconfig` (600) mounted read-only at
+  `/run/git/gitconfig` with `GIT_CONFIG_GLOBAL=/run/git/gitconfig`. The Gitea token is in the rule
+  `url.http://gitea:3000.insteadOf` (not in a credential helper: the mount is read-only). No setup for a new repo.
+- No secrets in repos: credentials outside (`/opt/arch/secrets`, `/opt/arch/agents/git`).
 
-## GitHub CLI: `gh` e `gh-nexi`
+## Push from the host (vps-agent)
 
-- Nel `dev` box `gh` è un wrapper (`/usr/local/bin/gh`, `/opt/arch/devel/gh-wrapper.sh`) che risolve il token al volo
-  dal registro `/opt/arch/secrets/gh-hosts.conf`.
+The host user `agent` has no SSH keys for Gitea/GitHub and no `~/.ssh/config`: the `gitea-lab:` and
+`git@github.com:` remotes fail with "Permission denied". To push **from the host**
+(external SSH sessions only arrive as vps-agent):
+
+- Gitea: `git push http://$(cat /opt/arch/secrets/gitea_token)@127.0.0.1:8082/admin/<repo>.git main`
+  (the host port of Gitea is 8082->3000; one-off token in the URL, NEVER saved in `git remote`;
+  mask the output with `sed` so the token isn't printed).
+- GitHub: `git push https://dandymi:$(cat /opt/arch/secrets/github_token)@github.com/<owner>/<repo>.git main`
+  (same rule: use-and-discard URL, masked output).
+- Verify post-push via API: Gitea `GET /api/v1/repos/admin/<repo>/commits?limit=1` with
+  `Authorization: token ***` GitHub `GET /repos/<owner>/<repo>/commits/main` with `Authorization: Bearer ***`
+- Agent containers don't need it: they use the gitconfig with `insteadOf` already set.
+
+## GitHub CLI: `gh` and `gh-nexi`
+
+- In the `dev` box `gh` is a wrapper (`/usr/local/bin/gh`, `/opt/arch/devel/gh-wrapper.sh`) that resolves the token on the fly
+  from the `/opt/arch/secrets/gh-hosts.conf` registry.
 - `gh …` → `github.com`, account **dandymi**, token `/opt/arch/secrets/github_token`.
 - `gh-nexi …` → `nexigroup.ghe.com`, account **CO09064**, token `/opt/arch/secrets/gh_nexi_token`;
-  `gh-nexi` è symlink a `/usr/local/bin/gh-host`, che imposta host e token per quella sola chiamata.
-- Agenti: `/run/git/dev gh …` e `/run/git/dev gh-nexi …`.
-- Aggiungere cliente: token `secrets/gh_<cliente>_token` (600) + riga registro + symlink `gh-<cliente>`.
-  Rotazione = sovrascrivere il file (nessun rebuild).
-- `GH_ENTERPRISE_TOKEN` è ignorato da gh 2.107 se l'host non è in `hosts.yml`; `-R HOST/owner/repo` non è
-  affidabile per GHE: usare `gh-nexi` o `GH_HOST=nexigroup.ghe.com gh …`.
+  `gh-nexi` is a symlink to `/usr/local/bin/gh-host`, which sets host and token for that single call.
+- Agents: `/run/git/dev gh …` and `/run/git/dev gh-nexi …`.
+- Adding a client: token `secrets/gh_<client>_token` (600) + registry line + `gh-<client>` symlink.
+  Rotation = overwrite the file (no rebuild).
+- `GH_ENTERPRISE_TOKEN` is ignored by gh 2.107 if the host isn't in `hosts.yml`; `-R HOST/owner/repo` isn't
+  reliable for GHE: use `gh-nexi` or `GH_HOST=nexigroup.ghe.com gh …`.
 
-## Toolbox: i tool pesanti stanno solo nel `dev`
+## Toolbox: heavy tools live only in `dev`
 
-- Container agenti: pacchetto ad alta frequenza — `jq`, `rg`, `fd`, `unzip`/`zip`, `make`/`g++`, `python3`+`venv`,
+- Agent containers: high-frequency package — `jq`, `rg`, `fd`, `unzip`/`zip`, `make`/`g++`, `python3`+`venv`,
   `uv`, `tmux`, `sqlite3`, `rsync`, `ssh`, `curl`.
 - Dev box `dev`: `pandoc`, `poppler-utils`, `tesseract`, `ffmpeg`, `imagemagick`, `sqlite3`, `psql`, `httpie`,
-  `dig`, `yq`, `gh`, `uv`, `docker` CLI (socket host), `ncdu`, `shellcheck`, `python3`+venv, `openjdk-17`, `tmux`.
-- Gli agenti usano `/run/git/dev <cmd>`: wrapper `/opt/arch/agents/git/dev` (755) via SSH sulla rete `agents`
-  (dev:22), chiave `toolbox_ed25519`, `authorized_keys` ristretta `from="172.16.0.0/12,127.0.0.1"`.
-  Preserva cwd e path (il workspace è montato identico anche nel dev box).
-- Aggiungere un tool = rebuild del solo `dev` (`docker compose build dev`), non dei quattro agenti.
+  `dig`, `yq`, `gh`, `uv`, `docker` CLI (host socket), `ncdu`, `shellcheck`, `python3`+venv, `openjdk-17`, `tmux`.
+- Agents use `/run/git/dev <cmd>`: wrapper `/opt/arch/agents/git/dev` (755) over SSH on the `agents` network
+  (dev:22), key `toolbox_ed25519`, `authorized_keys` restricted to `from="172.16.0.0/12,127.0.0.1"`.
+  Preserves cwd and path (the workspace is mounted identically in the dev box too).
+- Adding a tool = rebuild only `dev` (`docker compose build dev`), not the four agents.
 
-## Container agenti (stack `agents`, rete `agents`)
+## Agent containers (stack `agents`, network `agents`)
 
-Tutti: `/opt/arch/devel/workspace:/workspace`, `/opt/arch/agents/git:/run/git:ro`, env
-`FREELM_API_KEY` + `LITELLM_KEY_<AGENTE>`, `GIT_CONFIG_GLOBAL=/run/git/gitconfig`; lavorano in `/workspace`.
-Dettagli di modello/gateway in `lab-llm-access`; daemon di orchestrazione in `lab-agent-workbench`.
+All: `/opt/arch/devel/workspace:/workspace`, `/opt/arch/agents/git:/run/git:ro`, env
+`FREELM_API_KEY` + `LITELLM_KEY_<AGENT>`, `GIT_CONFIG_GLOBAL=/run/git/gitconfig`; they work in `/workspace`.
+Model/gateway details in `lab-llm-access`; orchestration daemons in `lab-agent-workbench`.
 
-- **hermes** (`hermes-agent:local`, container `hermes`) — Hermes Agent 1.0.4: gateway in primo piano + web UI
-  `hermes-web-ui` 0.8.44 su 127.0.0.1:9120, ACP `hermes acp`. Bind `./hermes:/home/agent/.hermes`,
-  `./hermes-web-ui:/home/agent/.hermes-web-ui`. Comandi:
+- **hermes** (`hermes-agent:local`, container `hermes`) — Hermes Agent 1.0.4: foreground gateway + web UI
+  `hermes-web-ui` 0.8.44 on 127.0.0.1:9120, ACP `hermes acp`. Bind `./hermes:/home/agent/.hermes`,
+  `./hermes-web-ui:/home/agent/.hermes-web-ui`. Commands:
   `docker exec hermes /home/agent/.hermes/hermes-agent/.hermes/bin/hermes …` (cron, fallback, update).
-  Job meteo profilo default (weather_fetch 12h, Matita 08:00 Telegram), db in `./hermes/weather`.
-  Web UI = pacchetto npm pinnato nel Dockerfile: aggiornarlo nel container si perde al recreate.
-  PATH del compose include `/home/agent/.hermes/hermes-agent/.hermes/bin`; non usare `sh -lc` nei wrapper.
-- **agent-opencode** (`opencode-agent:local`, da `sprisa/opencode` + rsync/make/g++/python3/tmux/uv) — OpenCode,
+  Weather job for the default profile (weather_fetch 12h, Matita 08:00 Telegram), db in `./hermes/weather`.
+  Web UI = npm package pinned in the Dockerfile: updating it in the container is lost on recreate.
+  Compose PATH includes `/home/agent/.hermes/hermes-agent/.hermes/bin`; don't use `sh -lc` in wrappers.
+- **agent-opencode** (`opencode-agent:local`, from `sprisa/opencode` + rsync/make/g++/python3/tmux/uv) — OpenCode,
   web/API 127.0.0.1:4096, ACP `opencode acp`; config `./opencode/home/.config/opencode/opencode.json`
-  (provider freellmapi + litellm).
+  (freellmapi + litellm providers).
 - **agent-pi** (`pi-agent:local`: `pi-coding-agent` + `pi-web` + `pi-acp`) — UI 127.0.0.1:30141,
   config `./pi/home/.pi/agent/models.json`.
-- **agent-codex** (`codex-agent:local`: Codex CLI + `codex-acp`) — nessuna porta, container `sleep infinity`,
-  config `./codex/home/.codex/config.toml` (provider litellm, `wire_api = "responses"`).
+- **agent-codex** (`codex-agent:local`: Codex CLI + `codex-acp`) — no port, container `sleep infinity`,
+  config `./codex/home/.codex/config.toml` (litellm provider, `wire_api = "responses"`).
 - **freellmapi** (`ghcr.io/tashfeenahmed/freellmapi`, 127.0.0.1:3040→3001, `./freellmapi/data`,
-  `ENCRYPTION_KEY`; licenza premium attiva) — router LLM; se si perde `ENCRYPTION_KEY` le chiavi provider salvate
-  diventano illeggibili. Dettagli in `lab-llm-access`.
+  `ENCRYPTION_KEY`; premium license active) — LLM router; if `ENCRYPTION_KEY` is lost the saved provider keys
+  become unreadable. Details in `lab-llm-access`.
 
-## Editor, ACP e accesso
+## Editor, ACP and access
 
-- `.vscode/` nel workspace: `settings.json` (integrazione ACP via `docker exec -i`) e `tasks.json` (TUI/login agenti).
-- Con ACP usare sempre `docker exec -i`, **mai** `-t`.
-- Hermes ACP: `session/new` rifiuta `cwd=/home/dev/workspace` → usare `/workspace`.
-- Dev box raggiungibile via SSH 2222 per VS Code Remote-SSH / JetBrains Gateway; gli agenti vivono nei container
-  della rete `agents` e si eseguono dai rispettivi container (o dal workbench).
+- `.vscode/` in the workspace: `settings.json` (ACP integration via `docker exec -i`) and `tasks.json` (agent TUI/login).
+- With ACP always use `docker exec -i`, **never** `-t`.
+- Hermes ACP: `session/new` rejects `cwd=/home/dev/workspace` → use `/workspace`.
+- Dev box reachable via SSH 2222 for VS Code Remote-SSH / JetBrains Gateway; agents live in the `agents`
+  network containers and are run from their respective containers (or from the workbench).
 
-## Comandi di prova
+## Test commands
 
 ```bash
 docker exec agent-opencode sh -c 'cd /workspace && opencode run "ok"'

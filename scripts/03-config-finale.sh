@@ -1,23 +1,23 @@
 #!/bin/bash
 # ============================================================================
 # ai-devel-lab/script/03-config-finale.sh
-# Configurazione post-deploy dell'ambiente
+# Post-deploy environment configuration
 # ============================================================================
 # 
-# Uso: source .env && ./scripts/03-config-finale.sh
+# Usage: source .env && ./scripts/03-config-finale.sh
 # 
-# Configura:
-# - Git settings per agenti (config globale)
-# - Rete Docker e risoluzione nomi
-# - Configurazione LiteLLM/FreeLLMAPI
+# Configures:
+# - Git settings for agents (global config)
+# - Docker network and name resolution
+# - LiteLLM/FreeLLMAPI configuration
 # - Knowledge sync
-# - Permessi IDE/ADE
-# - Inizializzazione Gitea
+# - IDE/ADE permissions
+# - Gitea initialization
 # ============================================================================
 
 set -euo pipefail
 
-# Colori output
+# Output colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -27,7 +27,7 @@ log_info() { echo -e "${GREEN}[INFO]${NC} $1"; }
 log_warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
-# Parametri
+# Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
 PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
 SECRETS_PATH="${SECRETS_PATH:-$LAB_ROOT/secrets}"
@@ -53,14 +53,14 @@ check_env() {
     done
     
     if [[ ${#missing[@]} -gt 0 ]]; then
-        log_error "Variabili mancanti in .env: ${missing[*]}"
+        log_error "Missing variables in .env: ${missing[*]}"
         exit 1
     fi
 }
 
-# Configura Git globale per agenti
+# Configure global Git for agents
 setup_git_config() {
-    log_info "Configurazione Git globale per agenti..."
+    log_info "Configuring global Git for agents..."
     
     local git_config_dir="$PROJECT_PATH/containers/agents/git"
     mkdir -p "$git_config_dir"
@@ -90,8 +90,8 @@ GITCONFIG_EOF
     
     # Git credentials (token)
     cat > "$git_config_dir/credentials" << 'CREDENTIALS_EOF'
-# Git credentials per agenti
-# Non committare questo file!
+# Git credentials for agents
+# Do not commit this file!
 machine github.com
   login dandymi
   password <GITHUB_TOKEN>
@@ -102,20 +102,20 @@ CREDENTIALS_EOF
 
     chmod 600 "$git_config_dir/credentials"
     
-    log_info "Git config creato in $git_config_dir"
-    log_warn "Aggiorna le credenziali nel file credentials"
+    log_info "Git config created in $git_config_dir"
+    log_warn "Update the credentials in the credentials file"
 }
 
-# Configura git insteadOf per gli agenti
+# Configure git insteadOf for agents
 setup_git_ssh() {
-    log_info "Configurazione Git SSH..."
+    log_info "Configuring Git SSH..."
     
     local ssh_dir="$PROJECT_PATH/containers/agents/git/ssh"
     mkdir -p "$ssh_dir"
     
-    # Genera chiave SSH se non esiste
+    # Generate SSH key if missing
     if [[ ! -f "$ssh_dir/id_ed25519" ]]; then
-        log_info "Generazione chiave SSH agent..."
+        log_info "Generating agent SSH key..."
         ssh-keygen -t ed25519 -f "$ssh_dir/id_ed25519" -N "" -C "agent@lab"
         chmod 600 "$ssh_dir/id_ed25519"
         chmod 644 "$ssh_dir/id_ed25519.pub"
@@ -124,21 +124,21 @@ setup_git_ssh() {
     # Known hosts
     mkdir -p "$ssh_dir/.ssh"
     
-    log_info "Chiave SSH generata"
-    log_warn "Aggiungi la chiave pubblica al Gitea/GitHub"
+    log_info "SSH key generated"
+    log_warn "Add the public key to Gitea/GitHub"
 }
 
-# Configura network Docker
+# Configure Docker network
 setup_docker_network() {
-    log_info "Configurazione rete Docker..."
+    log_info "Configuring Docker network..."
     
-    # Verifica reti esistenti
+    # Check existing networks
     docker network ls --format "table {{Name}}" | grep -E "ai-devel-lab" || {
-        log_info "Reti Docker non trovate, verranno create da compose"
+        log_info "Docker networks not found, compose will create them"
     }
     
     # Injected network aliases
-    log_info "Imposto hostname per container..."
+    log_info "Setting hostnames for containers..."
     
     # Get container IPs
     for svc in gitea db-postgres litellm freellmapi dev vaultwarden portainer multica-backend multica-db; do
@@ -146,12 +146,12 @@ setup_docker_network() {
         docker exec "$svc" hostname "$local_name" 2>/dev/null || true
     done
     
-    log_info "Rete Docker configurata"
+    log_info "Docker network configured"
 }
 
-# Configura LiteLLM
+# Configure LiteLLM
 setup_litellm() {
-    log_info "Configurazione LiteLLM..."
+    log_info "Configuring LiteLLM..."
     
     local litellm_dir="$PROJECT_PATH/containers/litellm"
     mkdir -p "$litellm_dir"
@@ -175,12 +175,12 @@ telemetry:
   enable_telemetry: false
 CONFIG_EOF
 
-    log_info "Config LiteLLM creata"
+    log_info "LiteLLM config created"
 }
 
-# Configura FreeLLMAPI
+# Configure FreeLLMAPI
 setup_freellmapi() {
-    log_info "Configurazione FreeLLMAPI..."
+    log_info "Configuring FreeLLMAPI..."
     
     local freellmapi_dir="$PROJECT_PATH/containers/freellmapi/config"
     mkdir -p "$freellmapi_dir"
@@ -208,12 +208,12 @@ setup_freellmapi() {
 }
 CONFIG_EOF
 
-    log_info "Config FreeLLMAPI creata"
+    log_info "FreeLLMAPI config created"
 }
 
-# Configura Vaultwarden
+# Configure Vaultwarden
 setup_vaultwarden() {
-    log_info "Configurazione Vaultwarden..."
+    log_info "Configuring Vaultwarden..."
     
     local vault_dir="$PROJECT_PATH/containers/vaultwarden"
     mkdir -p "$vault_dir"
@@ -222,21 +222,21 @@ setup_vaultwarden() {
     echo "ADMIN_TOKEN=$(cat "$SECRETS_PATH/vault_admin_token")" > "$vault_dir/admin-token.env"
     chmod 600 "$vault_dir/admin-token.env"
     
-    log_info "Vaultwarden configurato"
+    log_info "Vaultwarden configured"
     log_info "Admin panel: http://vault.$DOMAIN/admin"
 }
 
-# Configura Gitea inizializzazione
+# Configure Gitea initialization
 setup_gitea() {
-    log_info "Configurazione Gitea iniziale..."
+    log_info "Initial Gitea configuration..."
     
-    # Attendi Gitea ready
+    # Wait for Gitea ready
     local max_attempts=30
     local attempt=0
     
     while [[ $attempt -lt $max_attempts ]]; do
         if curl -sf "http://localhost:3000" > /dev/null 2>&1; then
-            log_info "Gitea è pronto"
+            log_info "Gitea is ready"
             break
         fi
         ((attempt++))
@@ -244,23 +244,23 @@ setup_gitea() {
     done
     
     if [[ $attempt -eq $max_attempts ]]; then
-        log_error "Gitea non è disponibile"
+        log_error "Gitea is not available"
         return 1
     fi
     
-    log_info "Configurazione Gitea richiede intervento manuale"
-    log_info "Visita: http://$SERVER_IP:3000/setup"
+    log_info "Gitea configuration requires manual intervention"
+    log_info "Visit: http://$SERVER_IP:3000/setup"
 }
 
-# Configura knowledge sync
+# Configure knowledge sync
 setup_knowledge_sync() {
-    log_info "Configurazione sync knowledge..."
+    log_info "Configuring knowledge sync..."
     
     local knowledge_script="$PROJECT_PATH/scripts/06-knowledge-shared.sh"
     
     cat > "$knowledge_script" << 'KNOWLEDGE_SCRIPT_EOF'
 #!/bin/bash
-# Sync knowledge con Gitea/Git
+# Sync knowledge with Gitea/Git
 
 source .env 2>/dev/null
 
@@ -284,24 +284,24 @@ KNOWLEDGE_SCRIPT_EOF
 
     chmod +x "$knowledge_script"
     
-    log_info "Script knowledge sync creato"
+    log_info "Knowledge sync script created"
 }
 
-# Configura tunneling IDE/ADE
+# Configure IDE/ADE tunneling
 setup_ide_tunnel() {
-    log_info "Configurazione tunneling IDE/ADE..."
+    log_info "Configuring IDE/ADE tunneling..."
     
     if [[ "$IDE_ACCESS" != "true" ]]; then
-        log_info "IDE access disabilitato"
+        log_info "IDE access disabled"
         return
     fi
     
-    # SSH config per tunneling
+    # SSH config for tunneling
     local ssh_config="$PROJECT_PATH/config/ssh-config"
     
     cat > "$ssh_config" << SSHCONFIG_EOF
-# SSH config per AI Dev Lab
-# Usa: ssh -F config/ai-ide-tunnel dev
+# SSH config for AI Dev Lab
+# Use: ssh -F config/ai-ide-tunnel dev
 
 Host dev-tunnel
     HostName $SSH_HOST
@@ -320,35 +320,35 @@ SSHCONFIG_EOF
 
     chmod 600 "$ssh_config"
     
-    log_info "SSH config creato in $ssh_config"
+    log_info "SSH config created in $ssh_config"
     log_info "Tunnel IDE: ssh -F $ssh_config dev-tunnel"
 }
 
-# Configura Tailscale (solo con NETWORK_MODE=tailscale)
+# Configure Tailscale (only with NETWORK_MODE=tailscale)
 setup_tailscale() {
     if [[ "$NETWORK_MODE" != "tailscale" ]]; then
-        log_info "NETWORK_MODE=$NETWORK_MODE: Tailscale non richiesto, salto la configurazione"
+        log_info "NETWORK_MODE=$NETWORK_MODE: Tailscale not required, skipping configuration"
         return 0
     fi
-    log_info "Configurazione Tailscale..."
+    log_info "Configuring Tailscale..."
     
-    # Aggiungi tag per il server
+    # Add tags for the server
     if command -v tailscale &> /dev/null; then
         local tailscale_file="/etc/default/tailscale"
         cat > "$tailscale_file" << TAILESCALE_EOF
-# Tailscale config per AI Dev Lab
+# Tailscale config for AI Dev Lab
 ACCEPTED_ROUTES=${SERVER_IP}/32
 TAGGED_ROUTES=true
 DAEMON_ARGS="--ssh --advertise-routes=${SERVER_IP}/32"
 TAILESCALE_EOF
         
-        log_info "Config Tailscale aggiornata"
+        log_info "Tailscale config updated"
     fi
 }
 
-# Configura .gitignore
+# Configure .gitignore
 setup_gitignore() {
-    log_info "Configurazione .gitignore..."
+    log_info "Configuring .gitignore..."
     
     cat > "$PROJECT_PATH/.gitignore" << 'GITIGNORE_EOF'
 # Env files
@@ -390,19 +390,19 @@ docker-compose.override.yml
 # Secrets
 /opt/arch/secrets/
 
-# Knowledge (se non versionato)
+# Knowledge (if not versioned)
 # knowledge/
 GITIGNORE_EOF
 
     sed -i "s|/opt/arch|$LAB_ROOT|g" "$PROJECT_PATH/.gitignore"
 
-    log_info ".gitignore creato"
+    log_info ".gitignore created"
 }
 
 # Main
 main() {
     log_info "=========================================="
-    log_info " ai-devel-lab - Configurazione finale"
+    log_info " ai-devel-lab - Final configuration"
     log_info "=========================================="
     
     check_env
@@ -419,12 +419,12 @@ main() {
     setup_gitignore
     
     log_info "=========================================="
-    log_info " Configurazione finale completata!"
+    log_info " Final configuration complete!"
     log_info "=========================================="
     log_info ""
-    log_info "Passi successivi:"
-    log_info "  - Configura Gitea: http://$SERVER_IP:3000/setup"
-    log_info "  - Configura Vaultwarden: http://vault.$DOMAIN/admin"
+    log_info "Next steps:"
+    log_info "  - Configure Gitea: http://$SERVER_IP:3000/setup"
+    log_info "  - Configure Vaultwarden: http://vault.$DOMAIN/admin"
     log_info ""
     log_info "Tunnel IDE:"
     log_info "  ssh -F $PROJECT_PATH/config/ssh-config dev-tunnel"

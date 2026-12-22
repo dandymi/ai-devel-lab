@@ -1,36 +1,36 @@
 name: Bug report
-description: Segnala un problema con script, configurazione o documentazione
+description: Report a problem with scripts, configuration or documentation
 labels: [bug]
 body:
   - type: textarea
     id: what
     attributes:
-      label: Cosa succede
-      description: Descrivi il comportamento osservato
+      label: What happens
+      description: Describe the observed behavior
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Cosa ti aspetti
+      label: What you expect
     validations:
       required: true
   - type: input
     id: os
     attributes:
-      label: Sistema operativo client
+      label: Client operating system
       placeholder: Linux / macOS / Windows (WSL / Git Bash)
   - type: textarea
     id: steps
     attributes:
-      label: Passi per riprodurre
+      label: Steps to reproduce
       placeholder: |
-        1. ai-devel-lab status (oppure ./bin/ai-devel-lab)
+        1. ai-devel-lab status (or ./bin/ai-devel-lab)
         2. ...
     validations:
       required: true
   - type: textarea
     id: logs
     attributes:
-      label: Output / log (senza segreti)
+      label: Output / log (no secrets)
       render: shell

@@ -1,39 +1,39 @@
 ---
 name: lab-handoff
-description: "Continuità di conversazione tra agenti: checkpoint handoff (CLI /run/git/lab-handoff + MCP lab-handoff) e ripresa in un altro runtime."
+description: "Conversation continuity between agents: handoff checkpoints (CLI /run/git/lab-handoff + MCP lab-handoff) and resume in another runtime."
 ---
 
-# Passare una sessione da un agente all'altro (lab-handoff)
+# Handing a session from one agent to another (lab-handoff)
 
-Servizio `lab-handoff` (stack `/opt/arch/memory`): checkpoint di sessione **agnostici dal formato**
-nativo, condivisi tra `hermes`, `opencode`, `pi`, `codex` (+ ADE se chiama l'API).
+Service `lab-handoff` (stack `/opt/arch/memory`): session checkpoints **agnostic to the native
+format**, shared across `hermes`, `opencode`, `pi`, `codex` (+ ADE if it calls the API).
 
-## Interfaccia
+## Interface
 
-- **MCP**: server `lab-handoff` già configurato in ogni agente (`http://lab-handoff:8890/mcp`, Bearer `$LAB_MEMORY_TOKEN`).
-  Tool: `handoff_create`, `handoff_show`, `handoff_list`, `handoff_search`, `handoff_resume`.
-- **CLI** (nel mount condiviso): `/run/git/lab-handoff` (su dev box `/run/git/dev /run/git/lab-handoff …`)
-  - `new --goal "…" [--decision …] [--next …] [--question …] [--file …] [--tests …] [--digest …] [--notes …] [--from <agente>] [--session <id>]`
-    (cwd/branch/file toccati da git in automatico se non passati)
-  - `list` · `search "parole"` · `show <id>` · `resume <id> --to <hermes|opencode|codex|pi> [--exec]`
-- **REST** (per script/ADE): `POST /api/handoff`, `GET /api/handoff?query=…`, `GET /api/handoff/<id>`, `POST /api/handoff/<id>/resume {"to_agent": "…"}` su `http://lab-handoff:8890` (o `100.89.99.65:8890`).
-- **Dove finisce**: JSON in `/opt/arch/memory/handoff/data/<id>.json`, copia md in `/workspace/.handoffs/<id>.md` (visibile all'uomo e agli agenti), copia nella banca Hindsight `handoffs` (documento `handoff`, ricerca con `recall`/`handoff_search`).
+- **MCP**: `lab-handoff` server already configured in every agent (`http://lab-handoff:8890/mcp`, Bearer `$LAB_MEMORY_TOKEN`).
+  Tools: `handoff_create`, `handoff_show`, `handoff_list`, `handoff_search`, `handoff_resume`.
+- **CLI** (in the shared mount): `/run/git/lab-handoff` (on the dev box `/run/git/dev /run/git/lab-handoff …`)
+  - `new --goal "…" [--decision …] [--next …] [--question …] [--file …] [--tests …] [--digest …] [--notes …] [--from <agent>] [--session <id>]`
+    (cwd/branch/touched files taken from git automatically if not passed)
+  - `list` · `search "words"` · `show <id>` · `resume <id> --to <hermes|opencode|codex|pi> [--exec]`
+- **REST** (for scripts/ADE): `POST /api/handoff`, `GET /api/handoff?query=…`, `GET /api/handoff/<id>`, `POST /api/handoff/<id>/resume {"to_agent": "…"}` on `http://lab-handoff:8890` (or `100.89.99.65:8890`).
+- **Where it ends up**: JSON in `/opt/arch/memory/handoff/data/<id>.json`, md copy in `/workspace/.handoffs/<id>.md` (visible to the human and agents), copy in the Hindsight `handoffs` bank (document `handoff`, search with `recall`/`handoff_search`).
 
-## Flusso consigliato
+## Recommended flow
 
-1. **Trigger**: l'utente dice di continuare in un altro agente, oppure il contesto è quasi pieno, oppure si chiude una sessione con lavoro in sospeso.
-2. L'agente sorgente chiama `handoff_create` (o la CLI) con: obiettivo, decisioni prese, prossimi passi,
-   domande aperte, file toccati, test/esiti, digest degli ultimi scambi, note.
-3. Nell'agente target (o da terminale) `handoff_resume <id> --to <agente>`: restituisce il **prompt di
-   ripresa** (markdown) e il comando suggerito (`opencode run`, `codex exec`, `pi --print`, `hermes -z`).
-   Registra `continued_to` (catena visibile in `show`).
-4. Il target lavora nella stessa cwd (`/workspace/...`): riceve il checkpoint come primo messaggio; se gli
-   serve dettaglio fa `recall` su `lab-memory` (banca `lab`); a fine lavoro crea un nuovo handoff se serve.
+1. **Trigger**: the user says to continue in another agent, or the context is nearly full, or a session is closing with work pending.
+2. The source agent calls `handoff_create` (or the CLI) with: goal, decisions made, next steps,
+   open questions, touched files, tests/outcomes, digest of the last exchanges, notes.
+3. In the target agent (or from a terminal) `handoff_resume <id> --to <agent>`: returns the **resume
+   prompt** (markdown) and the suggested command (`opencode run`, `codex exec`, `pi --print`, `hermes -z`).
+   Records `continued_to` (chain visible in `show`).
+4. The target works in the same cwd (`/workspace/...`): it receives the checkpoint as its first message; if it
+   needs detail it does `recall` on `lab-memory` (bank `lab`); at the end it creates a new handoff if needed.
 
-## Regole
+## Rules
 
-- Nessuna conversione dei formati nativi (hermes SQLite, opencode SQLite, codex JSONL, pi JSONL): cambiano
-  ad ogni release. Il checkpoint è testo: funziona con qualunque harness e anche con ADE/Orca.
-- Non mettere segreti nel checkpoint (va in chiaro in memoria e su file).
-- Per un import completo del transcript esistente c'è (opzionale, solo pi↔codex) `resume-from`; non installato di default.
-- Verifica: `curl -s http://lab-handoff:8890/api/health`; `docker logs lab-handoff`.
+- No conversion of native formats (hermes SQLite, opencode SQLite, codex JSONL, pi JSONL): they change
+  with every release. The checkpoint is text: it works with any harness and even with ADE/Orca.
+- Don't put secrets in the checkpoint (it goes in plaintext in memory and on files).
+- For a full import of an existing transcript there is (optional, pi↔codex only) `resume-from`; not installed by default.
+- Verify: `curl -s http://lab-handoff:8890/api/health`; `docker logs lab-handoff`.

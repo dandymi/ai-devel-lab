@@ -1,22 +1,22 @@
 #!/bin/bash
 # ============================================================================
 # ai-devel-lab/script/08-llm-providers.sh
-# Gestione provider LLM
+# LLM provider management
 # ============================================================================
 # 
-# Uso: source .env && ./scripts/08-llm-providers.sh [list|add|remove|test|status]
+# Usage: source .env && ./scripts/08-llm-providers.sh [list|add|remove|test|status]
 # 
-# Opzioni:
-# list    Elenca provider configurati
-# add     Aggiunge provider (richiede nome e API key)
-# remove  Rimuove provider
-# test    Testa connessione provider
-# status  Mostra stato provider
+# Options:
+# list    List configured providers
+# add     Add provider (requires name and API key)
+# remove  Remove provider
+# test    Test provider connection
+# status  Show provider status
 # ============================================================================
 
 set -euo pipefail
 
-# Colori output
+# Output colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -26,7 +26,7 @@ log_info() { echo -e "${GREEN}[INFO]${NC} $1"; }
 log_warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
-# Parametri
+# Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
 PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
 DOMAIN="${DOMAIN:-lab.danielemaraschi.it}"
@@ -48,76 +48,76 @@ check_env() {
     done
     
     if [[ ${#missing[@]} -gt 0 ]]; then
-        log_error "Variabili mancanti in .env: ${missing[*]}"
+        log_error "Missing variables in .env: ${missing[*]}"
         exit 1
     fi
 }
 
-# Elenca provider
+# List providers
 list_providers() {
-    log_info "Provider LLM configurati..."
+    log_info "Configured LLM providers..."
     
     echo ""
-    echo "Provider supportati:"
+    echo "Supported providers:"
     echo "  - openai     (GPT-4, GPT-3.5-turbo)"
     echo "  - groq       (Llama, Gemma, Mistral)"
     echo "  - google     (Gemini Pro)"
     echo "  - anthropic  (Claude)"
     echo "  - azure      (Azure OpenAI)"
     echo "  - aws        (Bedrock)"
-    echo "  - ollama     (Locale)"
+    echo "  - ollama     (Local)"
     echo ""
     
     if [[ -f "$PROJECT_PATH/containers/freellmapi/config/config.json" ]]; then
-        log_info "Configurazione FreeLLMAPI:"
+        log_info "FreeLLMAPI configuration:"
         cat "$PROJECT_PATH/containers/freellmapi/config/config.json" | jq . 2>/dev/null || cat "$PROJECT_PATH/containers/freellmapi/config/config.json"
     fi
 }
 
-# Aggiungi provider
+# Add provider
 add_provider() {
     local provider="${1:-}"
     local api_key="${2:-}"
     
     if [[ -z "$provider" ]]; then
-        log_error "Provider non specificato"
-        echo "Usa: $0 add <provider> <api_key>"
+        log_error "Provider not specified"
+        echo "Use: $0 add <provider> <api_key>"
         exit 1
     fi
     
-    log_info "Aggiungo provider: $provider"
+    log_info "Adding provider: $provider"
     
     local config_file="$PROJECT_PATH/containers/freellmapi/config/config.json"
     
     if [[ ! -f "$config_file" ]]; then
-        log_error "Config FreeLLMAPI non trovata: $config_file"
+        log_error "FreeLLMAPI config not found: $config_file"
         exit 1
     fi
     
-    # Aggiorna config con jq
+    # Update config with jq
     if command -v jq &> /dev/null; then
         local tmp_file=$(mktemp)
         jq --arg provider "$provider" --arg key "$api_key" \
             '.providers[$provider].api_key = $key' \
             "$config_file" > "$tmp_file" && mv "$tmp_file" "$config_file"
         
-        log_info "Provider $provider aggiunto alla configurazione"
+        log_info "Provider $provider added to configuration"
     else
-        log_warn "jq non installato - modifica manuale richiesta"
+        log_warn "jq not installed - manual edit required"
     fi
 }
 
-# Rimuovi provider
+# Remove provider
 remove_provider() {
     local provider="${1:-}"
     
     if [[ -z "$provider" ]]; then
-        log_error "Provider non specificato"
-        echo "Usa: $0 remove <provider>"
+        log_error "Provider not specified"
+        echo "Use: $0 remove <provider>"
         exit 1
     fi
     
-    log_info "Rimuovo provider: $provider"
+    log_info "Removing provider: $provider"
     
     local config_file="$PROJECT_PATH/containers/freellmapi/config/config.json"
     
@@ -127,24 +127,24 @@ remove_provider() {
             'del(.providers[$provider])' \
             "$config_file" > "$tmp_file" && mv "$tmp_file" "$config_file"
         
-        log_info "Provider $provider rimosso"
+        log_info "Provider $provider removed"
     else
-        log_warn "jq non installato - modifica manuale richiesta"
+        log_warn "jq not installed - manual edit required"
     fi
 }
 
-# Testa connessione provider
+# Test provider connection
 test_provider() {
     local provider="${1:-openai}"
     
-    log_info "Test connessione provider: $provider"
+    log_info "Testing provider connection: $provider"
     
     local api_key_var="${provider^^}_API_KEY"
     local api_key="${!api_key_var:-}"
     
     if [[ -z "$api_key" ]]; then
-        log_warn "API key non trovata per $provider"
-        log_warn "Aggiungi in .env: ${provider^^}_API_KEY=your-key"
+        log_warn "API key not found for $provider"
+        log_warn "Add to .env: ${provider^^}_API_KEY=your-key"
         return 1
     fi
     
@@ -165,17 +165,17 @@ test_provider() {
     if [[ "$response" == "200" ]]; then
         log_info "Provider $provider OK (HTTP $response)"
     elif [[ "$response" == "401" ]]; then
-        log_error "Provider $provider - Autenticazione fallita (HTTP 401)"
+        log_error "Provider $provider - Authentication failed (HTTP 401)"
     elif [[ "$response" == "000" ]]; then
-        log_error "Provider $provider - Impossibile connettersi"
+        log_error "Provider $provider - Cannot connect"
     else
         log_warn "Provider $provider - HTTP $response"
     fi
 }
 
-# Mostra stato provider
+# Show provider status
 show_status() {
-    log_info "Stato provider LLM..."
+    log_info "LLM provider status..."
     
     echo ""
     echo "=== LiteLLM Router (localhost:3050) ==="
@@ -200,18 +200,18 @@ show_status() {
     fi
     
     echo ""
-    echo "=== Configurazione ==="
+    echo "=== Configuration ==="
     echo "Provider in .env:"
-    grep "_API_KEY" "$PROJECT_PATH/.env" 2>/dev/null | grep -v "^#" || echo "Nessun API key configurato"
+    grep "_API_KEY" "$PROJECT_PATH/.env" 2>/dev/null | grep -v "^#" || echo "No API key configured"
     
     echo ""
-    echo "Modelli disponibili in LiteLLM:"
-    docker exec litellm bash -c "cat /app/.litellm/config.yaml 2>/dev/null | head -30" 2>/dev/null || echo "Config non trovata"
+    echo "Models available in LiteLLM:"
+    docker exec litellm bash -c "cat /app/.litellm/config.yaml 2>/dev/null | head -30" 2>/dev/null || echo "Config not found"
 }
 
-# Aggiorna configurazione LiteLLM
+# Update LiteLLM configuration
 update_litellm_config() {
-    log_info "Aggiornamento configurazione LiteLLM..."
+    log_info "Updating LiteLLM configuration..."
     
     local config_file="$PROJECT_PATH/containers/litellm/config.yaml"
     mkdir -p "$(dirname "$config_file")"
@@ -265,9 +265,9 @@ cache:
   port: 6379
 LITELLM_EOF
 
-    log_info "Config LiteLLM aggiornata"
+    log_info "LiteLLM config updated"
     
-    # Riavvia container
+    # Restart container
     docker restart litellm 2>/dev/null || true
 }
 
@@ -299,14 +299,14 @@ main() {
             update_litellm_config
             ;;
         *)
-            log_error "Azione sconosciuta: $ACTION"
-            echo "Usa: list|add|remove|test|status|update-config"
+            log_error "Unknown action: $ACTION"
+            echo "Use: list|add|remove|test|status|update-config"
             exit 1
             ;;
     esac
     
     log_info "=========================================="
-    log_info " Operazione completata!"
+    log_info " Operation complete!"
     log_info "=========================================="
 }
 

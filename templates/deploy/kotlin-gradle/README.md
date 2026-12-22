@@ -1,5 +1,5 @@
-# Template Kotlin (Gradle, JVM)
+# Kotlin template (Gradle, JVM)
 
-- `ci.yml`: JDK 21, Gradle `test build --no-daemon`, build/push immagine.
-- `Dockerfile`: JRE 21 alpine + fat jar da `build/libs/`.
-- Segreti: `REGISTRY_USER`, `REGISTRY_PASSWORD`.
+- `ci.yml`: JDK 21, Gradle `test build --no-daemon`, image build/push.
+- `Dockerfile`: JRE 21 alpine + fat jar from `build/libs/`.
+- Secrets: `REGISTRY_USER`, `REGISTRY_PASSWORD`.

@@ -1,20 +1,20 @@
-## Descrizione
+## Description
 
-<!-- Cosa cambia e perché -->
+<!-- What changes and why -->
 
-## Tipo di modifica
+## Type of change
 
 - [ ] bug fix
-- [ ] nuova funzionalità
-- [ ] documentazione
-- [ ] refactoring / manutenzione
+- [ ] new feature
+- [ ] documentation
+- [ ] refactoring / maintenance
 
 ## Checklist
 
-- [ ] `bash -n scripts/*.sh` passa
-- [ ] `shellcheck scripts/*.sh` (se disponibile) senza nuovi errori
-- [ ] `./bin/ai-devel-lab --help` funziona
-- [ ] nessun segreto/valore hard-coded aggiunto (tutto in `.env`)
-- [ ] `CHANGELOG.md` aggiornato (sezione Unreleased)
-- [ ] documentazione aggiornata se cambia il comportamento
-- [ ] compatibile Linux / macOS / Windows (Git Bash o WSL)
+- [ ] `bash -n scripts/*.sh` passes
+- [ ] `shellcheck scripts/*.sh` (if available) with no new errors
+- [ ] `./bin/ai-devel-lab --help` works
+- [ ] no secret/hard-coded value added (everything in `.env`)
+- [ ] `CHANGELOG.md` updated (Unreleased section)
+- [ ] documentation updated if behavior changes
+- [ ] compatible with Linux / macOS / Windows (Git Bash or WSL)

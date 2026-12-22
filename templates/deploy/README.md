@@ -1,21 +1,21 @@
-# Template CI/CD e deploy per stack tecnologici
+# CI/CD and deploy templates for technology stacks
 
-Ogni cartella contiene un workflow pronto (`ci.yml`, sintassi GitHub/Gitea Actions) e, dove ha senso,
-il `Dockerfile` e i file di supporto. Per usarlo:
+Each folder contains a ready workflow (`ci.yml`, GitHub/Gitea Actions syntax) and, where it makes sense,
+the `Dockerfile` and supporting files. To use it:
 
-1. copia `ci.yml` in `.github/workflows/ci.yml` del progetto (Gitea Actions legge anche `.github/workflows/`);
-2. copia il `Dockerfile` (e i file di supporto) nella radice del progetto;
-3. sostituisci `REGISTRY` con il registry del lab (`git.lab.danielemaraschi.it`) e crea i secrets
-   `REGISTRY_USER`, `REGISTRY_PASSWORD` nel repository;
-4. adegua versioni, comandi di test/build e nomi dei progetti.
+1. copy `ci.yml` to `.github/workflows/ci.yml` in the project (Gitea Actions also reads `.github/workflows/`);
+2. copy the `Dockerfile` (and supporting files) to the project root;
+3. replace `REGISTRY` with the lab registry (`git.lab.danielemaraschi.it`) and create the secrets
+   `REGISTRY_USER`, `REGISTRY_PASSWORD` in the repository;
+4. adjust versions, test/build commands and project names.
 
-Tutti i workflow: `test` su push/PR, `build-push` su `main` (login → build → push `sha` e `latest`).
-Per il deploy sul VPS aggiungi un job con `appleboy/ssh-action@v1` che copia/esegue
-`docker compose pull && docker compose up -d` nella directory dell'app.
+All workflows: `test` on push/PR, `build-push` on `main` (login → build → push `sha` and `latest`).
+For VPS deploy add a job with `appleboy/ssh-action@v1` that copies/runs
+`docker compose pull && docker compose up -d` in the app directory.
 
-| Cartella | Stack | Note |
+| Folder | Stack | Notes |
 |---|---|---|
-| `nodejs-express/` | Node.js 20 + Express | Dockerfile alpine, `src/server.js` |
+| `nodejs-express/` | Node.js 20 + Express | alpine Dockerfile, `src/server.js` |
 | `typescript-react-vite/` | React + Vite + TypeScript | build → nginx (SPA fallback) |
 | `python-fastapi/` | Python 3.12 + FastAPI | uvicorn, ruff + pytest |
 | `go-service/` | Go | distroless nonroot, `-race` |
@@ -25,9 +25,9 @@ Per il deploy sul VPS aggiungi un job con `appleboy/ssh-action@v1` che copia/ese
 | `php-laravel/` | PHP 8.3 + Laravel | composer vendor, apache |
 | `ruby-rails/` | Ruby 3.3 + Rails | bundler-cache, RSpec |
 | `kotlin-gradle/` | Kotlin (Gradle, JVM) | JDK 21, fat jar |
-| `electron/` | Electron (desktop) | matrice Linux/Windows/macOS, artifact installer |
-| `cli-cross/` | CLI multipiattaforma (Go) | matrice 6 target + checksum + release su tag |
-| `ai-harness/` | AI harness / agenti | pytest + smoke eval con `LLM_BASE_URL`/`LLM_API_KEY` |
+| `electron/` | Electron (desktop) | Linux/Windows/macOS matrix, installer artifact |
+| `cli-cross/` | Cross-platform CLI (Go) | 6-target matrix + checksum + release on tag |
+| `ai-harness/` | AI harness / agents | pytest + smoke eval with `LLM_BASE_URL`/`LLM_API_KEY` |
 
-Template infrastrutturali in `templates/stacks/`: `observability/` (Prometheus, Grafana, Loki, Alloy,
-node-exporter, cAdvisor) e `gitea-runner/` (act_runner per Gitea Actions).
+Infrastructure templates in `templates/stacks/`: `observability/` (Prometheus, Grafana, Loki, Alloy,
+node-exporter, cAdvisor) and `gitea-runner/` (act_runner for Gitea Actions).

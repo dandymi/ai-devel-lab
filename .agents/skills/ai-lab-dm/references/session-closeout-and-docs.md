@@ -4,9 +4,9 @@ The operator expects this sweep at the end of any session that changed the host,
 
 ## 1. Bring the browser map up to date
 
-- The apex landing page is the human-readable map: remove what was finished, and keep an "open points / in valutazione" section listing what is still undecided (a screenshot of that section is the proof to show).
+- The apex landing page is the human-readable map: remove what was finished, and keep an "open points / under evaluation" section listing what is still undecided (a screenshot of that section is the proof to show).
 - The page is a static file served by the proxy (`lab-index`): edit it server-side and it is live on save, no reload. Card count and section count are the cheap assertions after an edit.
-- Anything that has a URL gets a card: agents, ADEs, gateway, aggregator, infra. Cards carry host, port, and an honest status tag (`no auth`, `pairing`, `in prova`) — badges that hide a security gap are worse than none.
+- Anything that has a URL gets a card: agents, ADEs, gateway, aggregator, infra. Cards carry host, port, and an honest status tag (`no auth`, `pairing`, `on trial`) — badges that hide a security gap are worse than none.
 
 ## 2. Comment the configs you touched
 

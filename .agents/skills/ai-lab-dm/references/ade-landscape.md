@@ -78,9 +78,9 @@ Per-app traps, all verified by running them:
   with user `paseo` (uid 1000) and `CODEX_HOME`/`CLAUDE_CONFIG_DIR` under its home, but the image
   ships NO agent CLIs — build a child image (`FROM ghcr.io/getpaseo/paseo:latest`, `USER root`,
   `npm i -g @openai/codex opencode-ai`, `USER paseo`).
-- **OpenHands** — testato nel lab 17/12/2026 e rimosso lo stesso giorno: la build del runtime fallisce (apt con base nikolaik non-root), serve il prebuilt runtime:main (7,4 GB); eliminato per spazio.
+- **OpenHands** — tested in the lab 17/12/2026 and removed the same day: the runtime build fails (apt with non-root nikolaik base), needs the prebuilt runtime:main (7.4 GB); dropped for space.
 
-- **T3 Code** — testato nel lab 17/12/2026 e rimosso lo stesso giorno: pairing one-shot funzionante ma si preferisce consolidare su Paseo/OpenChamber; eliminato per spazio.
+- **T3 Code** — tested in the lab 17/12/2026 and removed the same day: one-shot pairing works but we prefer consolidating on Paseo/OpenChamber; dropped for space.
 
 - **OpenChamber** — `ghcr.io/openchamber/openchamber` on 3000, `OPENCHAMBER_UI_PASSWORD`, four bind
   mounts (`.config`, `.local`, `.ssh`, workspaces); it starts its own bundled OpenCode (`Detected

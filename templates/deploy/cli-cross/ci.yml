@@ -1,4 +1,4 @@
-name: CI/CD CLI multipiattaforma (Go)
+name: CI/CD cross-platform CLI (Go)
 on:
   push:
     branches: [main]

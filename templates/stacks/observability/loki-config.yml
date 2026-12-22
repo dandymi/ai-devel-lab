@@ -29,7 +29,7 @@ schema_config:
 
 limits_config:
   retention_period: 72h
-  # Accetta anche log storici dei container (primo backfill da Alloy).
+  # Also accepts historical container logs (first backfill from Alloy).
   reject_old_samples: false
 
 compactor:

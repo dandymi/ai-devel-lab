@@ -1,118 +1,118 @@
 ---
 name: lab-troubleshooting
-description: "Diagnosi per sintomi del lab AI DM: servizi giù/5xx, DNS/TLS, compose, agenti, LLM, disco/OOM, Multica; trappole note."
+description: "Symptom-based diagnosis for the AI DM lab: services down/5xx, DNS/TLS, compose, agents, LLM, disk/OOM, Multica; known traps."
 ---
 
-# Troubleshooting del lab (sintomo → controlli)
+# Lab troubleshooting (symptom → checks)
 
-## Regole di diagnosi
+## Diagnosis rules
 
-- Prima leggi-only: `docker ps -a`, log, porte, config validate; poi un solo cambiamento per volta e verifica.
-- Un client che risponde non dimostra che passa dal percorso nuovo: controlla i log del servizio ricevente.
-- Da un recreate aspettati warm-up 20–30 s: **503** = app up ma non pronta, **502** = proxy senza backend.
-- Testa dal desktop per i nomi tailnet; dal container `dev` per i servizi via rete Docker (perché `127.0.0.1` è
-  il loopback del container e il tailnet :443 non è raggiungibile dai bridge).
+- First read-only: `docker ps -a`, logs, ports, config validate; then one change at a time and verify.
+- A responding client doesn't prove it's going through the new path: check the receiving service's logs.
+- Expect a 20–30 s warm-up after a recreate: **503** = app up but not ready, **502** = proxy with no backend.
+- Test from the desktop for tailnet names; from the `dev` container for services over the Docker network (because `127.0.0.1` is
+  the container's loopback and tailnet :443 isn't reachable from bridges).
 
-## Servizio giù / non raggiungibile
+## Service down / unreachable
 
-1. `docker ps --format '{{.Names}} {{.Status}}'` → 21 container attesi; `docker logs <c> --tail 100`.
-2. Porte host/container: `docker inspect <c> --format '{{json .NetworkSettings.Ports}}'`; `ss -tlnp` sull'host.
-3. Caddy: `docker exec caddy caddy validate --config /etc/caddy/Caddyfile`; reload; verifica `md5sum` del
-   Caddyfile dentro/fuori (`sed -i` cambia inode e il container legge il vecchio file → `docker restart caddy`).
-4. DNS/TLS: `getent hosts <fqdn>`; `curl -sv https://<fqdn>/`; certificato con `openssl s_client -servername`.
-   Shell ok e browser no → DoH/secure-DNS del browser; TLS ok + 502 → backend giù; certificato CA locale → processo
-   sbagliato sulla 443 (Tuxee HTTPS? controlla issuers).
+1. `docker ps --format '{{.Names}} {{.Status}}'` → 21 containers expected; `docker logs <c> --tail 100`.
+2. Host/container ports: `docker inspect <c> --format '{{json .NetworkSettings.Ports}}'`; `ss -tlnp` on the host.
+3. Caddy: `docker exec caddy caddy validate --config /etc/caddy/Caddyfile`; reload; check the `md5sum` of the
+   Caddyfile inside/outside (`sed -i` changes the inode and the container reads the old file → `docker restart caddy`).
+4. DNS/TLS: `getent hosts <fqdn>`; `curl -sv https://<fqdn>/`; certificate with `openssl s_client -servername`.
+   Shell ok and browser not → browser DoH/secure-DNS; TLS ok + 502 → backend down; local CA certificate → wrong
+   process on 443 (Tuxee HTTPS? check issuers).
 5. Front door: `tailscale status`, `tailscale serve status`; `tailscale serve --bg --tcp=443 tcp://127.0.0.1:4430`;
-   Caddy in network host su :4430.
+   Caddy in host network on :4430.
 
-## Compose / modifiche config
+## Compose / config changes
 
-- `docker compose config -q` per ogni stack dopo editing; `$` non raddoppiati (`$$`), `environment` mapping o lista
-  non misti, volumi con `:`, `.env` con `KEY=VALUE`.
-- `docker compose restart` non rilegge `.env` → `up -d`.
-- Non usare pipe `up -d | grep -m N` (SIGPIPE). Non `docker rm -f` per immagine/ancestor: solo nome esatto o ID.
-- Servizio aggiunto a stack con incumbent: `up -d --no-recreate`; verifica `StartedAt` invariato.
-- Placeholder compose (`mem_limit`, immagini inesistenti, porte già allocate): leggere l'errore, `config -q` prima.
+- `docker compose config -q` for every stack after editing; `$` not doubled (`$$`), `environment` mapping or list
+  not mixed, volumes with `:`, `.env` with `KEY=VALUE`.
+- `docker compose restart` doesn't re-read `.env` → `up -d`.
+- Don't pipe `up -d | grep -m N` (SIGPIPE). No `docker rm -f` by image/ancestor: exact name or ID only.
+- Service added to a stack with incumbents: `up -d --no-recreate`; check `StartedAt` unchanged.
+- Compose placeholders (`mem_limit`, nonexistent images, already-allocated ports): read the error, `config -q` first.
 
-## Agenti e ACP
+## Agents and ACP
 
-- `docker exec agent-opencode sh -c 'cd /workspace && opencode run "ok"'`; analoghi per pi (`pi -p "ok"`),
+- `docker exec agent-opencode sh -c 'cd /workspace && opencode run "ok"'`; similar for pi (`pi -p "ok"`),
   codex (`codex exec --skip-git-repo-check "ok" </dev/null`), hermes (`.../hermes fallback check --live`).
-- ACP: `docker exec -i`, **mai** `-t`; Hermes ACP vuole cwd `/workspace` (non `/home/dev/workspace`).
-- **Codex** richiede `/v1/responses`: il gateway deve supportarlo (LiteLLM/FreeLLMAPI sì, proxy solo-chat no).
-- **Paseo** dietro reverse proxy: senza `PASEO_HOSTNAMES` risponde 403 "Invalid Host header".
-- **OpenHands**: volume su `/.openhands` e `host.docker.internal:host-gateway`; monta docker.sock e non ha auth.
-- Hermes: web UI è npm pinnata nel Dockerfile (aggiornarla nel container si perde al recreate); update Hermes
-  standalone in background (`--check`/`--plan` poi `--yes`), poi recreate.
-- `hermes update` o tool installati nell'immagine: la modifica nel container vive nel layer writable e sparisce al
-  recreate → cambiare Dockerfile/pin e rebuildare; un tool mancante in immagine upstream = Dockerfile derivato
-  (`USER root` → install → ripristinare l'utente upstream).
+- ACP: `docker exec -i`, **never** `-t`; Hermes ACP wants cwd `/workspace` (not `/home/dev/workspace`).
+- **Codex** requires `/v1/responses`: the gateway must support it (LiteLLM/FreeLLMAPI yes, chat-only proxy no).
+- **Paseo** behind a reverse proxy: without `PASEO_HOSTNAMES` it answers 403 "Invalid Host header".
+- **OpenHands**: volume on `/.openhands` and `host.docker.internal:host-gateway`; mounts docker.sock and has no auth.
+- Hermes: the web UI is an npm package pinned in the Dockerfile (updating it in the container is lost on recreate); update Hermes
+  standalone in background (`--check`/`--plan` then `--yes`), then recreate.
+- `hermes update` or tools installed in the image: the change in the container lives in the writable layer and disappears on
+  recreate → change Dockerfile/pin and rebuild; a tool missing from the upstream image = derived Dockerfile
+  (`USER root` → install → restore the upstream user).
 
 ## LLM / gateway
 
-- `curl -s http://127.0.0.1:3050/health/liveliness`; `curl -s http://litellm:4000/health/liveliness` dal container;
+- `curl -s http://127.0.0.1:3050/health/liveliness`; `curl -s http://litellm:4000/health/liveliness` from the container;
   `docker logs litellm --tail 100`.
-- LiteLLM senza `DATABASE_URL` funziona ma senza chiavi virtuali/log; master key obbligatoria.
-- FreeLLMAPI: se `ENCRYPTION_KEY` cambia/perde, le chiavi provider salvate sono illeggibili; dashboard `freellm.lab`.
-- Verifica il cutover sui log del ricevente; per Codex testa `/v1/responses`.
+- LiteLLM without `DATABASE_URL` works but without virtual keys/logs; master key mandatory.
+- FreeLLMAPI: if `ENCRYPTION_KEY` changes/is lost, the saved provider keys are unreadable; dashboard `freellm.lab`.
+- Verify the cutover on the receiver's logs; for Codex test `/v1/responses`.
 
-## Disco / memoria / host
+## Disk / memory / host
 
-- `df -h /`, `docker system df`, `docker buildx prune -af`, `docker image prune -f`; non cancellare stack/dati
-  senza autorizzazione per voce; container con file scritti da uid interni richiedono container temporaneo montato.
+- `df -h /`, `docker system df`, `docker buildx prune -af`, `docker image prune -f`; don't delete stacks/data
+  without per-item authorization; containers with files written by internal uids require a temporary mounted container.
 - Swap/zswap: `swapon --show`, `cat /sys/module/zswap/parameters/{enabled,compressor}`; `dmesg -T | grep -i oom`.
-  Kernel senza zram; non testare con cgroup `-m` + allocazione maggiore (thrash).
-- Host con comandi root: container privilegiato con `chroot /host` (`lab-host-maintenance`).
+  Kernel without zram; don't test with cgroup `-m` + larger allocation (thrash).
+- Host with root commands: privileged container with `chroot /host` (`lab-host-maintenance`).
 
-## Multica / orchestrazione
+## Multica / orchestration
 
-- `curl -s https://multica-api.lab.../health` (root `/` API è 404); `/api/config` per `daemon_server_url`.
-- Daemon nei container: `docker exec agent-opencode sh -c 'multica daemon status'` e `multica runtime list`;
+- `curl -s https://multica-api.lab.../health` (API root `/` is 404); `/api/config` for `daemon_server_url`.
+- Daemon in the containers: `docker exec agent-opencode sh -c 'multica daemon status'` and `multica runtime list`;
   log `multica daemon logs -n 30`.
-- Email/codici di verifica: nessun SMTP → `docker logs multica-backend 2>&1 | grep "Verification code" | tail`.
-- Runtime stantii dopo recreate: `multica runtime delete <id>` (senza cascade se nessun agente legato).
-- Se il daemon non riparte dopo recreate: controlla il wrapper entrypoint in `/opt/arch/agents/docker-compose.yml`,
-  il path del binario persistente e (per hermes) il PATH senza `sh -lc`.
+- Email/verification codes: no SMTP → `docker logs multica-backend 2>&1 | grep "Verification code" | tail`.
+- Stale runtimes after recreates: `multica runtime delete <id>` (no cascade if no agent is linked).
+- If the daemon doesn't restart after a recreate: check the entrypoint wrapper in `/opt/arch/agents/docker-compose.yml`,
+  the persistent binary path and (for hermes) the PATH without `sh -lc`.
 
-## Trappole note (già viste)
+## Known traps (already seen)
 
-- `sed -i` su Caddyfile bind-montato → inode vecchio (restart caddy).
-- SSH `100.89.99.65:2222` entra nel container `dev`: test porte/loopback sbagliati se credi sia l'host.
-- `docker exec` su ACP sempre `-i`, mai `-t`.
-- Container→container: usa nomi servizio/porte interne, non URL tailnet :443 né 127.0.0.1.
-- `docker compose down` elimina anche reti create dal progetto se non gestite con attenzione; per spostare/mergiare
-  stack: `down` nel vecchio PRIMA di `up` nel nuovo, e nomi fisici coerenti.
-- `ufw` non filtra i publish Docker; `gateway_gateway` è una rete propria di LiteLLM (nome progetto compose).
-- deSEC: `propagation_delay 16m` obbligatorio con TTL 900; delega Keliweb lenta (fino a 30-60 min).
-- Non usare `sudo` interattivo né chiedere password; usa Docker o passa blocco sudo all'utente.
+- `sed -i` on a bind-mounted Caddyfile → old inode (restart caddy).
+- SSH `100.89.99.65:2222` enters the `dev` container: wrong port/loopback tests if you think it's the host.
+- `docker exec` for ACP always `-i`, never `-t`.
+- Container→container: use service names/internal ports, not the tailnet :443 URL nor 127.0.0.1.
+- `docker compose down` also removes networks created by the project unless handled carefully; to move/merge
+  stacks: `down` in the old one BEFORE `up` in the new one, and consistent physical names.
+- `ufw` doesn't filter Docker publishes; `gateway_gateway` is LiteLLM's own network (compose project name).
+- deSEC: `propagation_delay 16m` mandatory with TTL 900; Keliweb delegation slow (up to 30-60 min).
+- Don't use interactive `sudo` or ask for a password; use Docker or hand the sudo block to the user.
 
-## LiteLLM / Hermes: chiave valida ma `/v1/models` vuoto
+## LiteLLM / Hermes: valid key but `/v1/models` empty
 
-- Sintomo: la chiave virtuale di un agente autentica (chat completion 200) ma `GET /v1/models` e
-  `GET /model/info` rispondono 200 con `data: []`; Hermes (discover_models) mostra "nessun modello".
-- Causa: chiavi LiteLLM con `models: ["*"]` → la lista modelli filtrata torna vuota.
-  Fix con master key: `POST /key/update` body `{"key": "<chiave>", "models": []}` (`[]` = nessuna
-  restrizione). Verificare poi `GET /v1/models` con ogni chiave e una chat `model=auto`.
-- Chiavi agenti in `/opt/arch/gateway/keys.env` (`LITELLM_KEY_HERMES|CODEX|OPENCODE|PI`), iniettate
-  nei container da `/opt/arch/agents/.env` + compose. L'immagine LiteLLM non ha `curl`: usare `python3`.
+- Symptom: an agent's virtual key authenticates (chat completion 200) but `GET /v1/models` and
+  `GET /model/info` return 200 with `data: []`; Hermes (discover_models) shows "no models".
+- Cause: LiteLLM keys with `models: ["*"]` → the filtered model list comes back empty.
+  Fix with the master key: `POST /key/update` body `{"key": "<key>", "models": []}` (`[]` = no
+  restriction). Then verify `GET /v1/models` with each key and a chat `model=auto`.
+- Agent keys in `/opt/arch/gateway/keys.env` (`LITELLM_KEY_HERMES|CODEX|OPENCODE|PI`), injected
+  into the containers by `/opt/arch/agents/.env` + compose. The LiteLLM image has no `curl`: use `python3`.
 - Hermes (`/opt/arch/agents/hermes/config.yaml`): `model.provider: litellm`, `default: auto`,
   `base_url: http://litellm:4000/v1`, `api_mode: chat_completions`, `key_env: LITELLM_KEY_HERMES`;
-  `providers.litellm.discover_models: true`; fallback `litellm/fusion` poi `freellmapi/auto`
-  (`FREELM_API_KEY`). Dopo l'edit: `docker restart hermes`; cache modelli in
-  `provider_models_cache.json` (voce `custom:http://litellm:4000/v1#<hash>`).
-  Test end-to-end: `docker exec hermes hermes -z "Rispondi solo con la parola PONG"`.
+  `providers.litellm.discover_models: true`; fallback `litellm/fusion` then `freellmapi/auto`
+  (`FREELM_API_KEY`). After the edit: `docker restart hermes`; model cache in
+  `provider_models_cache.json` (entry `custom:http://litellm:4000/v1#<hash>`).
+  End-to-end test: `docker exec hermes hermes -z "Reply with only the word PONG"`.
 
-## LiteLLM wildcard e Model Discovery
+## LiteLLM wildcards and Model Discovery
 
-- 11 rotte `provider/*` in `/opt/arch/gateway/config.yaml` (`freellmapi/*`, `gemini/*`, `groq/*`, `openrouter/*`,
+- 11 `provider/*` routes in `/opt/arch/gateway/config.yaml` (`freellmapi/*`, `gemini/*`, `groq/*`, `openrouter/*`,
   `nvidia_nim/*`, `mistral/*`, `minimax/*`, `zai/*`, `huggingface/*`, `vercel_ai_gateway/*`, `opencode-zen/*`):
-  richiesta `model: "<prefisso>/<id-upstream>"`. La config letta dal container è `/app/config.yaml` (bind mount),
-  non `.litellm/config.yaml`; dopo edit: check YAML con python nel container + `docker compose restart litellm`.
-- `/v1/models` elenca le wildcard solo con `litellm_settings.check_provider_endpoint: true` (Model Discovery):
-  con chiavi `models: []` sono ~1420 voci in ~3 s; senza il flag la wildcard instrada ma non elenca, con
-  `models: ["*"]` la chiave vede lista vuota.
-- `provider/<id>` che risponde 402/403/429 con `model group` corretto = routing ok, manca credito/quota
-  sull'account upstream (minimax, zai, huggingface, vercel_ai_gateway, opencode-zen, mistral) o rate-limit
-  free-tier FreeLLMAPI. I modelli via wildcard non sono nel price map: spend stimata 0, permessi per chiave validi.
-- Test con la chiave di un agente: copiare uno script python sul VPS e `docker exec -i hermes python3 - < file`
-  (un heredoc annidato dentro `ssh ... 'bash -s' <<` si mangia lo stdin).
+  request `model: "<prefix>/<upstream-id>"`. The config read by the container is `/app/config.yaml` (bind mount),
+  not `.litellm/config.yaml`; after editing: YAML check with python in the container + `docker compose restart litellm`.
+- `/v1/models` lists the wildcards only with `litellm_settings.check_provider_endpoint: true` (Model Discovery):
+  with keys `models: []` there are ~1420 entries in ~3 s; without the flag the wildcard routes but doesn't list, with
+  `models: ["*"]` the key sees an empty list.
+- `provider/<id>` answering 402/403/429 with the correct `model group` = routing ok, credit/quota missing
+  on the upstream account (minimax, zai, huggingface, vercel_ai_gateway, opencode-zen, mistral) or FreeLLMAPI
+  free-tier rate limit. Models via wildcard aren't in the price map: estimated spend 0, per-key permissions valid.
+- Test with an agent's key: copy a python script to the VPS and `docker exec -i hermes python3 - < file`
+  (a heredoc nested inside `ssh ... 'bash -s' <<` eats stdin).

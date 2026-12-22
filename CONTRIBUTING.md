@@ -1,32 +1,32 @@
-# Contributing a ai-devel-lab
+# Contributing to ai-devel-lab
 
-Grazie per l'interesse.
+Thanks for your interest.
 
-## Come proporre una modifica
+## How to propose a change
 
-1. Apri una issue (bug o feature) usando i template in `.github/ISSUE_TEMPLATE/`.
-2. Crea un branch: `git checkout -b feat/nome-feature` oppure `fix/nome-bug`.
-3. Mantieni le modifiche coerenti con i principi del progetto:
-   - nulla hard-coded: tutto in `.env` (vedi `config/config.example.env`);
-   - bash 3.2 compatibile (macOS), Linux e Git Bash/WSL;
-   - niente segreti nel repo.
-4. Verifica in locale:
+1. Open an issue (bug or feature) using the templates in `.github/ISSUE_TEMPLATE/`.
+2. Create a branch: `git checkout -b feat/feature-name` or `fix/bug-name`.
+3. Keep changes consistent with the project's principles:
+   - nothing hard-coded: everything in `.env` (see `config/config.example.env`);
+   - bash 3.2 compatible (macOS), Linux and Git Bash/WSL;
+   - no secrets in the repo.
+4. Verify locally:
 
    ```bash
    bash -n scripts/*.sh
-   shellcheck scripts/*.sh        # se installato
+   shellcheck scripts/*.sh        # if installed
    ./bin/ai-devel-lab --help
    python3 -m json.tool config/lab-state.json
    ```
-5. Aggiorna `CHANGELOG.md` (sezione Unreleased) e la documentazione in `docs/` se cambia il comportamento.
-6. Apri una Pull Request compilando il template.
+5. Update `CHANGELOG.md` (Unreleased section) and the documentation in `docs/` if behavior changes.
+6. Open a Pull Request filling in the template.
 
-## Stile
+## Style
 
-- Commit in formato Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`…).
-- Italiano o inglese vanno bene; mantieni lingua coerente nel file toccato.
-- Un commit = una modifica logica.
+- Commits in Conventional Commits format (`feat:`, `fix:`, `docs:`, `chore:`…).
+- Italian or English are both fine; keep the language consistent within the file you touch.
+- One commit = one logical change.
 
-## Licenza
+## License
 
-Contribuendo accetti che il tuo contributo sia distribuito con licenza MIT (vedi `LICENSE`).
+By contributing you agree that your contribution will be distributed under the MIT license (see `LICENSE`).

@@ -1,21 +1,21 @@
 #!/bin/bash
 # ============================================================================
 # ai-devel-lab/script/09-ide-permesi.sh
-# Configurazione permessi IDE/ADE locali collegati al server
+# Configure local IDE/ADE permissions connected to the server
 # ============================================================================
 # 
-# Uso: source .env && ./scripts/09-ide-permesi.sh [setup|tunnel|status|add|remove]
+# Usage: source .env && ./scripts/09-ide-permesi.sh [setup|tunnel|status|add|remove]
 # 
-# Questo script configura:
-# - Tunneling SSH per IDE/ADE
+# This script configures:
+# - SSH tunneling for IDE/ADE
 # - Port forwarding
-# - Connessioni VS Code Remote
-# - Connessioni Orca/AppImage
+# - VS Code Remote connections
+# - Orca/AppImage connections
 # ============================================================================
 
 set -euo pipefail
 
-# Colori output
+# Output colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -25,7 +25,7 @@ log_info() { echo -e "${GREEN}[INFO]${NC} $1"; }
 log_warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
-# Parametri
+# Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
 PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
 WORKSPACE_PATH="${WORKSPACE_PATH:-$LAB_ROOT/devel/workspace}"
@@ -54,24 +54,24 @@ check_env() {
     done
     
     if [[ ${#missing[@]} -gt 0 ]]; then
-        log_error "Variabili mancanti in .env: ${missing[*]}"
+        log_error "Missing variables in .env: ${missing[*]}"
         exit 1
     fi
 }
 
-# Setup tunneling SSH
+# Setup SSH tunneling
 setup_tunneling() {
-    log_info "Configurazione tunneling SSH..."
+    log_info "Configuring SSH tunneling..."
     
     local config_dir="$PROJECT_PATH/config"
     mkdir -p "$config_dir"
     
-    # SSH config principale
+    # Main SSH config
     cat > "$config_dir/ssh-config" << 'SSHCONFIG_EOF'
 # ============================================================================
-# SSH Config per AI Dev Lab
+# SSH Config for AI Dev Lab
 # ============================================================================
-# Usa: ssh -F config/ssh-config <host>
+# Use: ssh -F config/ssh-config <host>
 # ============================================================================
 
 # ===========================================
@@ -145,16 +145,16 @@ Host multica-codex
     LocalForward 9999 localhost:9999
 SSHCONFIG_EOF
 
-    # Sostituisci placeholder
+    # Replace placeholder
     sed -i -e "s/SERVER_IP_PLACEHOLDER/$SSH_HOST/g" -e "s/User agent/User $SSH_USER/g" -e "s/Port 22/Port $SSH_PORT/g" "$config_dir/ssh-config"
     chmod 600 "$config_dir/ssh-config"
     
-    log_info "SSH config creato in $config_dir/ssh-config"
+    log_info "SSH config created in $config_dir/ssh-config"
 }
 
 # Setup VS Code Remote
 setup_vscode() {
-    log_info "Configurazione VS Code Remote..."
+    log_info "Configuring VS Code Remote..."
     
     local ssh_dir="$PROJECT_PATH/config/vscode"
     mkdir -p "$ssh_dir"
@@ -171,7 +171,7 @@ VSCODECONFIG_EOF
 
     sed -i -e "s/SERVER_IP_PLACEHOLDER/$SSH_HOST/g" -e "s/User agent/User $SSH_USER/g" -e "s/Port 22/Port $SSH_PORT/g" "$ssh_dir/config"
     
-    # Aggiorna config globale VS Code
+    # Update global VS Code config
     local vscode_settings="$HOME/.config/Code/User/ssh_config"
     if [[ -d "$(dirname "$vscode_settings")" ]]; then
         cat >> "$vscode_settings" << VSCODESSH_EOF
@@ -179,41 +179,41 @@ VSCODECONFIG_EOF
 # AI Dev Lab
 Include $ssh_dir/config
 VSCODESSH_EOF
-        log_info "Aggiunto alla configurazione VS Code globale"
+        log_info "Added to global VS Code configuration"
     fi
     
-    log_info "Configurazione VS Code creata in $ssh_dir"
+    log_info "VS Code configuration created in $ssh_dir"
 }
 
 # Setup Orca AppImage tunnel
 setup_orca() {
-    log_info "Configurazione tunneling Orca AppImage..."
+    log_info "Configuring Orca AppImage tunneling..."
     
     local orca_script="$PROJECT_PATH/config/orca-setup.sh"
     
     cat > "$orca_script" << 'ORCASETUP_EOF'
 #!/bin/bash
-# Script per configurare Orca AppImage
+# Script to configure Orca AppImage
 
-# Variabili
+# Variables
 DEV_HOST="${DEV_HOST:-dev-lab}"
 DEV_PORT="${DEV_PORT:-8081}"
 WORKSPACE_PATH="${WORKSPACE_PATH:-@LAB_ROOT@/devel/workspace}"
 
-echo "Configurazione Orca per AI Dev Lab..."
+echo "Configuring Orca for AI Dev Lab..."
 
-# 1. Verifica connessione SSH
+# 1. Check SSH connection
 ssh -F "$PROJECT_PATH/config/ssh-config" -q "$DEV_HOST" exit 2>/dev/null || {
-    echo "Errore: connessione SSH fallita"
-    echo "Verifica: ssh -F $PROJECT_PATH/config/ssh-config $DEV_HOST"
+    echo "Error: SSH connection failed"
+    echo "Check: ssh -F $PROJECT_PATH/config/ssh-config $DEV_HOST"
     exit 1
 }
 
-# 2. Crea tunnel se necessario
-echo "Creazione tunnel..."
+# 2. Create tunnel if needed
+echo "Creating tunnel..."
 ssh -F "$PROJECT_PATH/config/ssh-config" -fNL "$DEV_PORT":localhost:8081 "$DEV_HOST" sleep 300
 
-# 3. Configurazione Orca
+# 3. Orca configuration
 cat > "$HOME/.config/orca/remote-dev.conf" << CONFEOF
 # Orca Remote Dev Config
 host=$DEV_HOST
@@ -222,32 +222,32 @@ workspace=$WORKSPACE_PATH
 config=$WORKSPACE_PATH/arch.code-workspace
 CONFEOF
 
-echo "Tunnel attivo su localhost:$DEV_PORT"
-echo "Configurazione Orca salvata"
+echo "Tunnel active on localhost:$DEV_PORT"
+echo "Orca configuration saved"
 
-# Per fermare il tunnel:
+# To stop the tunnel:
 # ssh -F "$PROJECT_PATH/config/ssh-config" -O exit "$DEV_HOST"
 ORCASETUP_EOF
 
     sed -i "s|@LAB_ROOT@|$LAB_ROOT|g" "$orca_script"
     chmod +x "$orca_script"
     
-    log_info "Script Orca setup creato in $orca_script"
+    log_info "Orca setup script created in $orca_script"
 }
 
-# Aggiungi nuovo tunnel
+# Add new tunnel
 add_tunnel() {
     local name="${1:-new-tunnel}"
     local local_port="${2:-9000}"
     local remote_port="${3:-8081}"
     
-    log_info "Aggiungo tunnel: $name (localhost:$local_port -> localhost:$remote_port)"
+    log_info "Adding tunnel: $name (localhost:$local_port -> localhost:$remote_port)"
     
     local config_file="$PROJECT_PATH/config/ssh-config"
     
     cat >> "$config_file" << NEWTUNNEL_EOF
 
-# Tunnel aggiunto: $name
+# Added tunnel: $name
 Host $name
     HostName $SERVER_IP
     User agent
@@ -256,22 +256,22 @@ Host $name
     ServerAliveInterval 60
 NEWTUNNEL_EOF
 
-    log_info "Tunnel $name aggiunto"
+    log_info "Tunnel $name added"
 }
 
-# Rimuovi tunnel
+# Remove tunnel
 remove_tunnel() {
     local name="${1:-}"
     
     if [[ -z "$name" ]]; then
-        log_error "Nome tunnel non specificato"
-        echo "Usa: $0 remove <tunnel-name>"
+        log_error "Tunnel name not specified"
+        echo "Use: $0 remove <tunnel-name>"
         exit 1
     fi
     
-    log_info "Rimuovo tunnel: $name"
+    log_info "Removing tunnel: $name"
     
-    # Rimuovi sezione dal file
+    # Remove section from file
     local config_file="$PROJECT_PATH/config/ssh-config"
     local tmp_file=$(mktemp)
     
@@ -284,42 +284,42 @@ remove_tunnel() {
     
     mv "$tmp_file" "$config_file"
     
-    log_info "Tunnel $name rimosso"
+    log_info "Tunnel $name removed"
 }
 
-# Mostra stato tunneling
+# Show tunnel status
 show_tunnel_status() {
-    log_info "Stato tunneling IDE/ADE..."
+    log_info "IDE/ADE tunnel status..."
     
     echo ""
-    echo "=== Configurazione SSH ==="
+    echo "=== SSH Configuration ==="
     
     local config_file="$PROJECT_PATH/config/ssh-config"
     if [[ -f "$config_file" ]]; then
         echo "File: $config_file"
         echo ""
-        grep -E "^(Host|HostName|LocalForward)" "$config_file" || echo "Nessun tunnel configurato"
+        grep -E "^(Host|HostName|LocalForward)" "$config_file" || echo "No tunnel configured"
     else
-        echo "File non trovato: $config_file"
+        echo "File not found: $config_file"
     fi
     
     echo ""
-    echo "=== Tunnel attivi ==="
+    echo "=== Active tunnels ==="
     
-    # Controlla processi SSH tunnel
-    ps aux | grep -E "ssh.*-.*L" | grep -v grep || echo "Nessun tunnel attivo"
+    # Check SSH tunnel processes
+    ps aux | grep -E "ssh.*-.*L" | grep -v grep || echo "No active tunnel"
     
     echo ""
-    echo "=== Port forwarding attivi ==="
+    echo "=== Active port forwarding ==="
     
     # Port forwarding
-    ss -tlnp 2>/dev/null | grep LISTEN || netstat -tlnp 2>/dev/null | grep LISTEN || echo "Nessun port forwarding"
+    ss -tlnp 2>/dev/null | grep LISTEN || netstat -tlnp 2>/dev/null | grep LISTEN || echo "No port forwarding"
 }
 
 # Main
 main() {
     log_info "=========================================="
-    log_info " ai-devel-lab - IDE/ADE Permessi"
+    log_info " ai-devel-lab - IDE/ADE Permissions"
     log_info "=========================================="
     
     check_env
@@ -331,9 +331,9 @@ main() {
             setup_orca
             ;;
         tunnel)
-            log_info "Avvio tunnel manuale..."
+            log_info "Starting manual tunnel..."
             ssh -F "$PROJECT_PATH/config/ssh-config" -fNL 8081:localhost:8081 dev-tunnel sleep 3600
-            log_info "Tunnel attivo su localhost:8081"
+            log_info "Tunnel active on localhost:8081"
             ;;
         status)
             show_tunnel_status
@@ -345,14 +345,14 @@ main() {
             remove_tunnel "${@:2}"
             ;;
         *)
-            log_error "Azione sconosciuta: $ACTION"
-            echo "Usa: setup|tunnel|status|add|remove"
+            log_error "Unknown action: $ACTION"
+            echo "Use: setup|tunnel|status|add|remove"
             exit 1
             ;;
     esac
     
     log_info "=========================================="
-    log_info " Operazione completata!"
+    log_info " Operation complete!"
     log_info "=========================================="
 }
 

@@ -16,7 +16,7 @@
     {
       "id": 1,
       "type": "stat",
-      "title": "Container attivi",
+      "title": "Active containers",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -60,7 +60,7 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "RAM totale container",
+      "title": "Total container RAM",
       "gridPos": {
         "x": 6,
         "y": 0,
@@ -104,7 +104,7 @@
     {
       "id": 3,
       "type": "stat",
-      "title": "CPU totale container (core)",
+      "title": "Total container CPU (core)",
       "gridPos": {
         "x": 12,
         "y": 0,
@@ -148,7 +148,7 @@
     {
       "id": 4,
       "type": "stat",
-      "title": "Log errori ultimi 5m",
+      "title": "Error logs last 5m",
       "gridPos": {
         "x": 18,
         "y": 0,
@@ -284,7 +284,7 @@
     {
       "id": 7,
       "type": "bargauge",
-      "title": "RAM per container (istantanea)",
+      "title": "RAM per container (snapshot)",
       "gridPos": {
         "x": 0,
         "y": 13,
@@ -329,7 +329,7 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "Rete per container (byte/s)",
+      "title": "Network per container (byte/s)",
       "gridPos": {
         "x": 12,
         "y": 13,

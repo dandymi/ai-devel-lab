@@ -6,27 +6,27 @@ BINDIR ?= $(PREFIX)/bin
 
 help:
 	@echo "ai-devel-lab — targets:"
-	@echo "  make install    installa il comando $(BINDIR)/ai-devel-lab (symlink)"
-	@echo "  make uninstall  rimuove il symlink"
-	@echo "  make lint       bash -n + shellcheck (se disponibile)"
-	@echo "  make test       test non interattivo del CLI"
-	@echo "  make status     stato del lab"
+	@echo "  make install    installs the command $(BINDIR)/ai-devel-lab (symlink)"
+	@echo "  make uninstall  removes the symlink"
+	@echo "  make lint       bash -n + shellcheck (if available)"
+	@echo "  make test       non-interactive CLI test"
+	@echo "  make status     lab state"
 
 install:
 	@mkdir -p "$(BINDIR)"
 	@ln -sf "$(CURDIR)/bin/ai-devel-lab" "$(BINDIR)/ai-devel-lab"
-	@echo "Installato: $(BINDIR)/ai-devel-lab -> $(CURDIR)/bin/ai-devel-lab"
-	@echo "Assicurati che $(BINDIR) sia nel PATH."
+	@echo "Installed: $(BINDIR)/ai-devel-lab -> $(CURDIR)/bin/ai-devel-lab"
+	@echo "Make sure $(BINDIR) is in your PATH."
 
 uninstall:
 	@rm -f "$(BINDIR)/ai-devel-lab"
-	@echo "Rimosso $(BINDIR)/ai-devel-lab"
+	@echo "Removed $(BINDIR)/ai-devel-lab"
 
 lint:
 	@for f in scripts/*.sh bin/ai-devel-lab; do bash -n "$$f" && echo "OK $$f"; done
 	@if command -v shellcheck >/dev/null 2>&1; then \
 		shellcheck --severity=error scripts/*.sh bin/ai-devel-lab && echo "shellcheck OK"; \
-	else echo "shellcheck non installato (salto)"; fi
+	else echo "shellcheck not installed (skipping)"; fi
 
 test:
 	@./bin/ai-devel-lab --help >/dev/null && echo "OK help"

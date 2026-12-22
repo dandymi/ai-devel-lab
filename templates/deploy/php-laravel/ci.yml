@@ -21,7 +21,7 @@ jobs:
           coverage: none
       - name: Composer
         run: composer install --no-interaction --prefer-dist --no-progress
-      - name: Ambiente
+      - name: Environment
         run: |
           cp .env.example .env
           php artisan key:generate
@@ -32,9 +32,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Login al registry
+      - name: Login to registry
         run: echo "${{ secrets.REGISTRY_PASSWORD }}" | docker login "$REGISTRY" -u "${{ secrets.REGISTRY_USER }}" --password-stdin
-      - name: Build immagine
+      - name: Build image
         run: docker build -f Dockerfile -t "$REGISTRY/$IMAGE_NAME:${{ github.sha }}" -t "$REGISTRY/$IMAGE_NAME:latest" .
-      - name: Push immagine
+      - name: Push image
         run: docker push "$REGISTRY/$IMAGE_NAME:${{ github.sha }}" && docker push "$REGISTRY/$IMAGE_NAME:latest"

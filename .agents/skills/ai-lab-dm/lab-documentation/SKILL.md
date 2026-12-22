@@ -1,65 +1,65 @@
 ---
 name: lab-documentation
-description: "Sincronizzare lab page, ARCHITETTURA.md, INVENTARIO-VPS.md e tradurre ogni apprendimento in skill ai-lab-dm."
+description: "Sync the lab page, ARCHITETTURA.md, INVENTARIO-VPS.md, and turn every lesson into an ai-lab-dm skill."
 ---
 
-# Documentazione, lab page e skill condivise
+# Documentation, lab page, and shared skills
 
-Regola permanente dell'utente: **dopo qualunque modifica all'architettura dei container** (servizi, porte, URL,
-reti, immagini, entrypoint, volumi, daemon) aggiorna subito e senza che lui lo chieda questi artefatti.
-I documenti sono una fotografia **dello stato attuale**, completi; **mai** cronologia («è stato aggiunto…»).
+Permanent user rule: **after any change to the container architecture** (services, ports, URLs,
+networks, images, entrypoints, volumes, daemons) immediately update these artifacts without being asked.
+Documents are a snapshot of **the current state**, complete; **never** a changelog ("was added…").
 
 ## 1. Lab page (browser)
 
-File `/opt/arch/infra/lab-index/index.html` (servito live da Caddy su `lab.danielemaraschi.it`).
-- Aggiorna/aggiungi la card del servizio toccato: nome, host, descrizione, tag/porte, `data-k`.
-- Se cambia il numero di servizi in una sezione, aggiorna `<span class="count">N servizi</span>`.
-- Aggiorna la data nel pill `aggiornato <b>…</b>`.
-- Se il lavoro apre/chiude punti, aggiorna «In valutazione» e il suo count (deve combaciare col numero di card).
-- Verifica: `curl -sk -o /dev/null -w '%{http_code}' https://lab.danielemaraschi.it/` (200) e
+File `/opt/arch/infra/lab-index/index.html` (served live by Caddy at `lab.danielemaraschi.it`).
+- Update/add the card of the touched service: name, host, description, tags/ports, `data-k`.
+- If the number of services in a section changes, update `<span class="count">N services</span>`.
+- Update the date in the `updated <b>…</b>` pill.
+- If the work opens/closes items, update "Under evaluation" and its count (must match the number of cards).
+- Verify: `curl -sk -o /dev/null -w '%{http_code}' https://lab.danielemaraschi.it/` (200) and
   `curl -sk https://lab.danielemaraschi.it/ | grep -c 'class="card"'`.
 
 ## 2. `ARCHITETTURA.md`
 
-File `/opt/arch/ARCHITETTURA.md` — architettura completa per ricostruire da zero.
-- Sezioni: 1 principi, 2 prerequisiti, 3 requisiti server (misure reali), 4 fasi di costruzione, 5 flusso,
-  6 cosa NON è nei file, 7 ripristino/migrazione, 8 checklist, 9 trappole note.
-- Aggiorna la data in testa; se cambia una regola, modifica il principio; se cambiano container/immagini/risorse
-  aggiorna §3 (misure e RAM per servizio); per un servizio nuovo: fase dello stack, ordine di costruzione, diagramma
-  del flusso, §6, §7, §8, §9 (aggiungi trappole scoperte). Rinumerare i riferimenti `§N` se inserisci sezioni.
+File `/opt/arch/ARCHITETTURA.md` — complete architecture to rebuild from scratch.
+- Sections: 1 principles, 2 prerequisites, 3 server requirements (actual measurements), 4 build phases, 5 flow,
+  6 what is NOT in the files, 7 restore/migration, 8 checklist, 9 known traps.
+- Update the date at the top; if a rule changes, change the principle; if containers/images/resources change
+  update §3 (measurements and RAM per service); for a new service: stack phase, build order, flow diagram,
+  §6, §7, §8, §9 (add discovered traps). Renumber `§N` references if you insert sections.
 
 ## 3. `INVENTARIO-VPS.md`
 
-File `/opt/arch/INVENTARIO-VPS.md` — stato operativo puntuale.
-- Aggiorna data in testa, mappa degli accessi, reti Docker (container→reti), sezione del servizio (ruolo,
-  container, porte, volumi, env/.env, immagini, operare), porte in ascolto, segreti, immagini/dimensioni,
-  rotazione token, backup, cheat sheet. Non scrivere storie di migrazione; solo com'è adesso e come si opera.
+File `/opt/arch/INVENTARIO-VPS.md` — up-to-date operational state.
+- Update date at the top, access map, Docker networks (container→networks), service section (role,
+  containers, ports, volumes, env/.env, images, operation), listening ports, secrets, images/sizes,
+  token rotation, backups, cheat sheet. Don't write migration stories; only how it is now and how to operate it.
 
-## 4. Skill condivise `ai-lab-dm`
+## 4. Shared skills `ai-lab-dm`
 
-Cartella `/opt/arch/devel/workspace/.agents/skills/ai-lab-dm/` (visibile a tutti gli agenti come
+Folder `/opt/arch/devel/workspace/.agents/skills/ai-lab-dm/` (visible to all agents as
 `/workspace/.agents/skills/ai-lab-dm/`).
-- Organizzazione **task-oriented / per tipo di servizio**: avvio (`lab-bootstrap`), gestione ordinaria
-  (`lab-service-management`, `lab-host-maintenance`, `lab-documentation`), servizi (`lab-network-frontdoor`,
-  `lab-agent-development`, `lab-agent-workbench`, `lab-llm-access`), supporto (`lab-data-protection`,
-  `lab-security-and-access`, `lab-troubleshooting`). Non creare skill intitolate a un prodotto singolo: le
-  implementazioni (Multica, LiteLLM, FreeLLMAPI, ecc.) vivono dentro la skill del tipo di servizio.
-- Ogni apprendimento duraturo dalle conversazioni va tradotto qui: nuova skill `<nome>/SKILL.md` con frontmatter
-  `name`/`description`, oppure aggiornamento di una esistente. Aggiorna l'indice in `ai-lab-dm/SKILL.md`.
-- Le skill sono procedure/lezioni operative, niente date di sessione né racconti; niente segreti/token/password.
-- I dossier in `ai-lab-dm/references/` sono approfondimenti storici: mantienili se utili, non duplicarli dentro le skill.
+- **Task-oriented / per service type** organization: boot (`lab-bootstrap`), routine management
+  (`lab-service-management`, `lab-host-maintenance`, `lab-documentation`), services (`lab-network-frontdoor`,
+  `lab-agent-development`, `lab-agent-workbench`, `lab-llm-access`), support (`lab-data-protection`,
+  `lab-security-and-access`, `lab-troubleshooting`). Don't create skills named after a single product: the
+  implementations (Multica, LiteLLM, FreeLLMAPI, etc.) live inside the skill for the service type.
+- Every lasting lesson from conversations must be captured here: new skill `<name>/SKILL.md` with frontmatter
+  `name`/`description`, or an update to an existing one. Update the index in `ai-lab-dm/SKILL.md`.
+- Skills are operational procedures/lessons, no session dates or narratives; no secrets/tokens/passwords.
+- Dossiers in `ai-lab-dm/references/` are historical deep dives: keep them if useful, don't duplicate them inside skills.
 
-## Metodo sicuro per modificare i documenti
+## Safe method for editing documents
 
-- Per patch articolate scrivi uno script Python locale con `assert` sul testo atteso, copialo con `scp` sul VPS
-  ed eseguilo; backup temporanei in `/tmp` e rimuovili a fine lavoro. Evita `sed -i` sul Caddyfile bind-montato
-  senza riavviare `caddy` (cambia inode).
-- Verifica sempre dopo: grep di controllo sui file modificati, `docker compose config -q` per gli stack toccati,
-  URL/pagina 200, health check del servizio.
+- For non-trivial patches write a local Python script with `assert` on the expected text, copy it with `scp` to the VPS
+  and run it; temporary backups in `/tmp` and remove them when done. Avoid `sed -i` on the bind-mounted Caddyfile
+  without restarting `caddy` (changes inode).
+- Always verify afterwards: control grep on modified files, `docker compose config -q` for touched stacks,
+  URL/page 200, service health check.
 
-## Chiusura sessione
+## Session closeout
 
-Oltre a quanto sopra: header commentati nei file di configurazione toccati, pulizia `/tmp`/scratch/`.bak`
-non appartenenti a repo, `docker buildx prune -af` / `docker image prune -f`, riepilogo finale con modifiche e
-spazio liberato. La routine Hermes equivalente è `vps-lab-closing`; questa regola vale **durante** il lavoro,
-non solo a fine sessione.
+In addition to the above: commented headers in touched configuration files, cleanup of `/tmp`/scratch/`.bak`
+not belonging to repos, `docker buildx prune -af` / `docker image prune -f`, final summary with changes and
+space freed. The equivalent Hermes routine is `vps-lab-closing`; this rule applies **during** the work,
+not just at the end of the session.

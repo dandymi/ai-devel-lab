@@ -1,369 +1,369 @@
-# TROUBLESHOOTING - Risoluzione Problemi
+# TROUBLESHOOTING - Problem Solving
 
-Questo documento copre i problemi più comuni e le loro soluzioni.
+This document covers the most common problems and their solutions.
 
-## Problemi di Avvio Container
+## Container Startup Problems
 
-### Container non si avvia
+### Container does not start
 
-**Sintomo:** `docker compose up` fallisce o container si riavviano continuamente
+**Symptom:** `docker compose up` fails or containers keep restarting
 
-**Cause comuni:**
-1. Porta già in uso
-2. File segreti mancanti
-3. Configurazione errata
+**Common causes:**
+1. Port already in use
+2. Missing secret files
+3. Wrong configuration
 
-**Soluzione:**
+**Solution:**
 ```bash
-# 1. Verifica porte
+# 1. Check ports
 netstat -tlnp | grep -E "3000|3050|8081"
 
-# 2. Verifica segreti
+# 2. Check secrets
 ls -la /opt/arch/secrets/
 
-# 3. Logs dettagliati
+# 3. Detailed logs
 docker compose logs --tail=100 caddy
 docker compose logs --tail=100 gitea
 
-# 4. Rimuovi volumi problematici
+# 4. Remove problematic volumes
 docker volume prune
 docker compose down -v
 ```
 
 ### Out of Memory
 
-**Sintomo:** Container crasha con errore OOM
+**Symptom:** Container crashes with an OOM error
 
-**Soluzione:**
+**Solution:**
 ```bash
-# 1. Verifica RAM
+# 1. Check RAM
 docker stats --no-stream
 
-# 2. Aumenta swap
+# 2. Increase swap
 sudo swapon --show
 free -h
 
-# 3. Limita risorse container
-# Modifica docker-compose.yml:
+# 3. Limit container resources
+# Edit docker-compose.yml:
 # deploy:
 #   resources:
 #     limits:
 #       memory: 2G
 ```
 
-## Problemi Git
+## Git Problems
 
-### Gitea non si connette
+### Gitea does not connect
 
-**Sintomo:** Error "Connection refused" quando si clona
+**Symptom:** "Connection refused" error when cloning
 
-**Soluzione:**
+**Solution:**
 ```bash
-# 1. Verifica Gitea
+# 1. Check Gitea
 curl -I http://localhost:3000
 
-# 2. Verifica rete Docker
+# 2. Check Docker network
 docker network ls
 docker network inspect ai-devel-lab_devel
 
-# 3. Riavvia Gitea
+# 3. Restart Gitea
 docker compose restart gitea
 
-# 4. Controlla DB
+# 4. Check DB
 docker exec db-postgres pg_isready -U gitea
 docker logs gitea | grep -i "database"
 ```
 
-### Error SSH connessione
+### SSH connection error
 
-**Sintomo:** `ssh: connect to host ... port 22: Connection refused`
+**Symptom:** `ssh: connect to host ... port 22: Connection refused`
 
-**Soluzione:** distingui in base a `NETWORK_MODE` nel `.env` (`ai-devel-lab config get NETWORK_MODE`):
+**Solution:** distinguish based on `NETWORK_MODE` in `.env` (`ai-devel-lab config get NETWORK_MODE`):
 ```bash
-# Con NETWORK_MODE=tailscale (consigliato): il server è raggiungibile solo dal tailnet
+# With NETWORK_MODE=tailscale (recommended): the server is reachable only from the tailnet
 tailscale status
 sudo tailscale up --auth-token <TOKEN>
 
-# Con NETWORK_MODE=direct (nessun Tailscale): verifica IP/hostname e porte del server
+# With NETWORK_MODE=direct (no Tailscale): check the server's IP/hostname and ports
 ssh -v agent@<SERVER_IP> -p <SSH_PORT>
 
-# Comuni
+# Common
 sudo ufw status
 sudo systemctl status sshd
 nc -vz <SERVER_IP> <SSH_PORT>
 ```
 
-## Problemi LLM
+## LLM Problems
 
-### Provider non risponde
+### Provider not responding
 
-**Sintomo:** Error "401 Unauthorized" o "timeout"
+**Symptom:** "401 Unauthorized" or "timeout" error
 
-**Soluzione:**
+**Solution:**
 ```bash
-# 1. Verifica chiavi API
+# 1. Check API keys
 source .env
 echo $OPENAI_API_KEY | head -c 10
 
-# 2. Test API diretto
+# 2. Direct API test
 curl -H "Authorization: Bearer $OPENAI_API_KEY" \
      https://api.openai.com/v1/models
 
-# 3. Verifica LiteLLM
+# 3. Check LiteLLM
 curl http://localhost:3050/health
 
 # 4. Logs
 docker compose logs litellm
 ```
 
-### LiteLLM non inizializza provider
+### LiteLLM does not initialize the provider
 
-**Sintomo:** Provider non visibile in dashboard
+**Symptom:** Provider not visible in the dashboard
 
-**Soluzione:**
+**Solution:**
 ```bash
-# 1. Controlla config
+# 1. Check config
 docker exec litellm cat /app/config.yaml
 
-# 2. Verifica variabili d'ambiente
+# 2. Check environment variables
 docker exec litellm env | grep -i key
 
-# 3. Riavvia container
+# 3. Restart container
 docker restart litellm
 
-# 4. Aggiorna config
+# 4. Update config
 ./scripts/08-llm-providers.sh update-config
 ```
 
-### Modello non trovato o `/v1/models` vuoto (wildcard + Model Discovery)
+### Model not found or empty `/v1/models` (wildcard + Model Discovery)
 
-**Sintomo:** `model=...` risponde 404/model not found, oppure `/v1/models` non elenca i modelli attesi.
+**Symptom:** `model=...` responds 404/model not found, or `/v1/models` does not list the expected models.
 
-**Causa e soluzione:**
-- La config letta da LiteLLM è `/app/config.yaml` (bind mount di `/opt/arch/gateway/config.yaml`), non
-  `/app/.litellm/config.yaml`. Dopo ogni modifica:
-  `docker exec litellm python -c "import yaml; yaml.safe_load(open('/app/config.yaml'))"` e poi
-  `cd /opt/arch/gateway && docker compose restart litellm` (la config si rilegge al boot).
-- Rotte **wildcard**: una voce `model_name: "<prefisso>/*"` copre tutto il catalogo del provider
-  (11 provider con chiave: `freellmapi`, `gemini`, `groq`, `openrouter`, `nvidia_nim`, `mistral`, `minimax`,
-  `zai`, `huggingface`, `vercel_ai_gateway`, `opencode-zen`). La richiesta deve usare il nome completo
-  `model: "<prefisso>/<id-upstream>"` (es. `freellmapi/deepseek-v4.1-flash-1017`), non il solo id.
-- L'elenco in `/v1/models` per le rotte wildcard richiede `litellm_settings.check_provider_endpoint: true`
-  (Model Discovery, ~1420 modelli in ~3 s). Senza il flag la wildcard instrada ma non elenca.
-- Chiave virtuale con `models: ["*"]` → `/v1/models` vuoto (200, `data: []`): aggiornare a `models: []`
+**Cause and solution:**
+- The config read by LiteLLM is `/app/config.yaml` (bind mount of `/opt/arch/gateway/config.yaml`), not
+  `/app/.litellm/config.yaml`. After every change:
+  `docker exec litellm python -c "import yaml; yaml.safe_load(open('/app/config.yaml'))"` and then
+  `cd /opt/arch/gateway && docker compose restart litellm` (the config is re-read at boot).
+- **Wildcard** routes: an entry `model_name: "<prefix>/*"` covers the provider's entire catalog
+  (11 providers with a key: `freellmapi`, `gemini`, `groq`, `openrouter`, `nvidia_nim`, `mistral`, `minimax`,
+  `zai`, `huggingface`, `vercel_ai_gateway`, `opencode-zen`). The request must use the full name
+  `model: "<prefix>/<upstream-id>"` (e.g. `freellmapi/deepseek-v4.1-flash-1017`), not just the id.
+- The list in `/v1/models` for wildcard routes requires `litellm_settings.check_provider_endpoint: true`
+  (Model Discovery, ~1420 models in ~3 s). Without the flag the wildcard routes but does not list.
+- Virtual key with `models: ["*"]` → empty `/v1/models` (200, `data: []`): update to `models: []`
   (`POST /key/update`).
-- 402/403/429 su `provider/id` con routing corretto = credito/quota dell'account upstream (minimax, zai,
-  huggingface, vercel_ai_gateway, opencode-zen, mistral) o rate-limit free-tier di FreeLLMAPI: l'errore
-  LiteLLM cita `model group '<prefisso>/<id>'`.
-- Verifica rapida:
+- 402/403/429 on `provider/id` with correct routing = upstream account credit/quota (minimax, zai,
+  huggingface, vercel_ai_gateway, opencode-zen, mistral) or FreeLLMAPI free-tier rate limit: the LiteLLM
+  error mentions `model group '<prefix>/<id>'`.
+- Quick check:
   `curl -s http://127.0.0.1:3050/v1/models -H "Authorization: Bearer $MASTER_KEY" | python3 -c "import sys,json;print(len(json.load(sys.stdin)['data']))"`
-  e una chat su `model=auto` oppure `model=freellmapi/auto`.
+  and a chat on `model=auto` or `model=freellmapi/auto`.
 
-## Problemi Backup
+## Backup Problems
 
-### Backup fallisce
+### Backup fails
 
-**Sintomo:** Error "Permission denied" o "No space left"
+**Symptom:** "Permission denied" or "No space left" error
 
-**Soluzione:**
+**Solution:**
 ```bash
-# 1. Verifica spazio disco
+# 1. Check disk space
 df -h /opt/arch
 
-# 2. Verifica permessi
+# 2. Check permissions
 ls -la /opt/arch/backups/
 ls -la /opt/arch/secrets/
 
-# 3. Crea directory
+# 3. Create directories
 sudo mkdir -p /opt/arch/backups/{configs,data,knowledge}
 sudo chown agent:agent /opt/arch/backups -R
 sudo chmod 755 /opt/arch/backups
 
-# 4. Esegui backup manuale
+# 4. Run a manual backup
 source .env
 ./scripts/05-backup.sh --full --verbose
 ```
 
-### Ripristino fallito
+### Restore failed
 
-**Sintomo:** Database non si ripristina
+**Symptom:** Database does not restore
 
-**Soluzione:**
+**Solution:**
 ```bash
-# 1. Verifica file backup
+# 1. Check the backup file
 ls -la /opt/arch/backups/data/
 
-# 2. Controlla integrità
+# 2. Check integrity
 tar -tzf /opt/arch/backups/full/latest.tar.gz | head
 
-# 3. Ripristino graduale
-# Prima config, poi dati
+# 3. Gradual restore
+# Config first, then data
 
-# 4. Log ripasso
+# 4. Review logs
 docker compose logs db-postgres | tail -50
 ```
 
-## Problemi Tunneling IDE
+## IDE Tunneling Problems
 
-### VS Code non si connette
+### VS Code does not connect
 
-**Sintomo:** "Server execution failed" o timeout
+**Symptom:** "Server execution failed" or timeout
 
-**Soluzione:**
+**Solution:**
 ```bash
-# 1. Test connessione SSH
+# 1. Test the SSH connection
 ssh -v -F config/ssh-config dev-vscode
 
-# 2. Verifica porta nel container
+# 2. Check the port in the container
 docker exec dev ss -tlnp | grep 8081
 
-# 3. Controlla forward
+# 3. Check forward
 cat /proc/sys/net/ipv4/ip_forward
 
-# 4. Riavvia tunnel
+# 4. Restart the tunnel
 ssh -O exit dev-tunnel 2>/dev/null || true
 ssh -F config/ssh-config dev-tunnel
 ```
 
 ### Orca AppImage disconnect
 
-**Sintomo:** Connessione persa dopo poco tempo
+**Symptom:** Connection lost after a short time
 
-**Soluzione:**
+**Solution:**
 ```bash
-# 1. Aumenta timeout SSH
-# In config/ssh-config aggiungi:
+# 1. Increase the SSH timeout
+# In config/ssh-config add:
 # ServerAliveInterval 30
 # ServerAliveCountMax 3
 
-# 2. Verifica keepalive
+# 2. Check keepalive
 sudo sysctl net.core.somaxconn=65535
 
-# 3. Riavvia tunnel Orca
+# 3. Restart the Orca tunnel
 ./config/orca-setup.sh
 ```
 
-## Problemi Caddy/TLS
+## Caddy/TLS Problems
 
-### Certificato non si genera
+### Certificate not generated
 
-**Sintomo:** "tls: failed to obtain certificate"
+**Symptom:** "tls: failed to obtain certificate"
 
-**Soluzione:**
+**Solution:**
 ```bash
-# 1. Verifica DNS
+# 1. Check DNS
 dig CNAME git.lab.danielemaraschi.it
 
-# 2. Verifica deSEC token
+# 2. Check the deSEC token
 cat /opt/arch/secrets/le_desec_token | head -c 20
 
-# 3. Logs Caddy
+# 3. Caddy logs
 docker compose logs caddy
 
-# 4. Forza rinnovo
+# 4. Force renewal
 docker exec caddy reload --config /etc/caddy/Caddyfile
 
-# 5. Controlla file Caddyfile
+# 5. Check the Caddyfile
 cat /opt/arch/devel/workspace/myrepos/ai-devel-lab/containers/caddy/Caddyfile
 ```
 
 ### Mixed Content Error
 
-**Sintomo:** "Your connection is not private"
+**Symptom:** "Your connection is not private"
 
-**Soluzione:**
+**Solution:**
 ```bash
-# 1. Verifica porte
+# 1. Check ports
 docker compose port caddy 4430
 
-# 2. Controlla HTTP->HTTPS redirect
-# Assicurati Caddyfile ha TLS configurato
+# 2. Check the HTTP->HTTPS redirect
+# Make sure the Caddyfile has TLS configured
 
-# 3. Pulisci cache browser
-# esegui: docker system prune -a
+# 3. Clear the browser cache
+# run: docker system prune -a
 ```
 
-## Problemi Multica
+## Multica Problems
 
-### Agenti non si registrano
+### Agents do not register
 
-**Sintomo:** Agent appare offline in pannello
+**Symptom:** Agent appears offline in the panel
 
-**Soluzione:**
+**Solution:**
 ```bash
-# 1. Verifica backend
+# 1. Check the backend
 curl http://localhost:8080/health
 
-# 2. Verifica DB
+# 2. Check the DB
 docker exec multica-db pg_isready
 
-# 3. Logs agenti
+# 3. Agent logs
 docker logs opencode
 docker logs codex
 docker logs hermes
 
-# 4. Riavvia
+# 4. Restart
 docker compose restart multica-backend
 ```
 
-## Debug System-wide
+## System-wide Debug
 
-### Script di debug unificato
+### Unified debug script
 
 ```bash
 #!/bin/bash
 # debug-all.sh
 
-echo "=== Sistema ==="
+echo "=== System ==="
 uname -a
 docker --version
 docker compose version
 
-echo "=== Rete ==="
+echo "=== Network ==="
 tailscale status
 docker network ls | grep ai-devel-lab
 
-echo "=== Contineri ==="
+echo "=== Containers ==="
 docker compose ps
 
-echo "=== Spazio ==="
+echo "=== Space ==="
 df -h /opt/arch
 docker system df
 
-echo "=== Memoria ==="
+echo "=== Memory ==="
 free -h
 
-echo "=== Logs recenti ==="
+echo "=== Recent logs ==="
 for svc in caddy gitea litellm dev; do
     echo "--- $svc ---"
     docker compose logs --tail=5 $svc
 done
 ```
 
-### Comandi utili
+### Useful commands
 
 ```bash
-# Debug Docker
-docker system df                    # Spazio
-docker inspect <container>         # Dettagli container
-docker exec -it <container> bash   # Shell container
+# Docker debug
+docker system df                    # Space
+docker inspect <container>         # Container details
+docker exec -it <container> bash   # Container shell
 
-# Debug rete
+# Network debug
 docker network inspect <network>
 ip addr show
 tailscale status
 
-# Debug file
+# File debug
 ls -la /opt/arch/secrets/
 df -h /opt/arch
 ```
 
-## Contatti e Supporto
+## Contacts and Support
 
-Se i problemi persistono:
+If the problems persist:
 
-1. **Verifica stato servizi:** `docker compose ps`
-2. **Controlla log:** `docker compose logs <service>`
-3. **Verifica documentazione:** `docs/TROUBLESHOOTING.md`
-4. **Aggiorna:** `./scripts/04-aggiornamenti.sh`
+1. **Check service state:** `docker compose ps`
+2. **Check logs:** `docker compose logs <service>`
+3. **Check the documentation:** `docs/TROUBLESHOOTING.md`
+4. **Update:** `./scripts/04-aggiornamenti.sh`
 5. **Backup:** `./scripts/05-backup.sh --full`

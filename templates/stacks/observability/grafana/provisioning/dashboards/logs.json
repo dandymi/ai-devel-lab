@@ -16,7 +16,7 @@
     {
       "id": 1,
       "type": "stat",
-      "title": "Righe log (5m)",
+      "title": "Log lines (5m)",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -60,7 +60,7 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "Righe con error (5m)",
+      "title": "Lines with error (5m)",
       "gridPos": {
         "x": 8,
         "y": 0,
@@ -104,7 +104,7 @@
     {
       "id": 3,
       "type": "stat",
-      "title": "Container con log (5m)",
+      "title": "Containers with logs (5m)",
       "gridPos": {
         "x": 16,
         "y": 0,
@@ -148,7 +148,7 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Volume log per container",
+      "title": "Log volume per container",
       "gridPos": {
         "x": 0,
         "y": 4,
@@ -193,7 +193,7 @@
     {
       "id": 5,
       "type": "logs",
-      "title": "Log dei container",
+      "title": "Container logs",
       "gridPos": {
         "x": 0,
         "y": 10,
@@ -261,7 +261,7 @@
       {
         "name": "search",
         "type": "textbox",
-        "label": "Filtro testo",
+        "label": "Text filter",
         "query": "",
         "current": {
           "text": "",

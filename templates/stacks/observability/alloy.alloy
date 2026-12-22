@@ -1,4 +1,4 @@
-// Alloy: raccoglie i log di tutti i container Docker e li invia a Loki.
+// Alloy: collects logs from all Docker containers and sends them to Loki.
 discovery.docker "containers" {
   host             = "unix:///var/run/docker.sock"
   refresh_interval = "30s"

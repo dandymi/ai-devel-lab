@@ -1,21 +1,21 @@
 #!/bin/bash
 # ============================================================================
 # ai-devel-lab/script/06-knowledge-shared.sh
-# Sincronizza knowledge condivisa con Git
+# Sync shared knowledge with Git
 # ============================================================================
 # 
-# Uso: source .env && ./scripts/06-knowledge-shared.sh
+# Usage: source .env && ./scripts/06-knowledge-shared.sh
 # 
-# Sincronizza:
-# - Skill degli agenti
-# - Script di gestione
-# - Knowledge condivisa
-# - Documentazione
+# Syncs:
+# - Agent skills
+# - Management scripts
+# - Shared knowledge
+# - Documentation
 # ============================================================================
 
 set -euo pipefail
 
-# Colori output
+# Output colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -25,7 +25,7 @@ log_info() { echo -e "${GREEN}[INFO]${NC} $1"; }
 log_warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
-# Parametri
+# Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
 PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
 KNOWLEDGE_PATH="${KNOWLEDGE_PATH:-$LAB_ROOT/devel/workspace/.agents/skills/ai-lab-dm}"
@@ -42,27 +42,27 @@ check_env() {
     done
     
     if [[ ${#missing[@]} -gt 0 ]]; then
-        log_error "Variabili mancanti in .env: ${missing[*]}"
+        log_error "Missing variables in .env: ${missing[*]}"
         exit 1
     fi
 }
 
-# Aggiorna skill del lab
+# Update lab skills
 update_lab_skills() {
-    log_info "Aggiornamento skill del lab..."
+    log_info "Updating lab skills..."
     
     cd "$KNOWLEDGE_PATH"
     
     # Git status
     if git rev-parse --git-dir > /dev/null 2>&1; then
-        log_info "Repo git trovata"
+        log_info "Git repo found"
     else
-        log_warn "Inizializzo repo git..."
+        log_warn "Initializing git repo..."
         git init
         git remote add origin "http://gitea:3000/admin/knowledge.git"
     fi
     
-    # Aggiungi file
+    # Add files
     git add -A
     
     # Commit
@@ -71,38 +71,38 @@ update_lab_skills() {
         git commit -m "$msg"
         log_info "Commit: $msg"
     else
-        log_info "Nessun cambiamento"
+        log_info "No changes"
     fi
 }
 
-# Push su Gitea/Git
+# Push to Gitea/Git
 push_knowledge() {
-    log_info "Push knowledge su Git..."
+    log_info "Pushing knowledge to Git..."
     
     cd "$KNOWLEDGE_PATH"
     
     git push origin main 2>/dev/null || {
-        log_warn "Push fallito - verifica credenziali Git"
+        log_warn "Push failed - check Git credentials"
         git remote -v
     }
 }
 
-# Sync script ai-lab-dm
+# Sync ai-lab-dm script
 sync_lab_project() {
-    log_info "Sync progetto ai-devel-lab..."
+    log_info "Syncing ai-devel-lab project..."
     
     cd "$PROJECT_PATH"
     
     # Git status
     if git rev-parse --git-dir > /dev/null 2>&1; then
-        log_info "Repo git progetto trovata"
+        log_info "Project git repo found"
     else
-        log_warn "Inizializzo repo git per progetto..."
+        log_warn "Initializing git repo for project..."
         git init
         git remote add origin "http://gitea:3000/admin/ai-devel-lab.git"
     fi
     
-    # Aggiungi file (escludi .env)
+    # Add files (exclude .env)
     git add .
     git rm --cached .env 2>/dev/null || true
     
@@ -115,15 +115,15 @@ sync_lab_project() {
     
     # Push
     git push origin main 2>/dev/null || {
-        log_warn "Push fallito - verifica credenziali Git"
+        log_warn "Push failed - check Git credentials"
     }
 }
 
-# Aggiorna repository condivisi
+# Update shared repositories
 update_shared_repos() {
-    log_info "Aggiornamento repository condivisi..."
+    log_info "Updating shared repositories..."
     
-    # Lista repo agenti
+    # List of agent repos
     local agent_repos=(
         "lab-bootstrap"
         "lab-service-management"
@@ -139,7 +139,7 @@ update_shared_repos() {
     )
     
     for repo in "${agent_repos[@]}"; do
-        log_info "Aggiorno $repo..."
+        log_info "Updating $repo..."
         
         if [[ -d "$KNOWLEDGE_PATH/$repo" ]]; then
             cd "$KNOWLEDGE_PATH/$repo"
@@ -151,9 +151,9 @@ update_shared_repos() {
     done
 }
 
-# Crea pull request
+# Create pull request
 create_pull_request() {
-    log_info "Creazione pull request..."
+    log_info "Creating pull request..."
     
     cd "$KNOWLEDGE_PATH"
     
@@ -163,9 +163,9 @@ create_pull_request() {
     update_lab_skills
     push_knowledge
     
-    # Crea PR (richiede credenziali)
-    log_info "Branch creato: $branch"
-    log_info "Crea PR manualmente su Gitea/GitHub"
+    # Create PR (requires credentials)
+    log_info "Branch created: $branch"
+    log_info "Create PR manually on Gitea/GitHub"
 }
 
 # Main
@@ -181,7 +181,7 @@ main() {
     update_shared_repos
     
     log_info "=========================================="
-    log_info " Knowledge sincronizzata!"
+    log_info " Knowledge synced!"
     log_info "=========================================="
 }
 

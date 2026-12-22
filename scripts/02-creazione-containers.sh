@@ -1,24 +1,24 @@
 #!/bin/bash
 # ============================================================================
 # ai-devel-lab/script/02-creazione-containers.sh
-# Deploy stack Docker per ai-devel-lab
+# Deploy Docker stack for ai-devel-lab
 # ============================================================================
 # 
-# Uso: source .env && ./scripts/02-creazione-containers.sh
+# Usage: source .env && ./scripts/02-creazione-containers.sh
 # 
-# Crea deploy:
-# - Caddy reverse proxy con TLS ACME
-# - Gitea registry Git
-# - LiteLLM router per provider LLM
-# - FreeLLMAPI proxy API
-# - Dev Box con tool di sviluppo
-# - Vaultwarden per segreti
-# - Portainer per monitoraggio
+# Creates deploy:
+# - Caddy reverse proxy with ACME TLS
+# - Gitea Git registry
+# - LiteLLM router for LLM providers
+# - FreeLLMAPI API proxy
+# - Dev Box with development tools
+# - Vaultwarden for secrets
+# - Portainer for monitoring
 # ============================================================================
 
 set -euo pipefail
 
-# Colori output
+# Output colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -28,7 +28,7 @@ log_info() { echo -e "${GREEN}[INFO]${NC} $1"; }
 log_warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
-# Parametri
+# Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
 PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
 SECRETS_PATH="${SECRETS_PATH:-$LAB_ROOT/secrets}"
@@ -50,16 +50,16 @@ check_env() {
     done
     
     if [[ ${#missing[@]} -gt 0 ]]; then
-        log_error "Variabili mancanti in .env: ${missing[*]}"
+        log_error "Missing variables in .env: ${missing[*]}"
         exit 1
     fi
 }
 
-# Crea docker-compose.yml parametrizzato
+# Create parameterized docker-compose.yml
 create_docker_compose() {
-    log_info "Generazione docker-compose.yml..."
+    log_info "Generating docker-compose.yml..."
     
-    # Converti SUBDOMAINS in array
+    # Convert SUBDOMAINS to array
     IFS=',' read -ra SUBDOMAIN_ARRAY <<< "$SUBDOMAINS"
     
     local caddy_labels=""
@@ -98,7 +98,7 @@ services:
       - le_desec_token
 
   # ===========================================
-  # GITEA - Registry Git
+  # GITEA - Git Registry
   # ===========================================
   gitea:
     image: gitea/gitea:1
@@ -143,7 +143,7 @@ services:
       retries: 5
 
   # ===========================================
-  # LITELLM - Router LLM
+  # LITELLM - LLM Router
   # ===========================================
   litellm:
     image: litellm/text-proxy:1.0.0
@@ -162,7 +162,7 @@ services:
       - freellmapi
 
   # ===========================================
-  # FREEMAPPI - Proxy API Provider LLM
+  # FREEMAPPI - LLM Provider API Proxy
   # ===========================================
   freellmapi:
     image: freellmapi/freellmapi:latest
@@ -179,7 +179,7 @@ services:
       - agents
 
   # ===========================================
-  # DEV BOX - ADE + Strumenti Sviluppo
+  # DEV BOX - ADE + Development Tools
   # ===========================================
   dev:
     image: node:20-bullseye
@@ -202,7 +202,7 @@ services:
     entrypoint: ["/bin/bash"]
 
   # ===========================================
-  # VAULTWARDEN - Gestione Segreti
+  # VAULTWARDEN - Secret Management
   # ===========================================
   vaultwarden:
     image: vaultwarden/server:alpine
@@ -220,7 +220,7 @@ services:
       - infra
 
   # ===========================================
-  # PORTAINER - Monitoraggio
+  # PORTAINER - Monitoring
   # ===========================================
   portainer:
     image: portainer/portainer-ce:2
@@ -235,7 +235,7 @@ services:
       - infra
 
   # ===========================================
-  # MULTICA BACKEND - Orchestrazione Agent
+  # MULTICA BACKEND - Agent Orchestration
   # ===========================================
   multica-db:
     image: postgres:16-alpine
@@ -296,31 +296,31 @@ secrets:
     file: /opt/arch/secrets/le_desec_token
 COMPOSE_EOF
 
-    # Parametrizza la radice del lab nel compose generato
+    # Parameterize the lab root in the generated compose file
     sed -i "s|/opt/arch|$LAB_ROOT|g" "$PROJECT_PATH/docker-compose.yml"
 
-    log_info "docker-compose.yml generato"
+    log_info "docker-compose.yml generated"
 }
 
-# Crea Caddyfile
+# Create Caddyfile
 create_caddyfile() {
-    log_info "Generazione Caddyfile..."
+    log_info "Generating Caddyfile..."
     
     mkdir -p "$PROJECT_PATH/containers/caddy"
     
-    # Converti SUBDOMAINS in array
+    # Convert SUBDOMAINS to array
     IFS=',' read -ra SUBDOMAIN_ARRAY <<< "$SUBDOMAINS"
     
     cat > "$PROJECT_PATH/containers/caddy/Caddyfile" << CADDY_EOF
 # ===========================================
-# Caddyfile per ai-devel-lab
+# Caddyfile for ai-devel-lab
 # ===========================================
-# Dominio principale
+# Main domain
 $DOMAIN {
     reverse_proxy localhost:8081
     encode gzip
     
-    # ACME con deSEC
+    # ACME with deSEC
     tls {
         ca dns desec {
             email daniele.maraschi@gmail.com
@@ -331,11 +331,11 @@ $DOMAIN {
 
 CADDY_EOF
 
-    # Aggiungi sottodomini
+    # Add subdomains
     for subdomain in "${SUBDOMAIN_ARRAY[@]}"; do
         subdomain=$(echo "$subdomain" | tr -d ' ')
         cat >> "$PROJECT_PATH/containers/caddy/Caddyfile" << SUBDOMAIN_EOF
-# Sottodominio: $subdomain
+# Subdomain: $subdomain
 ${subdomain}.${DOMAIN} {
     reverse_proxy localhost:3000
     encode gzip
@@ -351,12 +351,12 @@ ${subdomain}.${DOMAIN} {
 SUBDOMAIN_EOF
     done
     
-    log_info "Caddyfile generato"
+    log_info "Caddyfile generated"
 }
 
-# Genera segreti Docker
+# Generate Docker secrets
 generate_secrets() {
-    log_info "Generazione segreti Docker..."
+    log_info "Generating Docker secrets..."
     
     local secrets_dir="$SECRETS_PATH"
     
@@ -364,36 +364,36 @@ generate_secrets() {
     if [[ ! -f "$secrets_dir/db_postgres_password" ]]; then
         openssl rand -base64 32 > "$secrets_dir/db_postgres_password"
         chmod 600 "$secrets_dir/db_postgres_password"
-        log_info "Generato db_postgres_password"
+        log_info "Generated db_postgres_password"
     fi
     
     # Multica DB Password
     if [[ ! -f "$secrets_dir/multica_db_password" ]]; then
         openssl rand -base64 32 > "$secrets_dir/multica_db_password"
         chmod 600 "$secrets_dir/multica_db_password"
-        log_info "Generato multica_db_password"
+        log_info "Generated multica_db_password"
     fi
     
     # Vault Admin Token
     if [[ ! -f "$secrets_dir/vault_admin_token" ]]; then
         openssl rand -base64 32 > "$secrets_dir/vault_admin_token"
         chmod 600 "$secrets_dir/vault_admin_token"
-        log_info "Generato vault_admin_token"
+        log_info "Generated vault_admin_token"
     fi
     
     # deSEC API Token
     if [[ ! -f "$secrets_dir/le_desec_token" ]]; then
-        log_warn "DESEC_TOKEN non trovato in .env"
-        log_warn "Esegui: echo 'TUO_TOKEN_DESEC' > $secrets_dir/le_desec_token"
-        log_warn "Poi: chmod 600 $secrets_dir/le_desec_token"
+        log_warn "DESEC_TOKEN not found in .env"
+        log_warn "Run: echo 'YOUR_DESEC_TOKEN' > $secrets_dir/le_desec_token"
+        log_warn "Then: chmod 600 $secrets_dir/le_desec_token"
     else
-        log_info "Token deSEC già presente"
+        log_info "deSEC token already present"
     fi
 }
 
-# Inizializza container vuoti
+# Initialize empty containers
 init_containers() {
-    log_info "Inizializzazione cartelle container..."
+    log_info "Initializing container directories..."
     
     local containers=(
         "gitea"
@@ -407,20 +407,20 @@ init_containers() {
     
     for container in "${containers[@]}"; do
         mkdir -p "$PROJECT_PATH/containers/$container"
-        log_info "Cartella $container creata"
+        log_info "Directory $container created"
     done
 }
 
 # Deploy Docker
 deploy_containers() {
-    log_info "Avvio stack Docker..."
+    log_info "Starting Docker stack..."
     
     cd "$PROJECT_PATH"
     
-    # Pull immagini
+    # Pull images
     docker compose pull
     
-    # Crea reti
+    # Create networks
     docker compose network create "${PROJECT_NAME:-ai-devel-lab}_infra" 2>/dev/null || true
     docker compose network create "${PROJECT_NAME:-ai-devel-lab}_common" 2>/dev/null || true
     docker compose network create "${PROJECT_NAME:-ai-devel-lab}_devel" 2>/dev/null || true
@@ -429,10 +429,10 @@ deploy_containers() {
     # Deploy
     docker compose up -d
     
-    log_info "Stack Docker avviato"
+    log_info "Docker stack started"
     
-    # Attendi container essenziali
-    log_info "Attendendo container essenziali..."
+    # Wait for essential containers
+    log_info "Waiting for essential containers..."
     sleep 10
     
     docker compose ps
@@ -441,7 +441,7 @@ deploy_containers() {
 # Main
 main() {
     log_info "=========================================="
-    log_info " ai-devel-lab - Creazione containers"
+    log_info " ai-devel-lab - Container creation"
     log_info "=========================================="
     
     check_env
@@ -452,15 +452,15 @@ main() {
     deploy_containers
     
     log_info "=========================================="
-    log_info " Creazione containers completata!"
+    log_info " Container creation complete!"
     log_info "=========================================="
     log_info ""
-    log_info "Verifica:"
+    log_info "Verify:"
     log_info "  docker compose ps"
     log_info ""
-    log_info "Accessi:"
+    log_info "Access:"
     log_info "  Caddy (HTTPS): https://$DOMAIN"
-    log_info "  Gitea: http://git.$DOMAIN (porta 3000 interna)"
+    log_info "  Gitea: http://git.$DOMAIN (internal port 3000)"
     log_info "  Portainer: http://$SERVER_IP:9000"
     log_info "  Vaultwarden: http://vault.$DOMAIN"
 }

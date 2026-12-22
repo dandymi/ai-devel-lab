@@ -1,10 +1,10 @@
 #!/bin/bash
 # ============================================================================
 # ai-devel-lab/scripts/10-observability.sh
-# Deploy e gestione dello stack osservabilita':
+# Deploy and manage the observability stack:
 #   prometheus, node-exporter, cadvisor, loki, alloy, grafana
 #
-# Uso: source .env && ./scripts/10-observability.sh [deploy|status|logs|restart|down]
+# Usage: source .env && ./scripts/10-observability.sh [deploy|status|logs|restart|down]
 # ============================================================================
 set -euo pipefail
 
@@ -19,7 +19,7 @@ MONITORING_DIR="${MONITORING_DIR:-$LAB_ROOT/monitoring}"
 TEMPLATES_SRC="$PROJECT_PATH/templates/stacks/observability"
 ACTION="${1:-deploy}"
 
-[ -d "$TEMPLATES_SRC" ] || { log_error "Template osservabilita' mancanti: $TEMPLATES_SRC"; exit 1; }
+[ -d "$TEMPLATES_SRC" ] || { log_error "Missing observability templates: $TEMPLATES_SRC"; exit 1; }
 
 prepare_dir() {
     mkdir -p "$MONITORING_DIR/data/prometheus" "$MONITORING_DIR/data/loki" \
@@ -30,7 +30,7 @@ prepare_dir() {
     cp -a "$TEMPLATES_SRC/grafana/provisioning" "$MONITORING_DIR/grafana/"
     if [ ! -f "$MONITORING_DIR/.env" ]; then
         ( umask 077; printf 'GF_SECURITY_ADMIN_PASSWORD=%s\n' "$(openssl rand -hex 16)" > "$MONITORING_DIR/.env" )
-        log_info "Generata password admin Grafana in $MONITORING_DIR/.env (600)"
+        log_info "Generated Grafana admin password in $MONITORING_DIR/.env (600)"
     fi
 }
 
@@ -39,7 +39,7 @@ case "$ACTION" in
         prepare_dir
         cd "$MONITORING_DIR"
         docker compose up -d
-        log_info "Stack osservabilita' avviato: Grafana http://127.0.0.1:3300 (grafana.\$DOMAIN), Prometheus :9090, Loki :3100"
+        log_info "Observability stack started: Grafana http://127.0.0.1:3300 (grafana.\$DOMAIN), Prometheus :9090, Loki :3100"
         ;;
     status)
         cd "$MONITORING_DIR"
@@ -61,6 +61,6 @@ case "$ACTION" in
         cd "$MONITORING_DIR"; docker compose down
         ;;
     *)
-        log_error "Azione sconosciuta: $ACTION"
-        echo "Usa: deploy|status|logs|restart|down"; exit 2 ;;
+        log_error "Unknown action: $ACTION"
+        echo "Use: deploy|status|logs|restart|down"; exit 2 ;;
 esac

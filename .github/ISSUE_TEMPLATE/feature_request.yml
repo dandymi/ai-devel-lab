@@ -1,17 +1,17 @@
 name: Feature request
-description: Proponi una nuova funzionalità o un miglioramento
+description: Propose a new feature or an improvement
 labels: [enhancement]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Problema / esigenza
+      label: Problem / need
     validations:
       required: true
   - type: textarea
     id: solution
     attributes:
-      label: Soluzione proposta
+      label: Proposed solution
     validations:
       required: true
   - type: dropdown
@@ -24,8 +24,8 @@ body:
         - docs
         - knowledge
         - ci
-        - altro
+        - other
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternative considerate
+      label: Alternatives considered

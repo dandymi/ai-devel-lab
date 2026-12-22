@@ -1,24 +1,24 @@
-# Uso da postazione client (Linux, macOS, Windows)
+# Usage from a client workstation (Linux, macOS, Windows)
 
-Il progetto puo' essere usato in due modi:
+The project can be used in two ways:
 
-- **Sul VPS** (modalita' `local`): il repository sta in `/opt/arch/devel/workspace/myrepos/ai-devel-lab`
-  e gli script girano direttamente sulla macchina.
-- **Da una postazione** (modalita' `remote`): si clona il repository in locale e il comando
-  `ai-devel-lab` (file `bin/ai-devel-lab`) esegue gli script sul VPS via SSH. I parametri
-  di connessione stanno in `.env`: `SERVER_NAME`, `SSH_HOST`, `SSH_USER`, `SSH_PORT`, `SSH_KEY`,
-  `SERVER_IP`; la radice del lab e' `LAB_ROOT` (default `/opt/arch`) con `WORKSPACE_PATH` e `PROJECT_PATH`.
+- **On the VPS** (`local` mode): the repository lives in `/opt/arch/devel/workspace/myrepos/ai-devel-lab`
+  and the scripts run directly on the machine.
+- **From a workstation** (`remote` mode): clone the repository locally and the command
+  `ai-devel-lab` (file `bin/ai-devel-lab`) runs the scripts on the VPS via SSH. The connection
+  parameters are in `.env`: `SERVER_NAME`, `SSH_HOST`, `SSH_USER`, `SSH_PORT`, `SSH_KEY`,
+  `SERVER_IP`; the lab root is `LAB_ROOT` (default `/opt/arch`) with `WORKSPACE_PATH` and `PROJECT_PATH`.
 
-La modalita' viene rilevata automaticamente: se il progetto e' sotto `LAB_ROOT` parte in `local`,
-altrimenti in `remote`. Si puo' forzare con `LAB_MODE=local|remote` nel `.env`.
+The mode is detected automatically: if the project is under `LAB_ROOT` it starts in `local`,
+otherwise in `remote`. It can be forced with `LAB_MODE=local|remote` in `.env`.
 
-## Requisiti comuni
+## Common requirements
 
-- Accesso al server: se `NETWORK_MODE=tailscale` (consigliato) serve il client connesso alla tailnet dove vive il VPS; se `NETWORK_MODE=direct` basta la raggiungibilità SSH di `SERVER_IP` (IP/hostname pubblico), senza Tailscale.
-- Chiave SSH per l'utente `agent` del server (es. `~/.ssh/ed25519.hostinger.agent`).
-- `git`, `ssh` e `bash`.
+- Server access: with `NETWORK_MODE=tailscale` (recommended) you need the client connected to the tailnet where the VPS lives; with `NETWORK_MODE=direct` SSH reachability of `SERVER_IP` (public IP/hostname) is enough, without Tailscale.
+- SSH key for the server's `agent` user (e.g. `~/.ssh/ed25519.hostinger.agent`).
+- `git`, `ssh` and `bash`.
 
-Test rapido della connessione:
+Quick connection test:
 
 ```bash
 ssh -i ~/.ssh/ed25519.hostinger.agent agent@100.89.99.65 'hostname && docker ps --format "{{.Names}}" | head'
@@ -31,24 +31,24 @@ git clone <url-repo> ai-devel-lab
 cd ai-devel-lab
 cp config/config.example.env .env
 chmod 600 .env
-# imposta SSH_KEY, SSH_USER, SSH_HOST, PROJECT_PATH nel .env
-make install            # opzionale: ai-devel-lab in ~/.local/bin
-./bin/ai-devel-lab      # oppure ai-devel-lab
+# set SSH_KEY, SSH_USER, SSH_HOST, PROJECT_PATH in .env
+make install            # optional: ai-devel-lab in ~/.local/bin
+./bin/ai-devel-lab      # or ai-devel-lab
 ```
 
 ## macOS
 
-Stessi passi di Linux. Bash di sistema (3.2) e' supportato dallo script.
-Se la chiave SSH e' in un formato non gradito da ssh, verifica con `ssh -v`.
+Same steps as Linux. The system bash (3.2) is supported by the script.
+If the SSH key is in a format ssh does not like, check with `ssh -v`.
 
 ## Windows
 
-Sono supportate due strade:
+Two paths are supported:
 
-### 1) Git Bash (consigliata, nessuna VM)
+### 1) Git Bash (recommended, no VM)
 
-1. Installa [Git for Windows](https://git-scm.com/download/win) (include Git Bash e `ssh`).
-2. Apri **Git Bash** e clona il repository:
+1. Install [Git for Windows](https://git-scm.com/download/win) (includes Git Bash and `ssh`).
+2. Open **Git Bash** and clone the repository:
 
    ```bash
    git clone <url-repo> ai-devel-lab
@@ -58,33 +58,33 @@ Sono supportate due strade:
    ./bin/ai-devel-lab
    ```
 
-   Da PowerShell/cmd puoi anche usare il wrapper:
+   From PowerShell/cmd you can also use the wrapper:
 
    ```powershell
-   .\bin\ai-devel-lab.ps1        # trova Git Bash o WSL e avvia il CLI
-   .\bin\ai-devel-lab.cmd        # doppio clic / cmd
+   .\bin\ai-devel-lab.ps1        # finds Git Bash or WSL and starts the CLI
+   .\bin\ai-devel-lab.cmd        # double click / cmd
    ```
 
 ### 2) WSL (Windows Subsystem for Linux)
 
 ```bash
 wsl --install -d Ubuntu
-# dentro WSL:
+# inside WSL:
 git clone <url-repo> ai-devel-lab && cd ai-devel-lab
 cp config/config.example.env .env
 ./bin/ai-devel-lab
 ```
 
-Il wrapper `ai-devel-lab.ps1` usa WSL automaticamente se Git Bash non e' presente.
+The `ai-devel-lab.ps1` wrapper uses WSL automatically if Git Bash is not present.
 
-### Chiave SSH su Windows
+### SSH key on Windows
 
-- In Git Bash: `~/.ssh/ed25519.hostinger.agent` e' `C:\Users\<nome>\.ssh\ed25519.hostinger.agent`.
-- Imposta `SSH_KEY="C:/Users/<nome>/.ssh/ed25519.hostinger.agent"` nel `.env` (forward slash)
-  oppure usa `~/.ssh/ed25519.hostinger.agent`.
-- In PowerShell (OpenSSH nativo): `ssh -i $env:USERPROFILE\.ssh\ed25519.hostinger.agent agent@<SERVER_IP>` (`SERVER_IP` del proprio `.env`).
+- In Git Bash: `~/.ssh/ed25519.hostinger.agent` is `C:\Users\<name>\.ssh\ed25519.hostinger.agent`.
+- Set `SSH_KEY="C:/Users/<name>/.ssh/ed25519.hostinger.agent"` in `.env` (forward slash)
+  or use `~/.ssh/ed25519.hostinger.agent`.
+- In PowerShell (native OpenSSH): `ssh -i $env:USERPROFILE\.ssh\ed25519.hostinger.agent agent@<SERVER_IP>` (`SERVER_IP` from your `.env`).
 
-## Uso non interattivo
+## Non-interactive usage
 
 ```bash
 ai-devel-lab status
@@ -93,8 +93,8 @@ ai-devel-lab json
 ai-devel-lab doctor
 ```
 
-## State e configurazione
+## State and configuration
 
-- `config/lab-state.json`: stato corrente (client, modalita', server, raggiungibilita', container, passi),
-  aggiornato dal CLI a ogni apertura del menu e dopo ogni azione.
-- `.env`: parametri (vedi `config/config.example.env`). Non va committato.
+- `config/lab-state.json`: current state (client, mode, server, reachability, containers, steps),
+  updated by the CLI at every menu opening and after every action.
+- `.env`: parameters (see `config/config.example.env`). Must not be committed.

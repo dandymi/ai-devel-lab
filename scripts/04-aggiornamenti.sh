@@ -1,21 +1,21 @@
 #!/bin/bash
 # ============================================================================
 # ai-devel-lab/script/04-aggiornamenti.sh
-# Aggiornamento componenti dell'ambiente
+# Environment component updates
 # ============================================================================
 # 
-# Uso: source .env && ./scripts/04-aggiornamenti.sh
+# Usage: source .env && ./scripts/04-aggiornamenti.sh
 # 
-# Aggiorna:
-# - Immagini Docker
-# - Tool nel dev box
-# - Configurazioni
+# Updates:
+# - Docker images
+# - Dev box tools
+# - Configurations
 # - Knowledge sync
 # ============================================================================
 
 set -euo pipefail
 
-# Colori output
+# Output colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -25,7 +25,7 @@ log_info() { echo -e "${GREEN}[INFO]${NC} $1"; }
 log_warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
-# Parametri
+# Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
 PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
 MONITORING_DIR="${MONITORING_DIR:-$LAB_ROOT/monitoring}"
@@ -43,48 +43,48 @@ check_env() {
     done
     
     if [[ ${#missing[@]} -gt 0 ]]; then
-        log_error "Variabili mancanti in .env: ${missing[*]}"
+        log_error "Missing variables in .env: ${missing[*]}"
         exit 1
     fi
 }
 
-# Aggiorna immagini Docker
+# Update Docker images
 update_docker_images() {
-    log_info "Aggiornamento immagini Docker..."
+    log_info "Updating Docker images..."
     
     cd "$PROJECT_PATH"
     
-    # Pull ultime versioni
+    # Pull latest versions
     docker compose pull
     
     # Restart containers
     docker compose up -d --remove-orphans
     
-    log_info "Immagini Docker aggiornate"
+    log_info "Docker images updated"
 }
 
-# Aggiorna stack aggiuntivi (osservabilita, ci)
+# Update extra stacks (observability, ci)
 update_extra_stacks() {
     local dir name
     for dir in "$MONITORING_DIR" "$CI_DIR"; do
         [ -f "$dir/docker-compose.yml" ] || continue
         name="$(basename "$dir")"
-        log_info "Aggiornamento stack $name..."
+        log_info "Updating stack $name..."
         if ( cd "$dir" && docker compose pull && docker compose up -d --remove-orphans ); then
-            log_info "Stack $name aggiornato"
+            log_info "Stack $name updated"
         else
-            log_warn "Aggiornamento stack $name fallito"
+            log_warn "Stack $name update failed"
         fi
     done
 }
 
-# Aggiorna tool nel dev box
+# Update dev box tools
 update_dev_tools() {
-    log_info "Aggiornamento tool dev box..."
+    log_info "Updating dev box tools..."
     
-    # Esegui dentro il container dev
+    # Run inside the dev container
     docker exec -it "$DEV_BOX_NAME" bash -c '
-        echo "Aggiornando tool di sviluppo..."
+        echo "Updating development tools..."
         
         # Python tools
         pip install --upgrade pip uv 2>/dev/null || true
@@ -97,42 +97,42 @@ update_dev_tools() {
         # System update
         apt-get update -qq && apt-get upgrade -y -qq 2>/dev/null || true
         
-        echo "Tool aggiornati"
+        echo "Tools updated"
     '
     
-    log_info "Tool dev box aggiornati"
+    log_info "Dev box tools updated"
 }
 
-# Aggiorna LiteLLM
+# Update LiteLLM
 update_litellm() {
-    log_info "Aggiornamento LiteLLM..."
+    log_info "Updating LiteLLM..."
     
     docker exec litellm bash -c '
         pip install --upgrade litellm 2>/dev/null || pip install litellm
     ' 2>/dev/null || true
     
-    # Riavvia container
+    # Restart container
     docker restart litellm 2>/dev/null || true
     
-    log_info "LiteLLM aggiornato"
+    log_info "LiteLLM updated"
 }
 
-# Aggiorna FreeLLMAPI
+# Update FreeLLMAPI
 update_freellmapi() {
-    log_info "Aggiornamento FreeLLMAPI..."
+    log_info "Updating FreeLLMAPI..."
     
-    # Pull nuova immagine
+    # Pull new image
     docker pull freellmapi/freellmapi:latest
     
-    # Riavvia container
+    # Restart container
     docker restart freellmapi 2>/dev/null || true
     
-    log_info "FreeLLMAPI aggiornato"
+    log_info "FreeLLMAPI updated"
 }
 
-# Aggiorna knowledge sync
+# Update knowledge sync
 update_knowledge() {
-    log_info "Aggiornamento knowledge condivisa..."
+    log_info "Updating shared knowledge..."
     
     cd "$PROJECT_PATH"
     
@@ -140,25 +140,25 @@ update_knowledge() {
     if [[ -x "scripts/06-knowledge-shared.sh" ]]; then
         ./scripts/06-knowledge-shared.sh
     else
-        log_warn "Script sync knowledge non trovato"
+        log_warn "Knowledge sync script not found"
     fi
 }
 
-# Aggiorna certificati SSL
+# Update SSL certificates
 update_ssl_certs() {
-    log_info "Rinnovo certificati SSL..."
+    log_info "Renewing SSL certificates..."
     
-    # Forza rinnovo ACME
+    # Force ACME renewal
     docker exec caddy bash -c '
         caddy reload --config /etc/caddy/Caddyfile
     ' 2>/dev/null || true
     
-    log_info "Certificati rinnovati"
+    log_info "Certificates renewed"
 }
 
-# Aggiorna strumenti di sistema
+# Update system tools
 update_system_tools() {
-    log_info "Aggiornamento strumenti di sistema..."
+    log_info "Updating system tools..."
     
     # System packages
     apt-get update -qq
@@ -172,13 +172,13 @@ update_system_tools() {
     docker image prune -f
     docker container prune -f
     
-    log_info "Sistema aggiornato"
+    log_info "System updated"
 }
 
 # Main
 main() {
     log_info "=========================================="
-    log_info " ai-devel-lab - Aggiornamenti"
+    log_info " ai-devel-lab - Updates"
     log_info "=========================================="
     
     check_env
@@ -192,10 +192,10 @@ main() {
     update_system_tools
     
     log_info "=========================================="
-    log_info " Aggiornamenti completati!"
+    log_info " Updates complete!"
     log_info "=========================================="
     log_info ""
-    log_info "Verifica:"
+    log_info "Verify:"
     log_info "  docker compose ps"
     log_info "  docker images | grep $(basename $PROJECT_PATH)"
 }

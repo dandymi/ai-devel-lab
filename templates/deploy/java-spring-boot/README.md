@@ -1,6 +1,6 @@
-# Template Java (Spring Boot, Maven)
+# Java template (Spring Boot, Maven)
 
-- `ci.yml`: JDK 21 Temurin, `mvn -B verify` (test + package), build/push immagine.
-- `Dockerfile`: JRE 21 alpine, copia il fat-jar da `target/`.
-- Segreti: `REGISTRY_USER`, `REGISTRY_PASSWORD`.
-- Per Gradle: `gradle/actions/setup-gradle@v4` + `./gradlew build`.
+- `ci.yml`: JDK 21 Temurin, `mvn -B verify` (test + package), image build/push.
+- `Dockerfile`: JRE 21 alpine, copies the fat-jar from `target/`.
+- Secrets: `REGISTRY_USER`, `REGISTRY_PASSWORD`.
+- For Gradle: `gradle/actions/setup-gradle@v4` + `./gradlew build`.

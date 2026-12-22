@@ -1,4 +1,4 @@
-# Secrets on the VPS: docker secrets + caveau cloud
+# Secrets on the VPS: docker secrets + cloud vault
 
 Two layers:
 - MACHINE layer: docker compose `secrets:` — values as 600 files under /opt/arch/secrets/, mounted read-only at /run/secrets/<name>. A container reads its secret itself; nothing plaintext in the compose.

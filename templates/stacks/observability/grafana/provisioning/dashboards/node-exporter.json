@@ -16,7 +16,7 @@
     {
       "id": 1,
       "type": "stat",
-      "title": "CPU utilizzo",
+      "title": "CPU usage",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -60,7 +60,7 @@
     {
       "id": 2,
       "type": "stat",
-      "title": "RAM utilizzata",
+      "title": "RAM used",
       "gridPos": {
         "x": 6,
         "y": 0,
@@ -104,7 +104,7 @@
     {
       "id": 3,
       "type": "stat",
-      "title": "Disco / libero",
+      "title": "Disk / free",
       "gridPos": {
         "x": 12,
         "y": 0,
@@ -192,7 +192,7 @@
     {
       "id": 5,
       "type": "timeseries",
-      "title": "CPU per modo (%)",
+      "title": "CPU per mode (%)",
       "gridPos": {
         "x": 0,
         "y": 4,
@@ -238,7 +238,7 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Memoria (disponibile / totale)",
+      "title": "Memory (available / total)",
       "gridPos": {
         "x": 12,
         "y": 4,
@@ -253,7 +253,7 @@
         {
           "refId": "A",
           "expr": "node_memory_MemAvailable_bytes",
-          "legendFormat": "disponibile",
+          "legendFormat": "available",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -262,7 +262,7 @@
         {
           "refId": "B",
           "expr": "node_memory_MemTotal_bytes",
-          "legendFormat": "totale",
+          "legendFormat": "total",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -293,7 +293,7 @@
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Rete (byte/s)",
+      "title": "Network (byte/s)",
       "gridPos": {
         "x": 0,
         "y": 12,
@@ -348,7 +348,7 @@
     {
       "id": 8,
       "type": "timeseries",
-      "title": "Disco I/O (byte/s)",
+      "title": "Disk I/O (byte/s)",
       "gridPos": {
         "x": 12,
         "y": 12,

@@ -1,9 +1,9 @@
 # requires -Version 5.1
 <#
-  ai-devel-lab — wrapper Windows per il CLI.bash (Git Bash o WSL).
-  Uso:  ai-devel-lab.ps1 [argomenti]
-        ai-devel-lab.cmd [argomenti]
-  Viene trovato il bash di Git for Windows, altrimenti si usa WSL.
+  ai-devel-lab — Windows wrapper for the bash CLI (Git Bash or WSL).
+  Usage:  ai-devel-lab.ps1 [arguments]
+        ai-devel-lab.cmd [arguments]
+  Finds the Git for Windows bash, otherwise falls back to WSL.
 #>
 [CmdletBinding()]
 param(
@@ -43,8 +43,8 @@ if (Get-Command wsl -ErrorAction SilentlyContinue) {
   }
 }
 
-Write-Host "ai-devel-lab: serve bash per eseguire il CLI." -ForegroundColor Yellow
-Write-Host "Installa Git for Windows (include Git Bash) oppure abilita WSL:"
+Write-Host "ai-devel-lab: bash is required to run the CLI." -ForegroundColor Yellow
+Write-Host "Install Git for Windows (includes Git Bash) or enable WSL:"
 Write-Host "  https://git-scm.com/download/win"
 Write-Host "  https://learn.microsoft.com/windows/wsl/install"
 exit 1

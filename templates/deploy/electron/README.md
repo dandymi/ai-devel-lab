@@ -1,10 +1,10 @@
-# Template Electron (desktop)
+# Electron template (desktop)
 
-- `ci.yml`: job `test` su Linux, poi `package` in matrice Linux/Windows/macOS con
-  `electron-builder --publish never` e upload degli installer come artifact.
-- Non produce un'immagine Docker: la distribuzione è per installer/artifact.
-- Firma: su macOS/Windows imposta `CSC_LINK` e `CSC_KEY_PASSWORD` (e `APPLE_ID` per la notarization);
-  senza certificati gli installer escono non firmati.
-- Gitea Actions con runner solo Linux: le righe `windows-latest`/`macos-latest` girano solo se
-  aggiungi runner su quelle piattaforme (nel lab, per ora, resta la matrice completa su GitHub).
-- Sicurezza: imposta `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` nel `BrowserWindow`.
+- `ci.yml`: `test` job on Linux, then `package` in a Linux/Windows/macOS matrix with
+  `electron-builder --publish never` and upload of installers as artifacts.
+- Does not produce a Docker image: distribution is via installer/artifact.
+- Signing: on macOS/Windows set `CSC_LINK` and `CSC_KEY_PASSWORD` (and `APPLE_ID` for notarization);
+  without certificates the installers come out unsigned.
+- Gitea Actions with Linux-only runners: the `windows-latest`/`macos-latest` lines run only if
+  you add runners on those platforms (in the lab, for now, the full matrix stays on GitHub).
+- Security: set `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` in the `BrowserWindow`.

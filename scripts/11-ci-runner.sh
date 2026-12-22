@@ -1,12 +1,12 @@
 #!/bin/bash
 # ============================================================================
 # ai-devel-lab/scripts/11-ci-runner.sh
-# Deploy e gestione del runner Gitea Actions (act_runner) — stack «ci».
+# Deploy and manage the Gitea Actions runner (act_runner) — "ci" stack.
 #
-# Uso: source .env && ./scripts/11-ci-runner.sh [deploy|status|logs|restart|down]
+# Usage: source .env && ./scripts/11-ci-runner.sh [deploy|status|logs|restart|down]
 #
-# Richiede: stack gitea raggiungibile (http://gitea:3000 dalla rete devel),
-# token Gitea in $SECRETS_PATH/gitea_token, API locale http://127.0.0.1:8082.
+# Requires: gitea stack reachable (http://gitea:3000 from the devel network),
+# Gitea token in $SECRETS_PATH/gitea_token, local API http://127.0.0.1:8082.
 # ============================================================================
 set -euo pipefail
 
@@ -26,24 +26,24 @@ RUNNER_LABELS="${RUNNER_LABELS:-ubuntu-latest:docker://node:20-bookworm}"
 TEMPLATES_SRC="$PROJECT_PATH/templates/stacks/gitea-runner"
 ACTION="${1:-deploy}"
 
-[ -d "$TEMPLATES_SRC" ] || { log_error "Template runner mancanti: $TEMPLATES_SRC"; exit 1; }
+[ -d "$TEMPLATES_SRC" ] || { log_error "Missing runner templates: $TEMPLATES_SRC"; exit 1; }
 
 prepare_dir() {
     mkdir -p "$CI_DIR/data"
     cp -a "$TEMPLATES_SRC/docker-compose.yml" "$TEMPLATES_SRC/config.yaml" "$CI_DIR/"
     if [ ! -f "$CI_DIR/.env" ]; then
-        [ -f "$GITEA_TOKEN_FILE" ] || { log_error "Token Gitea mancante: $GITEA_TOKEN_FILE"; exit 1; }
+        [ -f "$GITEA_TOKEN_FILE" ] || { log_error "Missing Gitea token: $GITEA_TOKEN_FILE"; exit 1; }
         local gt
         gt="$(cat "$GITEA_TOKEN_FILE")"
         local tok
         tok="$(curl -s -X POST -H "Authorization: token $gt" \
                "$GITEA_API/api/v1/user/actions/runners/registration-token" \
                | python3 -c 'import sys,json; print(json.load(sys.stdin).get("token",""))')"
-        [ -n "$tok" ] || { log_error "Impossibile ottenere il registration token da Gitea"; exit 1; }
+        [ -n "$tok" ] || { log_error "Cannot get the registration token from Gitea"; exit 1; }
         ( umask 077
           printf 'GITEA_INSTANCE_URL=http://gitea:3000\nGITEA_RUNNER_NAME=%s\nGITEA_RUNNER_LABELS=%s\nGITEA_RUNNER_REGISTRATION_TOKEN=%s\n' \
             "$RUNNER_NAME" "$RUNNER_LABELS" "$tok" > "$CI_DIR/.env" )
-        log_info "Runner registrato: $RUNNER_NAME ($RUNNER_LABELS) — segreti in $CI_DIR/.env (600)"
+        log_info "Runner registered: $RUNNER_NAME ($RUNNER_LABELS) — secrets in $CI_DIR/.env (600)"
     fi
 }
 
@@ -52,7 +52,7 @@ case "$ACTION" in
         prepare_dir
         cd "$CI_DIR"
         docker compose up -d
-        log_info "Runner Gitea Actions avviato (stack ci). Verifica: docker logs act-runner"
+        log_info "Gitea Actions runner started (ci stack). Verify: docker logs act-runner"
         ;;
     status)
         cd "$CI_DIR"; docker compose ps
@@ -72,6 +72,6 @@ case "$ACTION" in
         cd "$CI_DIR"; docker compose down
         ;;
     *)
-        log_error "Azione sconosciuta: $ACTION"
-        echo "Usa: deploy|status|logs|restart|down"; exit 2 ;;
+        log_error "Unknown action: $ACTION"
+        echo "Use: deploy|status|logs|restart|down"; exit 2 ;;
 esac

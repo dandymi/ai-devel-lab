@@ -1,7 +1,7 @@
-# Template CLI multipiattaforma (Go, alternativa: Rust + cargo-dist / goreleaser)
+# Cross-platform CLI template (Go, alternative: Rust + cargo-dist / goreleaser)
 
-- `ci.yml`: test; matrice di build Linux/macOS/Windows (amd64+arm64) con `CGO_ENABLED=0`;
-  checksum sha256 per artefatto; su tag `v*` pubblica gli asset con `softprops/action-gh-release`.
-- Adatta il path del `main` (`.` = pacchetto radice) e il binario di output.
-- `goreleaser` è l'alternativa consigliata per Homebrew tap, Docker e changelog: basta un job che invochi `goreleaser release --clean` con `GITHUB_TOKEN`.
-- Per una CLI in Python: usa `pyinstaller`/`shiv` e una matrice in `build` allo stesso modo.
+- `ci.yml`: test; Linux/macOS/Windows build matrix (amd64+arm64) with `CGO_ENABLED=0`;
+  sha256 checksum per artifact; on `v*` tags publishes assets with `softprops/action-gh-release`.
+- Adjust the `main` path (`.` = root package) and the output binary.
+- `goreleaser` is the recommended alternative for Homebrew tap, Docker and changelog: just a job that invokes `goreleaser release --clean` with `GITHUB_TOKEN`.
+- For a Python CLI: use `pyinstaller`/`shiv` and a matrix in `build` the same way.

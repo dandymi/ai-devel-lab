@@ -16,27 +16,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Installa shellcheck
+      - name: Install shellcheck
         run: |
           if command -v shellcheck >/dev/null 2>&1; then exit 0; fi
           if command -v sudo >/dev/null 2>&1; then SUDO=sudo; else SUDO=""; fi
           $SUDO apt-get update -qq && $SUDO apt-get install -y -qq shellcheck
 
-      - name: Sintassi bash
+      - name: Bash syntax
         run: |
           for f in scripts/*.sh bin/ai-devel-lab; do
             bash -n "$f" && echo "OK $f"
           done
 
-      - name: Shellcheck (errori)
+      - name: Shellcheck (errors)
         run: shellcheck --severity=error scripts/*.sh bin/ai-devel-lab
 
-      - name: Controllo sintassi PowerShell (se disponibile)
+      - name: PowerShell syntax check (if available)
         run: |
           if command -v pwsh >/dev/null 2>&1 && [ -f bin/ai-devel-lab.ps1 ]; then
             pwsh -NoProfile -Command '$errors = $null; [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path bin/ai-devel-lab.ps1), [ref]$null, [ref]$errors) | Out-Null; if ($errors.Count -gt 0) { $errors | Write-Error; exit 1 }; Write-Host "OK bin/ai-devel-lab.ps1"'
           else
-            echo "pwsh non disponibile nel runner: salto il controllo PowerShell"
+            echo "pwsh not available in the runner: skipping the PowerShell check"
           fi
 
   validate:
@@ -45,10 +45,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Valida JSON
+      - name: Validate JSON
         run: python3 -m json.tool config/lab-state.example.json >/dev/null && echo "OK lab-state.example.json"
 
-      - name: Valida YAML
+      - name: Validate YAML
         run: |
           if ! python3 -c 'import yaml' >/dev/null 2>&1; then
             if command -v sudo >/dev/null 2>&1; then SUDO=sudo; else SUDO=""; fi
@@ -71,15 +71,15 @@ jobs:
           sys.exit(1 if bad else 0)
           PY
 
-      - name: Valida docker-compose (se docker disponibile)
+      - name: Validate docker-compose (if docker available)
         run: |
           if command -v docker >/dev/null 2>&1; then
             docker compose -f docker-compose.yml config -q && echo "OK docker-compose.yml"
           else
-            echo "docker non disponibile nel runner: salto"
+            echo "docker not available in the runner: skipping"
           fi
 
-      - name: CLI non interattiva
+      - name: Non-interactive CLI
         run: |
           export LAB_MODE=local
           ./bin/ai-devel-lab --help
@@ -91,7 +91,7 @@ jobs:
           ./bin/ai-devel-lab plan --dry-run
           ./bin/ai-devel-lab apply --dry-run
 
-      - name: CLI config (file temporaneo)
+      - name: CLI config (temporary file)
         run: |
           T="$(mktemp)"
           cp config/config.example.env "$T"
@@ -104,7 +104,7 @@ jobs:
           [ "$(./bin/ai-devel-lab config get LAB_MODE)" = "local" ]
           ./bin/ai-devel-lab config set SSH_PORT 2200
           [ "$(./bin/ai-devel-lab config get SSH_PORT)" = "2200" ]
-          if ./bin/ai-devel-lab config set LAB_MODE sbagliato 2>/dev/null; then echo "atteso errore"; exit 1; fi
+          if ./bin/ai-devel-lab config set LAB_MODE sbagliato 2>/dev/null; then echo "expected error"; exit 1; fi
           ./bin/ai-devel-lab config reset LAB_MODE
           [ "$(./bin/ai-devel-lab config get LAB_MODE)" = "auto" ]
           printf '2\n1\nlocal\n0\n0\n' | ./bin/ai-devel-lab config interactive >/dev/null

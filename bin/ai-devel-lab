@@ -1,33 +1,33 @@
 #!/usr/bin/env bash
 # ============================================================================
-# ai-devel-lab — CLI unica per gestire il laboratorio di sviluppo AI
+# ai-devel-lab — single CLI to manage the AI development lab
 #
-# Funziona da Linux, macOS e Windows (Git Bash / WSL / MSYS2).
+# Works on Linux, macOS and Windows (Git Bash / WSL / MSYS2).
 #
-# Uso:
-#   ai-devel-lab                    menu interattivo (default)
-#   ai-devel-lab status             stato del lab (aggiorna config/lab-state.json)
-#   ai-devel-lab run <id> [args]    esegue un passo senza menu (01..11)
-#   ai-devel-lab doctor             diagnostica client/server
-#   ai-devel-lab shell              shell SSH sul server
-#   ai-devel-lab json               stampa lo state corrente
-#   ai-devel-lab config             configurazione interattiva a moduli (.env)
+# Usage:
+#   ai-devel-lab                    interactive menu (default)
+#   ai-devel-lab status             lab status (updates config/lab-state.json)
+#   ai-devel-lab run <id> [args]    runs a step without menu (01..11)
+#   ai-devel-lab doctor             client/server diagnostics
+#   ai-devel-lab shell              SSH shell on the server
+#   ai-devel-lab json               prints the current state
+#   ai-devel-lab config             interactive modular configuration (.env)
 #   ai-devel-lab config show|list|get|set|reset|validate|edit
-#   ai-devel-lab init               crea .env da config/config.example.env
-#   ai-devel-lab version            versione
-#   ai-devel-lab help               questo aiuto
+#   ai-devel-lab init               creates .env from config/config.example.env
+#   ai-devel-lab version            version
+#   ai-devel-lab help               this help
 #
-# Installazione: make install  (symlink in ~/.local/bin) oppure aggiungi bin/ al PATH
+# Installation: make install  (symlink in ~/.local/bin) or add bin/ to PATH
 #
-# Modalita' (LAB_MODE, default auto):
-#   local  - esegue gli script sul VPS (ROOT sotto LAB_ROOT)
-#   remote - li esegue via SSH sul server configurato (SERVER_NAME, SSH_HOST,
+# Mode (LAB_MODE, default auto):
+#   local  - runs the scripts on the VPS (ROOT under LAB_ROOT)
+#   remote - runs them via SSH on the configured server (SERVER_NAME, SSH_HOST,
 #            SSH_USER, SSH_PORT, SSH_KEY)
-#   auto   - local se ROOT e' sotto LAB_ROOT, altrimenti remote
+#   auto   - local if ROOT is under LAB_ROOT, otherwise remote
 #
-# Tutto e' parametrizzato in .env (vedi config/config.example.env).
-# State: config/lab-state.json, aggiornato a ogni apertura del menu e dopo
-# ogni azione (situazione corrente proposta all'utente).
+# Everything is parameterized in .env (see config/config.example.env).
+# State: config/lab-state.json, updated on every menu open and after
+# every action (current situation suggested to the user).
 # ============================================================================
 
 set -u
@@ -45,7 +45,7 @@ STATE_FILE="$ROOT/config/lab-state.json"
 MODULES_CONF="${MODULES_CONF:-$ROOT/config/modules.conf}"
 MODULES_LOCAL="$ROOT/config/modules.local.conf"
 
-# --- Colori (solo se terminale) ---------------------------------------------
+# --- Colors (only if terminal) ---------------------------------------------
 if [ -t 1 ]; then
   C_RED=$'\033[0;31m'; C_GREEN=$'\033[0;32m'; C_YELLOW=$'\033[1;33m'
   C_BLUE=$'\033[0;34m'; C_BOLD=$'\033[1m'; C_NC=$'\033[0m'
@@ -57,11 +57,11 @@ log_info()  { printf '%s[INFO]%s %s\n'  "$C_GREEN"  "$C_NC" "$*"; }
 log_warn()  { printf '%s[WARN]%s %s\n'  "$C_YELLOW" "$C_NC" "$*"; }
 log_error() { printf '%s[ERROR]%s %s\n' "$C_RED"    "$C_NC" "$*"; }
 
-# --- Configurazione (.env -> default) ---------------------------------------
+# --- Configuration (.env -> defaults) ---------------------------------------
 if [ -f "$ROOT/.env" ]; then
   set -a
   # shellcheck disable=SC1091
-  . "$ROOT/.env" 2>/dev/null || log_warn "Lettura di $ROOT/.env fallita (controlla il file)"
+  . "$ROOT/.env" 2>/dev/null || log_warn "Failed to read $ROOT/.env (check the file)"
   set +a
 fi
 
@@ -80,7 +80,7 @@ SSH_PORT="${SSH_PORT:-22}"
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/ed25519.hostinger.agent}"
 LAB_MODE="${LAB_MODE:-auto}"
 
-# --- Rilevamento client e modalita' -----------------------------------------
+# --- Client and mode detection -----------------------------------------
 detect_os() {
   case "$(uname -s 2>/dev/null)" in
     Linux)
@@ -156,12 +156,12 @@ state_load() {
     v="${v#\"}"
     v="${v%,}"
     v="${v%\"}"
-    # unescape JSON semplice (\", \\)
+    # simple JSON unescape (quotes and backslashes)
     v="$(printf '%s' "$v" | sed -e 's/\\"/"/g' -e 's/\\\\/\\/g')"
     st_set "$k" "$v"
   done
 
-  # versione e schema sempre quelli del CLI corrente
+  # version and schema always taken from the current CLI
   st_set schema 3
   st_set version "$VERSION"
 }
@@ -180,12 +180,12 @@ state_write() {
   } > "$tmp" && mv "$tmp" "$STATE_FILE"
 }
 
-# --- Esecuzione: locale o remota ---------------------------------------------
+# --- Execution: local or remote ---------------------------------------------
 shq() {
   printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
 }
 
-run_script() { # <nome-script.sh> [argomenti...]
+run_script() { # <script-name.sh> [arguments...]
   local name="$1"; shift
   if [ "$MODE" = "local" ]; then
     ( cd "$ROOT" && bash "scripts/$name" "$@" )
@@ -196,7 +196,7 @@ run_script() { # <nome-script.sh> [argomenti...]
   fi
 }
 
-# --- Passi del lab -----------------------------------------------------------
+# --- Lab steps -----------------------------------------------------------
 step_name() {
   case "$1" in
     01) printf '01-config-iniziale.sh' ;;
@@ -216,17 +216,17 @@ step_name() {
 
 step_label() {
   case "$1" in
-    01) printf 'Configurazione iniziale' ;;
-    02) printf 'Creazione container' ;;
-    03) printf 'Configurazione finale' ;;
-    04) printf 'Aggiornamenti' ;;
+    01) printf 'Initial configuration' ;;
+    02) printf 'Container creation' ;;
+    03) printf 'Final configuration' ;;
+    04) printf 'Updates' ;;
     05) printf 'Backup' ;;
-    06) printf 'Knowledge condivisa' ;;
+    06) printf 'Shared knowledge' ;;
     07) printf 'Pipeline CI/CD' ;;
-    08) printf 'Provider LLM' ;;
-    09) printf 'Permessi IDE/ADE' ;;
-    10) printf 'Osservabilita' ;;
-    11) printf 'Runner CI' ;;
+    08) printf 'LLM providers' ;;
+    09) printf 'IDE/ADE permissions' ;;
+    10) printf 'Observability' ;;
+    11) printf 'CI runner' ;;
     *)  printf '%s' "$1" ;;
   esac
 }
@@ -241,7 +241,7 @@ record_action() { # id label
   state_write
 }
 
-# --- Rilevamento stato (refresh) ----------------------------------------------
+# --- State detection (refresh) ----------------------------------------------
 refresh_state() {
   local now probe rc
   now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -250,7 +250,7 @@ refresh_state() {
   st_set mode "$MODE"
 
   if [ "$MODE" = "local" ]; then
-    st_set target "$(hostname 2>/dev/null || printf localhost) (locale)"
+    st_set target "$(hostname 2>/dev/null || printf localhost) (local)"
     st_set server "$SERVER_NAME"
     st_set reachable "yes"
     if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
@@ -261,7 +261,7 @@ refresh_state() {
       st_set containers_running "0"
     fi
   elif [ -z "$SSH_HOST" ]; then
-    st_set target "non configurato (imposta SERVER_IP/SSH_HOST)"
+    st_set target "not configured (set SERVER_IP/SSH_HOST)"
     st_set server "$SERVER_NAME"
     st_set reachable "no"
     st_set docker "no"
@@ -299,7 +299,7 @@ refresh_state() {
   state_write
 }
 
-# Primo passo non completato (suggerimento per l'utente)
+# First incomplete step (suggestion for the user)
 next_step() {
   local id
   for id in 01 02 03 04 05 06 07 08 09 10 11; do
@@ -313,31 +313,31 @@ next_step() {
 
 print_state() {
   local id ns
-  printf '\n%s%s %s%s — stato lab (v%s)\n' "$C_BOLD" "$C_BLUE" "$(st_get project)" "$C_NC" "$(st_get version)"
-  printf '  Aggiornato:      %s\n' "$(st_get updated_at)"
+  printf '\n%s%s %s%s — lab status (v%s)\n' "$C_BOLD" "$C_BLUE" "$(st_get project)" "$C_NC" "$(st_get version)"
+  printf '  Updated:         %s\n' "$(st_get updated_at)"
   printf '  Client:          %s\n' "$(st_get client_os)"
-  printf '  Modalita:        %s\n' "$(st_get mode)"
+  printf '  Mode:            %s\n' "$(st_get mode)"
   printf '  Server:          %s\n' "$(st_get server)"
-  printf '  Destinazione:    %s\n' "$(st_get target)"
-  printf '  Raggiungibile:   %s\n' "$(st_get reachable)"
-  printf '  Docker:          %s (container attivi: %s)\n' "$(st_get docker)" "$(st_get containers_running)"
-  printf '  Ultima azione:   %s\n' "$(st_get last_action)"
-  printf '  Ultimo backup:   %s\n' "$(st_get last_backup)"
-  printf '  Passi:\n'
+  printf '  Target:          %s\n' "$(st_get target)"
+  printf '  Reachable:       %s\n' "$(st_get reachable)"
+  printf '  Docker:          %s (running containers: %s)\n' "$(st_get docker)" "$(st_get containers_running)"
+  printf '  Last action:     %s\n' "$(st_get last_action)"
+  printf '  Last backup:     %s\n' "$(st_get last_backup)"
+  printf '  Steps:\n'
   for id in 01 02 03 04 05 06 07 08 09 10 11; do
     printf '    %s %-28s %s\n' "$id" "$(step_label "$id")" "$(st_get "step_$id")"
   done
   ns="$(next_step)"
   if [ -n "$ns" ]; then
-    printf '  %sProssimo passo consigliato: %s (%s)%s\n' "$C_BOLD" "$ns" "$(step_label "$ns")" "$C_NC"
+    printf '  %sNext recommended step: %s (%s)%s\n' "$C_BOLD" "$ns" "$(step_label "$ns")" "$C_NC"
   else
-    printf '  %sTutti i passi risultano completati.%s\n' "$C_GREEN" "$C_NC"
+    printf '  %sAll steps are complete.%s\n' "$C_GREEN" "$C_NC"
   fi
   printf '\n'
 }
 
-# --- Esecuzione di un passo ---------------------------------------------------
-run_step() { # <id> [argomenti...]
+# --- Running a step ---------------------------------------------------
+run_step() { # <id> [arguments...]
   local id="$1"; shift
   local name rc
   if [ "$id" = "shell" ]; then
@@ -348,7 +348,7 @@ run_step() { # <id> [argomenti...]
     doctor
     return $?
   fi
-  name="$(step_name "$id")" || { log_error "Passo sconosciuto: $id"; return 2; }
+  name="$(step_name "$id")" || { log_error "Unknown step: $id"; return 2; }
   printf '%s>> %s %s%s\n' "$C_BOLD" "$name" "$*" "$C_NC"
   run_script "$name" "$@"
   rc=$?
@@ -358,15 +358,15 @@ run_step() { # <id> [argomenti...]
     fi
     record_action "$id" "$(step_label "$id")"
   else
-    log_warn "Azione terminata con codice $rc"
+    log_warn "Action ended with code $rc"
   fi
   return $rc
 }
 
-# --- Moduli concettuali ---------------------------------------------------------
-# Catalogo: config/modules.conf (nome|priorita|dipendenze|passi|servizi|descrizione)
-# Override di priorita persistenti: config/modules.local.conf (nome|priorita)
-# Override temporanei: --priority nome=N,altro=M  (variabile PRIO_TMP)
+# --- Conceptual modules ---------------------------------------------------------
+# Catalog: config/modules.conf (name|priority|dependencies|steps|services|description)
+# Persistent priority overrides: config/modules.local.conf (name|priority)
+# Temporary overrides: --priority name=N,other=M  (PRIO_TMP variable)
 
 module_names() {
   [ -f "$MODULES_CONF" ] || return 0
@@ -380,7 +380,7 @@ module_exists() {
   module_names | grep -qx "$1"
 }
 
-module_field() { # nome indice (2..6)
+module_field() { # name index (2..6)
   local want="$1" idx="$2" n p d st sv desc
   [ -f "$MODULES_CONF" ] || return 1
   while IFS='|' read -r n p d st sv desc; do
@@ -438,7 +438,7 @@ service_running() {
   printf '%s\n' "$RUNNING_SERVICES" | grep -qx "$1"
 }
 
-compose_call() { # docker compose <args...> sul server (o locale)
+compose_call() { # docker compose <args...> on the server (or local)
   if [ "$MODE" = "local" ]; then
     ( cd "$PROJECT_PATH" && docker compose -f "$COMPOSE_FILE" "$@" )
   else
@@ -448,7 +448,7 @@ compose_call() { # docker compose <args...> sul server (o locale)
   fi
 }
 
-module_step_status() { # nome -> done|pending|n/a
+module_step_status() { # name -> done|pending|n/a
   local steps sid all=1
   steps="$(module_field "$1" 4)"
   [ -n "$steps" ] || { printf 'n/a'; return 0; }
@@ -458,7 +458,7 @@ module_step_status() { # nome -> done|pending|n/a
   if [ $all -eq 1 ]; then printf 'done'; else printf 'pending'; fi
 }
 
-module_services_status() { # nome -> "N/M running" | n/a
+module_services_status() { # name -> "N/M running" | n/a
   local svcs s total=0 run=0
   svcs="$(module_field "$1" 5)"
   [ -n "$svcs" ] || { printf 'n/a'; return 0; }
@@ -479,7 +479,7 @@ module_steps_all_done() {
   return 0
 }
 
-module_deps_ready() { # nome -> 0 se pronte, altrimenti stampa la dipendenza mancante
+module_deps_ready() { # name -> 0 if ready, otherwise prints the missing dependency
   local deps d steps svcs s
   deps="$(module_field "$1" 3)"
   [ -n "$deps" ] || return 0
@@ -501,54 +501,54 @@ cmd_modules() {
   refresh_state >/dev/null
   probe_running_services
   local m
-  printf '\n%sModuli del lab%s (ordine per priorita)\n' "$C_BOLD" "$C_NC"
-  printf '%-4s %-12s %-8s %-12s %-18s %s\n' "PRIO" "MODULO" "PASSI" "SERVIZI" "STATO" "DESCRIZIONE"
+  printf '\n%sLab modules%s (ordered by priority)\n' "$C_BOLD" "$C_NC"
+  printf '%-4s %-12s %-8s %-12s %-18s %s\n' "PRIO" "MODULE" "STEPS" "SERVICES" "STATUS" "DESCRIPTION"
   for m in $(module_sorted); do
     printf '%-4s %-12s %-8s %-12s %-18s %s\n' \
       "$(module_priority "$m")" "$m" "$(module_step_status "$m")" \
       "$(module_services_status "$m")" \
-      "$( [ "$(module_deps_ready "$m")" = "" ] && printf 'ok' || printf 'attende deps' )" \
+      "$( [ "$(module_deps_ready "$m")" = "" ] && printf 'ok' || printf 'waiting for deps' )" \
       "$(module_field "$m" 6)"
   done
-  printf '\nDettaglio: ai-devel-lab module <nome> status\nPiano: ai-devel-lab plan\n'
+  printf '\nDetails: ai-devel-lab module <name> status\nPlan: ai-devel-lab plan\n'
 }
 
 show_module() {
   local name="$1" deps steps svcs sid s
-  module_exists "$name" || { log_error "Modulo sconosciuto: $name"; return 2; }
+  module_exists "$name" || { log_error "Unknown module: $name"; return 2; }
   probe_running_services
   deps="$(module_field "$name" 3)"
   steps="$(module_field "$name" 4)"
   svcs="$(module_field "$name" 5)"
   printf '\n%s%s%s — %s\n' "$C_BOLD" "$name" "$C_NC" "$(module_field "$name" 6)"
-  printf '  Priorita:     %s\n' "$(module_priority "$name")"
-  printf '  Dipendenze:   %s\n' "${deps:-—}"
-  printf '  Passi:        %s (%s)\n' "${steps:-—}" "$(module_step_status "$name")"
+  printf '  Priority:     %s\n' "$(module_priority "$name")"
+  printf '  Dependencies: %s\n' "${deps:-—}"
+  printf '  Steps:        %s (%s)\n' "${steps:-—}" "$(module_step_status "$name")"
   for sid in $(csv_items "$steps"); do
     printf '    - %s %s: %s\n' "$sid" "$(step_label "$sid")" "$(st_get "step_$sid")"
   done
-  printf '  Servizi:      %s (%s)\n' "${svcs:-—}" "$(module_services_status "$name")"
+  printf '  Services:     %s (%s)\n' "${svcs:-—}" "$(module_services_status "$name")"
   for s in $(csv_items "$svcs"); do
     if service_running "$s"; then printf '    - %s: running\n' "$s"; else printf '    - %s: stopped/absent\n' "$s"; fi
   done
   if [ -n "$deps" ]; then
-    if module_deps_ready "$name" >/dev/null; then printf '  Dipendenze pronte: si\n'; else printf '  Dipendenze pronte: no (%s)\n' "$(module_deps_ready "$name")"; fi
+    if module_deps_ready "$name" >/dev/null; then printf '  Dependencies ready: yes\n'; else printf '  Dependencies ready: no (%s)\n' "$(module_deps_ready "$name")"; fi
   fi
   printf '\n'
 }
 
-module_apply_exec() { # nome (dipendenze gia' verificate)
+module_apply_exec() { # name (dependencies already verified)
   local name="$1" steps svcs sid s rc
   steps="$(module_field "$name" 4)"
   for sid in $(csv_items "$steps"); do
     if [ "${FORCE:-0}" != 1 ] && [ "$(st_get "step_$sid")" = "done" ]; then
-      log_info "[$name] passo $sid gia' completato (salto)"
+      log_info "[$name] step $sid already completed (skipping)"
       continue
     fi
     run_step "$sid"
     rc=$?
     if [ $rc -ne 0 ]; then
-      log_error "[$name] passo $sid fallito (codice $rc)"
+      log_error "[$name] step $sid failed (code $rc)"
       return $rc
     fi
   done
@@ -556,7 +556,7 @@ module_apply_exec() { # nome (dipendenze gia' verificate)
   if [ -n "$svcs" ]; then
     log_info "[$name] docker compose up -d $svcs"
     # shellcheck disable=SC2086
-    compose_call up -d $svcs || { log_error "[$name] compose up fallito"; return 1; }
+    compose_call up -d $svcs || { log_error "[$name] compose up failed"; return 1; }
   fi
   local now
   now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -567,9 +567,9 @@ module_apply_exec() { # nome (dipendenze gia' verificate)
   return 0
 }
 
-write_priority_override() { # nome priorita
+write_priority_override() { # name priority
   local name="$1" prio="$2" tmp
-  case "$prio" in ''|*[!0-9]*) log_error "Priorita non numerica: $prio"; return 2 ;; esac
+  case "$prio" in ''|*[!0-9]*) log_error "Non-numeric priority: $prio"; return 2 ;; esac
   tmp="$MODULES_LOCAL.tmp"
   if [ -f "$MODULES_LOCAL" ]; then
     awk -F'|' -v m="$name" '$1!=m' "$MODULES_LOCAL" > "$tmp"
@@ -578,17 +578,17 @@ write_priority_override() { # nome priorita
   fi
   printf '%s|%s\n' "$name" "$prio" >> "$tmp"
   mv "$tmp" "$MODULES_LOCAL"
-  log_info "Priorita di $name impostata a $prio (salvata in config/modules.local.conf)"
+  log_info "Priority of $name set to $prio (saved in config/modules.local.conf)"
 }
 
-module_action() { # nome azione [argomenti...]
+module_action() { # name action [arguments...]
   local name="${1:-}" action="${2:-status}" svcs extra
   [ -n "$name" ] || { usage; return 2; }
   if [ "$action" = "priority" ]; then
-    module_exists "$name" || { log_error "Modulo sconosciuto: $name"; return 2; }
+    module_exists "$name" || { log_error "Unknown module: $name"; return 2; }
     write_priority_override "$name" "${3:-}"; return $?
   fi
-  module_exists "$name" || { log_error "Modulo sconosciuto: $name"; return 2; }
+  module_exists "$name" || { log_error "Unknown module: $name"; return 2; }
   svcs="$(module_field "$name" 5)"
   case "$action" in
     status) show_module "$name" ;;
@@ -597,22 +597,22 @@ module_action() { # nome azione [argomenti...]
       if [ "${3:-}" = "--force" ]; then FORCE=1; fi
       local missing
       if ! missing="$(module_deps_ready "$name")"; then
-        log_error "[$name] dipendenza non pronta: $missing"
-        log_error "Esegui prima: ai-devel-lab module $missing apply   (oppure: ai-devel-lab apply)"
+        log_error "[$name] dependency not ready: $missing"
+        log_error "Run first: ai-devel-lab module $missing apply   (or: ai-devel-lab apply)"
         return 1
       fi
       module_apply_exec "$name"
       ;;
     up|start)
-      [ -n "$svcs" ] || { log_warn "[$name] nessun servizio docker associato"; return 0; }
+      [ -n "$svcs" ] || { log_warn "[$name] no associated docker services"; return 0; }
       # shellcheck disable=SC2086
       compose_call up -d $svcs ;;
     stop|down)
-      [ -n "$svcs" ] || { log_warn "[$name] nessun servizio docker associato"; return 0; }
+      [ -n "$svcs" ] || { log_warn "[$name] no associated docker services"; return 0; }
       # shellcheck disable=SC2086
       compose_call stop $svcs ;;
     restart)
-      [ -n "$svcs" ] || { log_warn "[$name] nessun servizio docker associato"; return 0; }
+      [ -n "$svcs" ] || { log_warn "[$name] no associated docker services"; return 0; }
       # shellcheck disable=SC2086
       compose_call restart $svcs ;;
     ps)
@@ -623,8 +623,8 @@ module_action() { # nome azione [argomenti...]
       # shellcheck disable=SC2086
       compose_call logs --tail=100 $svcs $extra ;;
     *)
-      log_error "Azione sconosciuta per il modulo: $action"
-      printf 'Usa: ai-devel-lab module %s [status|apply [--force]|up|stop|restart|ps|logs|priority N]\n' "$name"
+      log_error "Unknown action for module: $action"
+      printf 'Use: ai-devel-lab module %s [status|apply [--force]|up|stop|restart|ps|logs|priority N]\n' "$name"
       return 2 ;;
   esac
 }
@@ -640,18 +640,18 @@ parse_apply_opts() {
       --dry-run)   DRY=1; shift ;;
       --yes|-y)    ASSUME_YES=1; shift ;;
       --force)     FORCE=1; shift ;;
-      *) log_error "Opzione sconosciuta: $1"; return 1 ;;
+      *) log_error "Unknown option: $1"; return 1 ;;
     esac
   done
   return 0
 }
 
-plan_or_apply() { # $1 = 1 piano (dry), 0 esegui
+plan_or_apply() { # $1 = 1 plan (dry), 0 execute
   refresh_state >/dev/null
   probe_running_services
   local list m steps svcs sid s act missing SEL=""
   list="$(module_sorted)"
-  printf '\n%sPiano dei moduli%s (priorita; ordine di esecuzione)\n' "$C_BOLD" "$C_NC"
+  printf '\n%sModule plan%s (priority; execution order)\n' "$C_BOLD" "$C_NC"
   local from_hit=1
   if [ -n "$FROM" ]; then from_hit=0; fi
   for m in $list; do
@@ -673,47 +673,47 @@ plan_or_apply() { # $1 = 1 piano (dry), 0 esegui
         act="$act up:$s"
       fi
     done
-    printf '  [%3s] %-12s %s\n' "$(module_priority "$m")" "$m" "${act:-— niente da fare}"
+    printf '  [%3s] %-12s %s\n' "$(module_priority "$m")" "$m" "${act:-— nothing to do}"
     [ -n "$act" ] && SEL="$SEL $m"
   done
   if [ -z "$SEL" ]; then
-    printf '\nTutto aggiornato: nessun modulo da eseguire.\n'
+    printf '\nEverything up to date: no modules to run.\n'
     return 0
   fi
-  # verifica dipendenze sui moduli selezionati
+  # check dependencies for selected modules
   for m in $SEL; do
     if ! missing="$(module_deps_ready "$m")"; then
-      log_warn "[$m] dipendenza non pronta: $missing"
+      log_warn "[$m] dependency not ready: $missing"
     fi
   done
   if [ "$1" = 1 ] || [ "$DRY" = 1 ]; then
-    printf '\n(dry-run: nessuna modifica eseguita)\n'
+    printf '\n(dry-run: no changes applied)\n'
     return 0
   fi
   if [ "$ASSUME_YES" != 1 ]; then
     if [ -t 0 ]; then
       local ans
-      read -r -p "Procedo con i moduli selezionati? [y/N] " ans || return 0
-      case "$ans" in y|Y|yes|si|s) : ;; *) printf 'Annullato\n'; return 0 ;; esac
+      read -r -p "Proceed with the selected modules? [y/N] " ans || return 0
+      case "$ans" in y|Y|yes|si|s) : ;; *) printf 'Canceled\n'; return 0 ;; esac
     else
-      log_error "Modalita' non interattiva: aggiungi --yes per eseguire (o usa --dry-run)"
+      log_error "Non-interactive mode: add --yes to execute (or use --dry-run)"
       return 2
     fi
   fi
   local failed=0
   for m in $SEL; do
-    printf '\n%s=== modulo %s (priorita %s) ===%s\n' "$C_BOLD" "$m" "$(module_priority "$m")" "$C_NC"
+    printf '\n%s=== module %s (priority %s) ===%s\n' "$C_BOLD" "$m" "$(module_priority "$m")" "$C_NC"
     if ! missing="$(module_deps_ready "$m")"; then
-      log_error "[$m] salto: dipendenza non pronta ($missing)"
+      log_error "[$m] skipping: dependency not ready ($missing)"
       failed=1
       continue
     fi
     module_apply_exec "$m" || failed=1
   done
   if [ $failed -eq 0 ]; then
-    log_info "Applicazione completata"
+    log_info "Apply completed"
   else
-    log_warn "Applicazione terminata con errori"
+    log_warn "Apply ended with errors"
   fi
   return $failed
 }
@@ -735,44 +735,44 @@ doctor() {
   local ok=0
   printf '%s== Doctor ai-devel-lab ==%s\n' "$C_BOLD" "$C_NC"
   printf '  Client:  %s (bash %s)\n' "$(detect_os)" "${BASH_VERSION}"
-  printf '  Modalita: %s  ->  %s\n' "$MODE" "$( [ "$MODE" = local ] && hostname || printf '%s@%s:%s (%s)' "$SSH_USER" "${SSH_HOST:-?}" "$SSH_PORT" "${SERVER_NAME:-?}" )"
-  printf '  Rete:     NETWORK_MODE=%s%s\n' "$NETWORK_MODE" "$( [ "$NETWORK_MODE" = tailscale ] && [ -n "$TAILNET_NAME" ] && printf ' (tailnet %s)' "$TAILNET_NAME" )"
+  printf '  Mode: %s  ->  %s\n' "$MODE" "$( [ "$MODE" = local ] && hostname || printf '%s@%s:%s (%s)' "$SSH_USER" "${SSH_HOST:-?}" "$SSH_PORT" "${SERVER_NAME:-?}" )"
+  printf '  Network:  NETWORK_MODE=%s%s\n' "$NETWORK_MODE" "$( [ "$NETWORK_MODE" = tailscale ] && [ -n "$TAILNET_NAME" ] && printf ' (tailnet %s)' "$TAILNET_NAME" )"
 
   if ! command -v ssh >/dev/null 2>&1; then
-    log_error "ssh non trovato nel PATH"; ok=1
+    log_error "ssh not found in PATH"; ok=1
   else
-    log_info "ssh presente"
+    log_info "ssh present"
   fi
 
   case "$NETWORK_MODE" in
     tailscale)
       if command -v tailscale >/dev/null 2>&1; then
-        if tailscale status >/dev/null 2>&1; then log_info "tailscale: connesso sul client"; else log_warn "tailscale installato ma non connesso (tailscale up)"; fi
+        if tailscale status >/dev/null 2>&1; then log_info "tailscale: connected on client"; else log_warn "tailscale installed but not connected (tailscale up)"; fi
       else
-        log_warn "NETWORK_MODE=tailscale ma tailscale non presente su questo client (oppure usa NETWORK_MODE=direct)"
+        log_warn "NETWORK_MODE=tailscale but tailscale is not present on this client (or use NETWORK_MODE=direct)"
       fi
       ;;
-    direct) log_info "rete: accesso diretto (NESSUN requisito Tailscale)" ;;
-    *) log_warn "NETWORK_MODE non valido: $NETWORK_MODE (usa tailscale|direct)" ; ok=1 ;;
+    direct) log_info "network: direct access (NO Tailscale requirement)" ;;
+    *) log_warn "Invalid NETWORK_MODE: $NETWORK_MODE (use tailscale|direct)" ; ok=1 ;;
   esac
   if [ "$MODE" = "remote" ]; then
     if [ -z "$SSH_HOST" ]; then
-      log_error "SERVER_IP/SSH_HOST non configurato: imposta NETWORK_MODE e SERVER_IP con 'ai-devel-lab config'"
+      log_error "SERVER_IP/SSH_HOST not configured: set NETWORK_MODE and SERVER_IP with 'ai-devel-lab config'"
       ok=1
     elif [ -f "$SSH_KEY" ]; then
-      log_info "chiave SSH presente: $SSH_KEY"
+      log_info "SSH key present: $SSH_KEY"
     else
-      log_warn "chiave SSH non trovata: $SSH_KEY (imposta SSH_KEY nel .env)"
+      log_warn "SSH key not found: $SSH_KEY (set SSH_KEY in .env)"
       ok=1
     fi
     if [ -n "$SSH_HOST" ]; then
       if ssh "${SSH_ARGS[@]}" "$TARGET" 'echo ok' >/dev/null 2>&1; then
-        log_info "connessione SSH a $TARGET riuscita"
+        log_info "SSH connection to $TARGET succeeded"
       else
         if [ "$NETWORK_MODE" = "tailscale" ]; then
-          log_error "connessione SSH a $TARGET fallita (chiave corretta? porta $SSH_PORT? tailnet attivo su client e server?)"
+          log_error "SSH connection to $TARGET failed (correct key? port $SSH_PORT? tailnet active on client and server?)"
         else
-          log_error "connessione SSH a $TARGET fallita (chiave corretta? porta $SSH_PORT? firewall del server?)"
+          log_error "SSH connection to $TARGET failed (correct key? port $SSH_PORT? server firewall?)"
         fi
         ok=1
       fi
@@ -780,21 +780,21 @@ doctor() {
   else
     if command -v docker >/dev/null 2>&1; then
       if docker info >/dev/null 2>&1; then
-        log_info "docker operativo"
+        log_info "docker working"
       else
-        log_error "docker presente ma non accessibile (utente nel gruppo docker?)"
+        log_error "docker present but not accessible (user in the docker group?)"
         ok=1
       fi
     else
-      log_error "docker non installato"
+      log_error "docker not installed"
       ok=1
     fi
   fi
 
   if [ ! -f "$ROOT/.env" ]; then
-    log_warn ".env assente: copia config/config.example.env in .env"
+    log_warn ".env missing: copy config/config.example.env to .env"
   else
-    log_info ".env presente"
+    log_info ".env present"
   fi
 
   refresh_state
@@ -802,11 +802,11 @@ doctor() {
   return $ok
 }
 
-# --- Sottomenu -----------------------------------------------------------------
+# --- Submenus -----------------------------------------------------------------
 submenu_backup() {
   local c
-  printf '\n  Backup: 1) completo  2) configurazioni  3) dati  4) knowledge  0) indietro\n'
-  read -r -p "Scelta: " c || return 0
+  printf '\n  Backup: 1) full  2) configs  3) data  4) knowledge  0) back\n'
+  read -r -p "Choice: " c || return 0
   case "$c" in
     1) run_step 05 --full ;;
     2) run_step 05 --configs ;;
@@ -818,8 +818,8 @@ submenu_backup() {
 
 submenu_pipeline() {
   local c
-  printf '\n  Pipeline: 1) installa  2) aggiorna  3) stato  0) indietro\n'
-  read -r -p "Scelta: " c || return 0
+  printf '\n  Pipeline: 1) install  2) update  3) status  0) back\n'
+  read -r -p "Choice: " c || return 0
   case "$c" in
     1) run_step 07 install ;;
     2) run_step 07 update ;;
@@ -830,25 +830,25 @@ submenu_pipeline() {
 
 submenu_providers() {
   local c provider key
-  printf '\n  Provider LLM: 1) stato  2) elenco  3) test  4) aggiungi  5) rimuovi  0) indietro\n'
-  read -r -p "Scelta: " c || return 0
+  printf '\n  LLM providers: 1) status  2) list  3) test  4) add  5) remove  0) back\n'
+  read -r -p "Choice: " c || return 0
   case "$c" in
     1) run_step 08 status ;;
     2) run_step 08 list ;;
     3)
-      read -r -p "Provider da testare (es. openai): " provider || return 0
+      read -r -p "Provider to test (e.g. openai): " provider || return 0
       [ -n "$provider" ] && run_step 08 test "$provider"
       ;;
     4)
       read -r -p "Provider (openai|groq|google|anthropic|azure|aws|ollama): " provider || return 0
       [ -z "$provider" ] && return 0
-      read -r -s -p "API key (non visibile): " key; printf '\n'
-      [ -z "$key" ] && { log_warn "API key vuota, annullato"; return 0; }
+      read -r -s -p "API key (hidden): " key; printf '\n'
+      [ -z "$key" ] && { log_warn "Empty API key, canceled"; return 0; }
       run_step 08 add "$provider" "$key"
       unset key
       ;;
     5)
-      read -r -p "Provider da rimuovere: " provider || return 0
+      read -r -p "Provider to remove: " provider || return 0
       [ -n "$provider" ] && run_step 08 remove "$provider"
       ;;
     0|*) return 0 ;;
@@ -857,16 +857,16 @@ submenu_providers() {
 
 submenu_ide() {
   local c name lport rport
-  printf '\n  IDE/ADE: 1) setup  2) tunnel  3) stato  4) aggiungi tunnel  0) indietro\n'
-  read -r -p "Scelta: " c || return 0
+  printf '\n  IDE/ADE: 1) setup  2) tunnel  3) status  4) add tunnel  0) back\n'
+  read -r -p "Choice: " c || return 0
   case "$c" in
     1) run_step 09 setup ;;
     2) run_step 09 tunnel ;;
     3) run_step 09 status ;;
     4)
-      read -r -p "Nome tunnel: " name || return 0
-      read -r -p "Porta locale: " lport || return 0
-      read -r -p "Porta remota: " rport || return 0
+      read -r -p "Tunnel name: " name || return 0
+      read -r -p "Local port: " lport || return 0
+      read -r -p "Remote port: " rport || return 0
       [ -n "$name" ] && [ -n "$lport" ] && [ -n "$rport" ] && run_step 09 add "$name" "$lport" "$rport"
       ;;
     0|*) return 0 ;;
@@ -883,14 +883,14 @@ edit_env() {
     else editor=""; fi
   fi
   if [ -z "$editor" ]; then
-    log_warn "Nessun editor trovato: imposta EDITOR"
+    log_warn "No editor found: set EDITOR"
     return 1
   fi
   ensure_env_file || return 1
   "$editor" "$ENV_FILE"
 }
 
-# --- Menu interattivo -----------------------------------------------------------
+# --- Interactive menu -----------------------------------------------------------
 interactive_menu() {
   state_load
   while true; do
@@ -906,15 +906,15 @@ interactive_menu() {
     printf '  7) %s\n' "$(step_label 07)"
     printf '  8) %s\n' "$(step_label 08)"
     printf '  9) %s\n' "$(step_label 09)"
-    printf ' 10) Shell SSH sul server\n'
-    printf ' 11) Configurazione interattiva (.env a moduli)\n'
-    printf ' 12) Doctor / diagnosi\n'
-    printf ' 13) Moduli: elenco e stato\n'
-    printf ' 14) Piano di esecuzione (dry-run)\n'
-    printf ' 15) Applica architettura (moduli in ordine di priorita)\n'
-    printf '  0) Esci\n'
+    printf ' 10) SSH shell on the server\n'
+    printf ' 11) Interactive configuration (modular .env)\n'
+    printf ' 12) Doctor / diagnostics\n'
+    printf ' 13) Modules: list and status\n'
+    printf ' 14) Execution plan (dry-run)\n'
+    printf ' 15) Apply architecture (modules in priority order)\n'
+    printf '  0) Exit\n'
     local choice
-    read -r -p "Scelta: " choice || exit 0
+    read -r -p "Choice: " choice || exit 0
     printf '\n'
     case "$choice" in
       1) run_step 01 ;;
@@ -933,33 +933,33 @@ interactive_menu() {
       14) DRY=1; ONLY=""; SKIP=""; FROM=""; PRIO_TMP=""; plan_or_apply 1 ;;
       15) DRY=0; ONLY=""; SKIP=""; FROM=""; PRIO_TMP=""; plan_or_apply 0 ;;
       0|q|Q) exit 0 ;;
-      *) log_warn "Scelta non valida: $choice" ;;
+      *) log_warn "Invalid choice: $choice" ;;
     esac
     printf '\n'
-    read -r -p "Premi INVIO per continuare..." _ || exit 0
+    read -r -p "Press ENTER to continue..." _ || exit 0
   done
 }
 
 init_env() {
   if [ -f "$ROOT/.env" ]; then
-    log_warn "$ROOT/.env esiste gia' (nessuna modifica)"
+    log_warn "$ROOT/.env already exists (no changes)"
     return 0
   fi
   if [ ! -f "$ROOT/config/config.example.env" ]; then
-    log_error "Template mancante: $ROOT/config/config.example.env"
+    log_error "Missing template: $ROOT/config/config.example.env"
     return 1
   fi
   cp "$ROOT/config/config.example.env" "$ROOT/.env"
   chmod 600 "$ROOT/.env" 2>/dev/null || true
-  log_info "Creato $ROOT/.env (600) dal template — modificalo con: ai-devel-lab config"
+  log_info "Created $ROOT/.env (600) from template — edit it with: ai-devel-lab config"
 }
 
 show_config() {
   if [ ! -f "$ENV_FILE" ]; then
-    log_warn "$ENV_FILE assente — crealo con: ai-devel-lab init"
+    log_warn "$ENV_FILE missing — create it with: ai-devel-lab init"
     return 0
   fi
-  printf '%s# %s (segreti mascherati)%s\n' "$C_BOLD" "$ENV_FILE" "$C_NC"
+  printf '%s# %s (secrets masked)%s\n' "$C_BOLD" "$ENV_FILE" "$C_NC"
   local line k v
   while IFS= read -r line; do
     case "$line" in
@@ -974,7 +974,7 @@ show_config() {
   done < "$ENV_FILE"
 }
 
-# --- Configurazione interattiva (ai-devel-lab config) -----------------------
+# --- Interactive configuration (ai-devel-lab config) -----------------------
 SCHEMA_FILE="$ROOT/config/config.schema.conf"
 ENV_FILE="${AI_DEVEL_LAB_ENV:-$ROOT/.env}"
 
@@ -984,10 +984,10 @@ cfg_section_keys() { awk -F'|' -v s="$1" '$1=="item" && $2==s {print $3}' "$SCHE
 cfg_meta() { awk -F'|' -v k="$1" -v f="$2" '$1=="item" && $3==k {print $f; exit}' "$SCHEMA_FILE"; }
 cfg_is_known() { [ -n "$(cfg_meta "$1" 3)" ]; }
 cfg_has_key() { [ -f "$ENV_FILE" ] && grep -q "^$1=" "$ENV_FILE" 2>/dev/null; }
-cfg_effective() { # valore nel file oppure default dello schema
+cfg_effective() { # value in the file or schema default
   if cfg_has_key "$1"; then cfg_current "$1"; else cfg_default_of "$1"; fi
 }
-cfg_eval() { # valore effettivo come dopo il source del file (variabili espanse)
+cfg_eval() { # effective value as after sourcing the file (expanded variables)
   if cfg_has_key "$1"; then
     bash -c 'set -a; . "$1" >/dev/null 2>&1; set +a; printf "%s" "${!2:-}"' _ "$ENV_FILE" "$1"
   else
@@ -998,7 +998,7 @@ cfg_type_of() { cfg_meta "$1" 4; }
 cfg_desc_of() { cfg_meta "$1" 6; }
 cfg_default_of() { cfg_meta "$1" 5; }
 
-cfg_current() { # valore effettivo nel file .env (senza quote/escape)
+cfg_current() { # effective value in the .env file (without quotes/escape)
   local key="$1" line val
   [ -f "$ENV_FILE" ] || { printf ''; return 0; }
   line="$(grep -m1 "^${key}=" "$ENV_FILE" 2>/dev/null || true)"
@@ -1013,24 +1013,24 @@ cfg_current() { # valore effettivo nel file .env (senza quote/escape)
 
 cfg_escape() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/\$/\\$/g' -e 's/`/\\`/g'; }
 
-cfg_display() { # valore tipo
+cfg_display() { # value type
   local v="$1" t="$2"
   case "$t" in
-    secret) if [ -n "$v" ]; then printf '***'; else printf '(vuoto)'; fi ;;
-    *)      if [ -n "$v" ]; then printf '%s' "$v"; else printf '(vuoto)'; fi ;;
+    secret) if [ -n "$v" ]; then printf '***'; else printf '(empty)'; fi ;;
+    *)      if [ -n "$v" ]; then printf '%s' "$v"; else printf '(empty)'; fi ;;
   esac
 }
 
-cfg_check_type() { # tipo valore -> messaggio su stdout, rc=1 se non valido
+cfg_check_type() { # type value -> message on stdout, rc=1 if invalid
   local t="$1" v="$2" allowed
   case "$t" in
     int)
-      case "$v" in ''|*[!0-9]*) printf 'deve essere un numero intero'; return 1 ;; esac ;;
+      case "$v" in ''|*[!0-9]*) printf 'must be an integer'; return 1 ;; esac ;;
     bool)
-      case "$v" in true|false) ;; *) printf 'deve essere true o false'; return 1 ;; esac ;;
+      case "$v" in true|false) ;; *) printf 'must be true or false'; return 1 ;; esac ;;
     enum:*)
       allowed="${t#enum:}"
-      case ",$allowed," in *",$v,"*) ;; *) printf 'valori ammessi: %s' "$allowed"; return 1 ;; esac ;;
+      case ",$allowed," in *",$v,"*) ;; *) printf 'allowed values: %s' "$allowed"; return 1 ;; esac ;;
   esac
   return 0
 }
@@ -1040,25 +1040,25 @@ ensure_env_file() {
     mkdir -p "$(dirname "$ENV_FILE")" 2>/dev/null || true
     cp "$ROOT/config/config.example.env" "$ENV_FILE" || return 1
     chmod 600 "$ENV_FILE" 2>/dev/null || true
-    log_info "Creato $ENV_FILE dal template"
+    log_info "Created $ENV_FILE from template"
   fi
 }
 
 cfg_backup() {
-  [ -f "$ENV_FILE" ] || { log_warn "$ENV_FILE assente"; return 0; }
+  [ -f "$ENV_FILE" ] || { log_warn "$ENV_FILE missing"; return 0; }
   cp "$ENV_FILE" "$ENV_FILE.bak" && log_info "Backup: $ENV_FILE.bak"
 }
 
-cfg_set() { # CHIAVE VALORE
+cfg_set() { # KEY VALUE
   local key="$1" value="$2" t err esc line tmp
   if ! cfg_is_known "$key"; then
-    log_error "Chiave sconosciuta: $key (vedi: ai-devel-lab config list)"
+    log_error "Unknown key: $key (see: ai-devel-lab config list)"
     return 2
   fi
   t="$(cfg_type_of "$key")"
   case "$t" in bool) value="$(printf '%s' "$value" | tr '[:upper:]' '[:lower:]')" ;; esac
   if ! err="$(cfg_check_type "$t" "$value")"; then
-    log_error "Valore non valido per $key: $err"
+    log_error "Invalid value for $key: $err"
     return 2
   fi
   ensure_env_file || return 1
@@ -1074,32 +1074,32 @@ cfg_set() { # CHIAVE VALORE
   rm -f "$tmp"
   chmod 600 "$ENV_FILE" 2>/dev/null || true
   export "$key=$value" 2>/dev/null || true
-  log_info "$key aggiornato in $ENV_FILE"
+  log_info "$key updated in $ENV_FILE"
   return 0
 }
 
 cmd_config_get() {
   local key="${1:-}"
-  [ -n "$key" ] || { log_error "Uso: ai-devel-lab config get <CHIAVE>"; return 2; }
-  cfg_is_known "$key" || { log_error "Chiave sconosciuta: $key"; return 2; }
+  [ -n "$key" ] || { log_error "Usage: ai-devel-lab config get <KEY>"; return 2; }
+  cfg_is_known "$key" || { log_error "Unknown key: $key"; return 2; }
   cfg_eval "$key"; printf '\n'
 }
 
 cmd_config_list() {
   local sec title count n=1
-  printf '%sModuli di configurazione%s — %s\n\n' "$C_BOLD" "$C_NC" "$ENV_FILE"
+  printf '%sConfiguration modules%s — %s\n\n' "$C_BOLD" "$C_NC" "$ENV_FILE"
   for sec in $(cfg_sections); do
     title="$(cfg_section_title "$sec")"
     count="$(cfg_section_keys "$sec" | grep -c .)"
-    printf '  %2d) %-40s %-14s (%s parametri)\n' "$n" "$title" "$sec" "$count"
+    printf '  %2d) %-40s %-14s (%s parameters)\n' "$n" "$title" "$sec" "$count"
     n=$((n+1))
   done
-  printf '\nSotto-comandi: config [interactive] | show | list | get <K> | set <K> <V> | reset <K> | validate | edit\n'
+  printf '\nSubcommands: config [interactive] | show | list | get <K> | set <K> <V> | reset <K> | validate | edit\n'
 }
 
 cmd_config_validate() {
   local key t v eff err errors=0 warned=0 total=0
-  [ -f "$ENV_FILE" ] || { log_error ".env assente: $ENV_FILE"; return 1; }
+  [ -f "$ENV_FILE" ] || { log_error ".env missing: $ENV_FILE"; return 1; }
   while IFS= read -r key; do
     [ -n "$key" ] || continue
     total=$((total+1))
@@ -1108,8 +1108,8 @@ cmd_config_validate() {
       v="$(cfg_current "$key")"
       if [ -z "$v" ]; then
         case "$t" in
-          secret|string|path|list) printf '  -  %-22s vuoto (opzionale)\n' "$key"; warned=$((warned+1)) ;;
-          *) printf '  ERR %-22s vuoto non valido (%s)\n' "$key" "$t"; errors=$((errors+1)) ;;
+          secret|string|path|list) printf '  -  %-22s empty (optional)\n' "$key"; warned=$((warned+1)) ;;
+          *) printf '  ERR %-22s invalid empty (%s)\n' "$key" "$t"; errors=$((errors+1)) ;;
         esac
         continue
       fi
@@ -1117,13 +1117,13 @@ cmd_config_validate() {
     else
       eff="$(cfg_default_of "$key")"
       if [ -z "$eff" ]; then
-        printf '  -  %-22s assente, default vuoto (opzionale)\n' "$key"
+        printf '  -  %-22s missing, empty default (optional)\n' "$key"
         warned=$((warned+1))
         continue
       fi
     fi
     if ! err="$(cfg_check_type "$t" "$eff")"; then
-      printf '  ERR %-22s %s (valore: %s)\n' "$key" "$err" "$eff"
+      printf '  ERR %-22s %s (value: %s)\n' "$key" "$err" "$eff"
       errors=$((errors+1))
     fi
   done <<EOF
@@ -1131,13 +1131,13 @@ $(awk -F'|' '$1=="item"{print $3}' "$SCHEMA_FILE")
 EOF
   for key in PROJECT_NAME LAB_ROOT PROJECT_PATH DOMAIN SERVER_IP; do
     v="$(cfg_current "$key")"; [ -n "$v" ] || v="$(cfg_default_of "$key")"
-    [ -n "$v" ] || { printf '  ERR %-22s obbligatoria ma vuota\n' "$key"; errors=$((errors+1)); }
+    [ -n "$v" ] || { printf '  ERR %-22s required but empty\n' "$key"; errors=$((errors+1)); }
   done
   if [ "$errors" -eq 0 ]; then
-    log_info "Configurazione valida ($total parametri, $warned vuoti opzionali)"
+    log_info "Configuration valid ($total parameters, $warned optional empty)"
     return 0
   fi
-  log_error "$errors errori in $ENV_FILE"
+  log_error "$errors errors in $ENV_FILE"
   return 1
 }
 
@@ -1145,19 +1145,19 @@ config_edit_key() {
   local key="$1" t v newv
   t="$(cfg_type_of "$key")"
   v="$(cfg_effective "$key")"
-  printf '  Valore attuale: %s\n' "$(cfg_display "$v" "$t")"
+  printf '  Current value: %s\n' "$(cfg_display "$v" "$t")"
   case "$t" in
-    enum:*) printf '  Valori ammessi: %s\n' "${t#enum:}" ;;
-    bool)   printf '  Valori ammessi: true, false\n' ;;
+    enum:*) printf '  Allowed values: %s\n' "${t#enum:}" ;;
+    bool)   printf '  Allowed values: true, false\n' ;;
   esac
   if [ "$t" = "secret" ]; then
-    read -r -s -p "  Nuovo valore per $key (invio = annulla, - = svuota): " newv || { printf '\n'; return 0; }
+    read -r -s -p "  New value for $key (enter = cancel, - = clear): " newv || { printf '\n'; return 0; }
     printf '\n'
   else
-    read -r -p "  Nuovo valore per $key (invio = annulla, - = svuota): " newv || return 0
+    read -r -p "  New value for $key (enter = cancel, - = clear): " newv || return 0
   fi
   if [ -z "$newv" ]; then
-    log_info "Nessuna modifica"
+    log_info "No changes"
     return 0
   fi
   [ "$newv" = "-" ] && newv=""
@@ -1183,19 +1183,19 @@ EOF
       printf '      %s\n' "$(cfg_desc_of "$k")"
       i=$((i+1))
     done
-    printf '  b) backup .env   e) apri editor   0) indietro\n'
-    read -r -p "Chiave da modificare [0]: " sel || return 0
+    printf '  b) backup .env   e) open editor   0) back\n'
+    read -r -p "Key to edit [0]: " sel || return 0
     case "$sel" in
       ''|0|q|Q) return 0 ;;
       b) cfg_backup ;;
       e) edit_env ;;
       *)
-        case "$sel" in *[!0-9]*) log_warn "Scelta non valida: $sel"; continue ;; esac
+        case "$sel" in *[!0-9]*) log_warn "Invalid choice: $sel"; continue ;; esac
         if [ "$sel" -ge 1 ] && [ "$sel" -le ${#keys[@]} ]; then
           idx=$((sel - 1))
           config_edit_key "${keys[$idx]}"
         else
-          log_warn "Scelta non valida: $sel"
+          log_warn "Invalid choice: $sel"
         fi
         ;;
     esac
@@ -1211,18 +1211,18 @@ config_menu() {
 $(cfg_sections)
 EOF
   while true; do
-    printf '\n%sConfigurazione ai-devel-lab%s — %s\n' "$C_BOLD" "$C_NC" "$ENV_FILE"
-    printf 'Valori mascherati per le chiavi segrete; backup in %s.bak a ogni scrittura.\n\n' "$ENV_FILE"
+    printf '\n%sai-devel-lab configuration%s — %s\n' "$C_BOLD" "$C_NC" "$ENV_FILE"
+    printf 'Values masked for secret keys; backup to %s.bak on every write.\n\n' "$ENV_FILE"
     i=1
     for s in "${secs[@]}"; do
       title="$(cfg_section_title "$s")"
       count="$(cfg_section_keys "$s" | grep -c .)"
-      printf '  %2d) %-40s %-14s (%s parametri)\n' "$i" "$title" "$s" "$count"
+      printf '  %2d) %-40s %-14s (%s parameters)\n' "$i" "$title" "$s" "$count"
       i=$((i+1))
     done
-    printf '\n  s) mostra tutti i parametri (mascherati)   v) valida configurazione\n'
-    printf '  b) backup .env   e) apri editor   0) esci\n'
-    read -r -p "Modulo: " sel || return 0
+    printf '\n  s) show all parameters (masked)   v) validate configuration\n'
+    printf '  b) backup .env   e) open editor   0) exit\n'
+    read -r -p "Module: " sel || return 0
     case "$sel" in
       ''|0|q|Q) return 0 ;;
       s) show_config ;;
@@ -1230,11 +1230,11 @@ EOF
       b) cfg_backup ;;
       e) edit_env ;;
       *)
-        case "$sel" in *[!0-9]*) log_warn "Scelta non valida: $sel"; continue ;; esac
+        case "$sel" in *[!0-9]*) log_warn "Invalid choice: $sel"; continue ;; esac
         if [ "$sel" -ge 1 ] && [ "$sel" -le ${#secs[@]} ]; then
           config_section_menu "${secs[$((sel - 1))]}"
         else
-          log_warn "Scelta non valida: $sel"
+          log_warn "Invalid choice: $sel"
         fi
         ;;
     esac
@@ -1243,37 +1243,37 @@ EOF
 
 usage() {
   cat <<EOF
-ai-devel-lab v$VERSION — CLI per il laboratorio di sviluppo AI
+ai-devel-lab v$VERSION — CLI for the AI development lab
 
-Uso:
-  ai-devel-lab                    menu interattivo (default)
-  ai-devel-lab modules            elenco moduli concettuali (priorita, dipendenze, stato)
-  ai-devel-lab module <nome> <azione>
-                                  gestisci un modulo separatamente:
+Usage:
+  ai-devel-lab                    interactive menu (default)
+  ai-devel-lab modules            list conceptual modules (priority, dependencies, status)
+  ai-devel-lab module <name> <action>
+                                  manage a module separately:
                                   status | apply [--force] | up | stop | restart | ps | logs
                                   | priority <N>
-  ai-devel-lab plan [opzioni]     piano di esecuzione ordinato per priorita (dry-run)
-  ai-devel-lab apply [opzioni]    esegue i moduli in ordine di priorita
-                                  [--only a,b] [--skip c] [--from nome]
+  ai-devel-lab plan [options]     execution plan ordered by priority (dry-run)
+  ai-devel-lab apply [options]    runs the modules in priority order
+                                  [--only a,b] [--skip c] [--from name]
                                   [--priority nome=N] [--dry-run] [--yes] [--force]
-  ai-devel-lab run <id> [args]    esegue un passo grezzo senza menu (01..11)
-  ai-devel-lab status             stato del lab (aggiorna config/lab-state.json)
-  ai-devel-lab doctor             diagnostica client/server
-  ai-devel-lab shell              shell SSH sul server
-  ai-devel-lab json               stampa lo state JSON
-  ai-devel-lab config             configurazione interattiva a moduli (.env)
+  ai-devel-lab run <id> [args]    runs a raw step without menu (01..11)
+  ai-devel-lab status             lab status (updates config/lab-state.json)
+  ai-devel-lab doctor             client/server diagnostics
+  ai-devel-lab shell              SSH shell on the server
+  ai-devel-lab json               prints the JSON state
+  ai-devel-lab config             interactive modular configuration (.env)
   ai-devel-lab config <sub>       show | list | get <K> | set <K> <V>
                                   reset <K> | validate | edit
-                                  (AI_DEVEL_LAB_ENV=/path/.env per un altro file)
-  ai-devel-lab init               crea .env da config/config.example.env
-  ai-devel-lab version            versione
-  ai-devel-lab help               questo aiuto
+                                  (AI_DEVEL_LAB_ENV=/path/.env for another file)
+  ai-devel-lab init               creates .env from config/config.example.env
+  ai-devel-lab version            version
+  ai-devel-lab help               this help
 
-Moduli: definiti in config/modules.conf (nome|priorita|dipendenze|passi|servizi|descrizione).
-Le priorita si possono cambiare con: ai-devel-lab module <nome> priority <N>
-(override persistente in config/modules.local.conf) oppure al volo con --priority nome=N.
+Modules: defined in config/modules.conf (name|priority|dependencies|steps|services|description).
+Priorities can be changed with: ai-devel-lab module <name> priority <N>
+(persistent override in config/modules.local.conf) or on the fly with --priority name=N.
 
-Parametri principali (.env, vedi config/config.example.env):
+Main parameters (.env, see config/config.example.env):
   LAB_ROOT=/opt/arch   WORKSPACE_PATH   PROJECT_PATH
   SERVER_NAME   SERVER_IP   SSH_HOST   SSH_USER   SSH_PORT   SSH_KEY
   LAB_MODE=auto|local|remote
@@ -1351,21 +1351,21 @@ case "$cmd" in
       list|ls|moduli) cmd_config_list ;;
       get) cmd_config_get "${2:-}" ;;
       set)
-        [ $# -ge 3 ] || { log_error "Uso: ai-devel-lab config set <CHIAVE> <VALORE>"; exit 2; }
+        [ $# -ge 3 ] || { log_error "Usage: ai-devel-lab config set <KEY> <VALUE>"; exit 2; }
         cfg_set "$2" "$3" || exit $?
         ;;
       reset)
-        [ $# -ge 2 ] || { log_error "Uso: ai-devel-lab config reset <CHIAVE>"; exit 2; }
-        cfg_is_known "$2" || { log_error "Chiave sconosciuta: $2"; exit 2; }
+        [ $# -ge 2 ] || { log_error "Usage: ai-devel-lab config reset <KEY>"; exit 2; }
+        cfg_is_known "$2" || { log_error "Unknown key: $2"; exit 2; }
         cfg_set "$2" "$(cfg_default_of "$2")" || exit $?
         ;;
       validate|check) cmd_config_validate || exit $? ;;
       edit|open) edit_env ;;
-      *) log_error "Sotto-comando config sconosciuto: $1"; exit 2 ;;
+      *) log_error "Unknown config subcommand: $1"; exit 2 ;;
     esac
     ;;
   *)
-    log_error "Comando sconosciuto: $cmd"
+    log_error "Unknown command: $cmd"
     usage
     exit 2
     ;;

@@ -1,134 +1,140 @@
 # Changelog
 
-Tutti i cambiamenti rilevanti di questo progetto sono documentati in questo file.
-Formato basato su [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) e [Semantic Versioning](https://semver.org/lang/it/).
+All notable changes to this project are documented in this file.
+Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Semantic Versioning](https://semver.org/lang/it/).
 
 ## [Unreleased]
 
-### Modificato
+### Changed
 
-- LiteLLM: 11 rotte wildcard `provider/*` (freellmapi, gemini, groq, openrouter, nvidia_nim, mistral, minimax,
-  zai, huggingface, vercel_ai_gateway, opencode-zen) e `check_provider_endpoint: true` (Model Discovery:
-  `/v1/models` elenca ~1420 modelli); alias espliciti e fallback invariati. Documentato in
-  `docs/TROUBLESHOOTING.md` (nuova sezione wildcard/discovery) e `docs/DEPLOYMENT.md`; skill aggiornate:
-  `lab-llm-access` (rotte, naming, pitfall) e `lab-troubleshooting` (wildcard, discovery, errori quota).
+- **Documentation and code comments translated to English** across the lab docs, shared skills,
+  this repository and the deployed stack files; `update-check.py`/`update-tools.py` now emit
+  English statuses (`ok` / `needs update`) and skip packages on `apt-mark hold` (`cloud-init`).
+- `ARCHITETTURA.md` §3 (server requirements) rewritten with fresh measured figures: per-component
+  image size / idle RAM / data on disk, install & update peak profiles (build, hermes update,
+  full update round, daily backup) and disk-headroom policy.
+- LiteLLM: 11 wildcard routes `provider/*` (freellmapi, gemini, groq, openrouter, nvidia_nim, mistral, minimax,
+  zai, huggingface, vercel_ai_gateway, opencode-zen) and `check_provider_endpoint: true` (Model Discovery:
+  `/v1/models` lists ~1420 models); explicit aliases and fallbacks unchanged. Documented in
+  `docs/TROUBLESHOOTING.md` (new wildcard/discovery section) and `docs/DEPLOYMENT.md`; skills updated:
+  `lab-llm-access` (routes, naming, pitfalls) and `lab-troubleshooting` (wildcard, discovery, quota errors).
 
-### Corretto
+### Fixed
 
-- cAdvisor nello stack monitoring: `mem_limit` 160m → 384m e flag `--docker_only=true`,
-  `--housekeeping_interval=15s`, `--disable_metrics=disk,diskIO`; dopo il reboot del 20/12 veniva
-  OOM-killato in loop (restarts=7, memoria 127/160m). Ora stabile a ~59 MiB, 30 serie container su Prometheus.
+- cAdvisor in the monitoring stack: `mem_limit` 160m → 384m and flags `--docker_only=true`,
+  `--housekeeping_interval=15s`, `--disable_metrics=disk,diskIO`; after the 20/12 reboot it was
+  OOM-killed in a loop (restarts=7, memory 127/160m). Now stable at ~59 MiB, 30 container series on Prometheus.
 
-### Aggiunto
+### Added
 
-- `templates/maintenance/update-check.py`: inventario settimanale **solo report** (cron `30 5 * * 1`) che
-  scrive `/opt/arch/maintenance/tools-status.json` (tutti i tool con `current`, `available`, `status`
-  `ok`/`da aggiornare` e parametri `update`) + `update-report.md`; copre apt, immagini vs registry,
-  basi Dockerfile, npm nei container, pin `hermes-web-ui`, `opencode`, Hermes, Multica CLI.
-- `templates/maintenance/update-tools.py`: legge `tools-status.json` e aggiorna i tool `da aggiornare`
-  (`--dry-run`, `--only`), con backup giornaliero verificato, aggiornamento per tipo (apt, compose
-  pull/up, rebuild Dockerfile/pin, hermes update, release CLI) e refresh del documento; **non in cron**.
-- `templates/backups/`: copia versionata di `backup-daily.sh` e `backup-offsite.sh` con README
-  (deploy, cron, esclusioni, verifica). Aggiunti gli exclude `monitoring/data/alloy` e `memory/pgdata`
-  in entrambi gli script: erano la causa di `rc=2` sul tar locale (directory root-possedute) e di
-  warning restic; backup manuale di verifica completato con `rc=0`.
-- Host headless: `lightdm.service` disabilitato e mascherato (alias `display-manager.service` rimosso),
-  `xrdp` resta attivo; documentato in `templates/maintenance/README.md`.
-- `NETWORK_MODE=tailscale|direct`: Tailscale non è più obbligatorio. Con `direct` il lab si usa con
-  SSH diretto su `SERVER_IP` (IP/hostname pubblico): `01` salta check/installazione Tailscale e le
-  regole UFW 443 tcp/udp, `03` salta la configurazione Tailscale, `doctor` non richiede tailscale e
-  i messaggi SSH sono orientati a firewall/porta/chiave. `TAILNET_NAME` è opzionale.
-  Rimossi gli IP hard-coded (`100.89.99.65`) da CLI e script; `SERVER_IP` è obbligatorio e validato.
-- `ai-devel-lab config`: gestione interattiva di tutto il `.env` organizzata in 10 moduli
-  (`config/config.schema.conf`), validazione dei tipi, backup `.env.bak`, segreti mascherati;
-  sotto-comandi `list | show | get | set | reset | validate | edit`, `AI_DEVEL_LAB_ENV` per
-  operare su un file alternativo; test automatico in CI.
-- Parametri `MONITORING_DIR`, `CI_DIR`, `GITEA_API` in `config.example.env` e schema.
-- 3 dashboard Grafana provisionate in `templates/stacks/observability/grafana/provisioning/dashboards/`:
-  `node-exporter.json` (host), `containers.json` (cAdvisor), `logs.json` (Loki, con variabili).
-- Route Caddy `prometheus.lab.danielemaraschi.it` (UI Prometheus) e `alloy.lab.danielemaraschi.it` (debug Alloy).
+- `templates/maintenance/update-check.py`: weekly inventory **report only** (cron `30 5 * * 1`) that
+  writes `/opt/arch/maintenance/tools-status.json` (all tools with `current`, `available`, `status`
+  `ok`/`to update` and `update` parameters) + `update-report.md`; covers apt, images vs registry,
+  Dockerfile bases, npm in containers, pins `hermes-web-ui`, `opencode`, Hermes, Multica CLI.
+- `templates/maintenance/update-tools.py`: reads `tools-status.json` and updates the tools `to update`
+  (`--dry-run`, `--only`), with a verified daily backup, update by type (apt, compose
+  pull/up, Dockerfile/pin rebuild, hermes update, CLI release) and document refresh; **not in cron**.
+- `templates/backups/`: versioned copy of `backup-daily.sh` and `backup-offsite.sh` with README
+  (deploy, cron, exclusions, verification). Added exclusions `monitoring/data/alloy` and `memory/pgdata`
+  in both scripts: they were the cause of `rc=2` on the local tar (root-owned directories) and of
+  restic warnings; manual verification backup completed with `rc=0`.
+- Headless host: `lightdm.service` disabled and masked (alias `display-manager.service` removed),
+  `xrdp` remains active; documented in `templates/maintenance/README.md`.
+- `NETWORK_MODE=tailscale|direct`: Tailscale is no longer mandatory. With `direct` the lab is used with
+  direct SSH on `SERVER_IP` (public IP/hostname): `01` skips Tailscale check/installation and the
+  UFW 443 tcp/udp rules, `03` skips Tailscale configuration, `doctor` does not require tailscale and
+  the SSH messages are oriented toward firewall/port/key. `TAILNET_NAME` is optional.
+  Removed the hard-coded IPs (`100.89.99.65`) from CLI and scripts; `SERVER_IP` is mandatory and validated.
+- `ai-devel-lab config`: interactive management of the whole `.env` organized into 10 modules
+  (`config/config.schema.conf`), type validation, `.env.bak` backup, masked secrets;
+  subcommands `list | show | get | set | reset | validate | edit`, `AI_DEVEL_LAB_ENV` to
+  operate on an alternative file; automated test in CI.
+- Parameters `MONITORING_DIR`, `CI_DIR`, `GITEA_API` in `config.example.env` and schema.
+- 3 provisioned Grafana dashboards in `templates/stacks/observability/grafana/provisioning/dashboards/`:
+  `node-exporter.json` (host), `containers.json` (cAdvisor), `logs.json` (Loki, with variables).
+- Caddy routes `prometheus.lab.danielemaraschi.it` (Prometheus UI) and `alloy.lab.danielemaraschi.it` (Alloy debug).
 
 ## [1.3.0] - 2026-12-18
 
-### Aggiunto
+### Added
 
-- **Osservabilità** (`scripts/10-observability.sh`, `templates/stacks/observability/`):
-  stack `monitoring` con Prometheus, Grafana, Loki, Grafana Alloy, node-exporter, cAdvisor;
-  datasource e dashboard provisionati; Grafana su `grafana.lab.danielemaraschi.it`.
+- **Observability** (`scripts/10-observability.sh`, `templates/stacks/observability/`):
+  `monitoring` stack with Prometheus, Grafana, Loki, Grafana Alloy, node-exporter, cAdvisor;
+  provisioned datasource and dashboards; Grafana on `grafana.lab.danielemaraschi.it`.
 - **CI/CD** (`scripts/11-ci-runner.sh`, `templates/stacks/gitea-runner/`):
-  stack `ci` con `act-runner` (Gitea Actions) registrato su Gitea, label `ubuntu-latest` → `node:20-bookworm`.
-- **13 template CI/CD** in `templates/deploy/`: nodejs-express, typescript-react-vite,
+  `ci` stack with `act-runner` (Gitea Actions) registered on Gitea, label `ubuntu-latest` → `node:20-bookworm`.
+- **13 CI/CD templates** in `templates/deploy/`: nodejs-express, typescript-react-vite,
   python-fastapi, go-service, java-spring-boot, dotnet-webapi, rust-axum, php-laravel,
   ruby-rails, kotlin-gradle, electron, cli-cross, ai-harness (ci.yml + Dockerfile + README).
-- Moduli `observability` (95) e `ci-runner` (115); passi `10`/`11` nello state (schema 3).
-- Documentazione `docs/OBSERVABILITY.md`, `docs/CI-CD.md`, `docs/TEMPLATES.md`.
+- Modules `observability` (95) and `ci-runner` (115); steps `10`/`11` in the state (schema 3).
+- Documentation `docs/OBSERVABILITY.md`, `docs/CI-CD.md`, `docs/TEMPLATES.md`.
 
-### Cambiato
+### Changed
 
-- CI del progetto portabile su Gitea `act_runner` (pwsh/docker opzionali, `LAB_MODE=local` nei test CLI).
+- Project CI portable to Gitea `act_runner` (pwsh/docker optional, `LAB_MODE=local` in the CLI tests).
 
 ## [1.2.0] - 2026-12-18
 
-### Aggiunto
+### Added
 
-- Architettura organizzata in **moduli concettuali** (`config/modules.conf`):
+- Architecture organized into **conceptual modules** (`config/modules.conf`):
   `host`, `stack`, `configure`, `network`, `data`, `llm`, `git`, `agents`, `security`,
-  `monitoring`, `knowledge`, `ci`, `ide`, `backup`, `updates`, ciascuno con priorità,
-  dipendenze, passi (01..09) e servizi docker compose.
-- Nuovi comandi CLI:
-  - `ai-devel-lab modules` — elenco con priorità, stato passi/servizi, dipendenze pronte
-  - `ai-devel-lab module <nome> status|apply|up|stop|restart|ps|logs|priority N` —
-    gestione separata di ogni modulo
-  - `ai-devel-lab plan` — piano completo (dry-run) in ordine di priorità
+  `monitoring`, `knowledge`, `ci`, `ide`, `backup`, `updates`, each with priority,
+  dependencies, steps (01..09) and docker compose services.
+- New CLI commands:
+  - `ai-devel-lab modules` — list with priority, step/service state, ready dependencies
+  - `ai-devel-lab module <name> status|apply|up|stop|restart|ps|logs|priority N` —
+    separate management of each module
+  - `ai-devel-lab plan` — full plan (dry-run) in priority order
   - `ai-devel-lab apply [--only|--skip|--from|--priority|--dry-run|--yes|--force]` —
-    esegue i moduli in ordine di priorità rispettando le dipendenze
-- Override di priorità persistenti in `config/modules.local.conf` (gitignored) e al volo con
-  `--priority nome=N`.
-- Parametro `COMPOSE_FILE` (default `$PROJECT_PATH/docker-compose.yml`) per i servizi dei moduli.
-- Voci di menu 13–15 (moduli, piano, apply) e guida `docs/MODULI.md`.
+    runs modules in priority order respecting dependencies
+- Persistent priority overrides in `config/modules.local.conf` (gitignored) and on the fly with
+  `--priority name=N`.
+- Parameter `COMPOSE_FILE` (default `$PROJECT_PATH/docker-compose.yml`) for the module services.
+- Menu entries 13–15 (modules, plan, apply) and guide `docs/MODULI.md`.
 
 ## [1.1.1] - 2026-12-18
 
-### Aggiunto
+### Added
 
-- Tutte le skill costruite e aggiornate fino ad oggi, versionate in `.agents/skills/`:
-  `ai-lab-dm` (router + 14 sotto-skill + 9 riferimenti) e le 13 famiglie di skill di metodo
+- All skills built and updated to date, versioned in `.agents/skills/`:
+  `ai-lab-dm` (router + 14 sub-skills + 9 references) and the 13 method skill families
   (`brainstorming`, `writing-plans`, `executing-plans`, `subagent-driven-development`,
   `test-driven-development`, `verification-before-completion`, `using-git-worktrees`,
   `webapp-testing`, `browser-use`, `handoff`, `triage`, `skill-creator`, `find-skills`).
-- `docs/SKILLS.md`: indice completo delle skill e note di sincronizzazione con il workspace.
+- `docs/SKILLS.md`: full index of skills and notes on syncing with the workspace.
 
-### Rimosso
+### Removed
 
-- `knowledge/shared/` (vecchie copie parziali e superate delle skill del lab).
+- `knowledge/shared/` (old partial and outdated copies of the lab skills).
 
 ## [1.1.0] - 2026-12-18
 
-### Cambiato
+### Changed
 
-- `scripts/main.sh` diventa il CLI **`ai-devel-lab`** (`bin/ai-devel-lab`, wrapper Windows
-  `bin/ai-devel-lab.ps1` / `.cmd`), con sottocomandi `menu`, `status`, `run`, `doctor`, `shell`,
-  `json`, `config`, `init`, `version`, `help` e installazione in PATH con `make install`.
-- Tutte le occorrenze di `/opt/arch` negli script sono parametrizzate tramite `LAB_ROOT`
-  (con `WORKSPACE_PATH`, `PROJECT_PATH`, `BACKUP_PATH`, `KNOWLEDGE_PATH`, `SECRETS_PATH` derivati).
-- Connessione al server parametrizzata: `SERVER_NAME`, `SERVER_IP`, `SSH_HOST`, `SSH_USER`,
-  `SSH_PORT`, `SSH_KEY` usati da CLI, doctor e script SSH/tunnel (prima `agent`/`22`/IP erano fissi).
+- `scripts/main.sh` becomes the CLI **`ai-devel-lab`** (`bin/ai-devel-lab`, Windows wrapper
+  `bin/ai-devel-lab.ps1` / `.cmd`), with subcommands `menu`, `status`, `run`, `doctor`, `shell`,
+  `json`, `config`, `init`, `version`, `help` and installation in PATH with `make install`.
+- All occurrences of `/opt/arch` in the scripts are parameterized via `LAB_ROOT`
+  (with `WORKSPACE_PATH`, `PROJECT_PATH`, `BACKUP_PATH`, `KNOWLEDGE_PATH`, `SECRETS_PATH` derived).
+- Server connection parameterized: `SERVER_NAME`, `SERVER_IP`, `SSH_HOST`, `SSH_USER`,
+  `SSH_PORT`, `SSH_KEY` used by the CLI, doctor and SSH/tunnel scripts (previously `agent`/`22`/IP were fixed).
 
-### Corretto
+### Fixed
 
-- `08-llm-providers.sh` e `09-ide-permesi.sh`: argomenti off-by-one in `add/remove/test` e
+- `08-llm-providers.sh` and `09-ide-permesi.sh`: off-by-one arguments in `add/remove/test` and
   `add/remove` tunnel.
 
 ## [1.0.0] - 2026-12-18
 
-### Aggiunto
+### Added
 
-- Struttura base del progetto `ai-devel-lab` con scripting per tutte le fasi del laboratorio:
-  configurazione iniziale, container, configurazione finale, aggiornamenti, backup,
-  knowledge condivisa, pipeline CI/CD, provider LLM e permessi IDE/ADE.
-- `scripts/main.sh`: menu unico con stato aggiornato in `config/lab-state.json`, modalità
-  locale (VPS) o remota (SSH), utilizzo non interattivo (`--run`, `--status`, `--json`, `--doctor`).
-- Wrapper per Windows: `scripts/main.ps1` e `scripts/main.cmd` (Git Bash / WSL).
-- `AGENTS.md` con istruzioni per assistenti AI.
-- Documentazione (`docs/`), skill per agenti (`knowledge/shared/`), licenza MIT.
-- File standard di repository GitHub: CI, issue/PR template, Dependabot, sicurezza, contributi.
+- Base structure of the `ai-devel-lab` project with scripting for all lab phases:
+  initial configuration, containers, final configuration, updates, backup,
+  shared knowledge, CI/CD pipelines, LLM providers and IDE/ADE permissions.
+- `scripts/main.sh`: single menu with state updated in `config/lab-state.json`, local (VPS)
+  or remote (SSH) mode, non-interactive usage (`--run`, `--status`, `--json`, `--doctor`).
+- Windows wrappers: `scripts/main.ps1` and `scripts/main.cmd` (Git Bash / WSL).
+- `AGENTS.md` with instructions for AI assistants.
+- Documentation (`docs/`), agent skills (`knowledge/shared/`), MIT license.
+- Standard GitHub repository files: CI, issue/PR templates, Dependabot, security, contribution.

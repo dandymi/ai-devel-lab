@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""update-tools.py — applica gli aggiornamenti elencati in tools-status.json.
+"""update-tools.py — apply the updates listed in tools-status.json.
 
-Legge /opt/arch/maintenance/tools-status.json (prodotto da update-check.py) e aggiorna
-i tool con status "da aggiornare" usando la procedura adatta a ciascun tipo:
+Reads /opt/arch/maintenance/tools-status.json (produced by update-check.py) and updates
+the tools with status "needs update" using the procedure suited to each type:
   apt_package, docker_image(_base), npm_package (rebuild), dockerfile_pin/github_release_pin
-  (pin + rebuild), hermes (hermes update), github_release_cli (binario in /usr/local/bin).
+  (pin + rebuild), hermes (hermes update), github_release_cli (binary in /usr/local/bin).
 
-Uso:
-  update-tools.py                 applica tutti i "da aggiornare"
-  update-tools.py --dry-run       mostra il piano senza modificare nulla
-  update-tools.py --only <substr> limita a id/nome che contengono substr (ripetibile)
-  --doc <path>                    documento alternativo
-  --no-refresh                    non rigenerare tools-status.json alla fine
+Usage:
+  update-tools.py                 apply all "needs update"
+  update-tools.py --dry-run       show the plan without changing anything
+  update-tools.py --only <substr> limit to id/name containing substr (repeatable)
+  --doc <path>                    alternative document
+  --no-refresh                    do not regenerate tools-status.json at the end
 
-NON è configurato in cron (per ora solo manuale).
-Backup: prima di ogni modifica richiede un backup daily di oggi (altrimenti lo esegue).
+NOT configured in cron (manual only for now).
+Backup: before any change it requires today's daily backup (otherwise it runs it).
 """
 import argparse
 import json
@@ -74,17 +74,17 @@ def today_backup_exists():
 
 def ensure_backup(dry_run):
     if today_backup_exists():
-        log('backup: backup daily di oggi presente')
+        log('backup: today\'s daily backup present')
         return True
     if dry_run:
-        log('backup: [dry-run] manca il backup di oggi, in esecuzione verrebbe lanciato backup-daily.sh')
+        log("backup: [dry-run] today's backup is missing, a real run would launch backup-daily.sh")
         return True
-    log('backup: manca il backup di oggi -> eseguo /opt/arch/backups/backup-daily.sh')
+    log("backup: today's backup is missing -> running /opt/arch/backups/backup-daily.sh")
     rc, out, err = run(['bash', '/opt/arch/backups/backup-daily.sh'], timeout=900)
     if rc != 0:
-        log(f'backup: FALLITO rc={rc}: {tail(err or out)}')
+        log(f'backup: FAILED rc={rc}: {tail(err or out)}')
         return False
-    log('backup: completato')
+    log('backup: completed')
     return today_backup_exists()
 
 
@@ -104,11 +104,11 @@ def apply_apt(entries, dry_run):
     pkgs = sorted({e['update']['package'] for e in entries if e['update']['package'] not in held})
     skipped = sorted({e['update']['package'] for e in entries if e['update']['package'] in held})
     if skipped:
-        log(f"apt: in hold, esclusi: {', '.join(skipped)}")
+        log(f"apt: on hold, excluded: {', '.join(skipped)}")
     if not pkgs:
-        log('apt: nulla da fare')
+        log('apt: nothing to do')
         return True
-    log(f"apt: upgrade {len(pkgs)} pacchetti: {', '.join(pkgs[:15])}{' …' if len(pkgs) > 15 else ''}")
+    log(f"apt: upgrade {len(pkgs)} packages: {', '.join(pkgs[:15])}{' …' if len(pkgs) > 15 else ''}")
     if dry_run:
         return True
     cmd = ('DEBIAN_FRONTEND=noninteractive apt-get update -qq && '
@@ -119,12 +119,12 @@ def apply_apt(entries, dry_run):
                         '-v', '/dev:/host/dev', '-v', '/run:/host/run',
                         HELPER_IMAGE, 'chroot', '/host', 'sh', '-c', cmd], timeout=900)
     if rc != 0:
-        log(f'apt: FALLITO rc={rc}: {tail(err or out)}')
+        log(f'apt: FAILED rc={rc}: {tail(err or out)}')
         return False
     rc, out, _ = run(['apt', 'list', '--upgradable'], 30, env=dict(os.environ, LC_ALL='C'))
     still = [p for p in pkgs if any(line.startswith(p + '/') for line in out.splitlines())]
     if still:
-        log(f'apt: ancora da aggiornare dopo upgrade: {still}')
+        log(f'apt: still to be upgraded after upgrade: {still}')
         return False
     log('apt: ok')
     return True
@@ -144,27 +144,27 @@ def apply_image(e, dry_run):
     if u.get('pull_only') or not u.get('projects'):
         rc, out, err = run(['docker', 'pull', img], timeout=900)
         if rc != 0:
-            log(f'  pull FALLITO rc={rc}: {tail(err or out)}')
+            log(f'  pull FAILED rc={rc}: {tail(err or out)}')
             return False
     else:
         for p in u['projects']:
             svcs = p['services']
             rc, out, err = compose(p['dir'], ['pull'] + svcs, timeout=900)
             if rc != 0:
-                log(f"  compose pull {p['dir']} {svcs} FALLITO rc={rc}: {tail(err or out)}")
+                log(f"  compose pull {p['dir']} {svcs} FAILED rc={rc}: {tail(err or out)}")
                 return False
             rc, out, err = compose(p['dir'], ['up', '-d'] + svcs, timeout=300)
             if rc != 0:
-                log(f"  compose up -d {p['dir']} {svcs} FALLITO rc={rc}: {tail(err or out)}")
+                log(f"  compose up -d {p['dir']} {svcs} FAILED rc={rc}: {tail(err or out)}")
                 return False
     rc, out, _ = run(['docker', 'image', 'inspect', img, '--format', '{{range .RepoDigests}}{{println .}}{{end}}'], 15)
     digests = {l.split('@', 1)[1].strip() for l in out.splitlines() if '@' in l}
     if e['available'] not in digests:
-        log(f"  verifica: digest locale non corrisponde all'atteso {e['available'][:19]} (trovati: {', '.join(d[:19] for d in digests)})")
+        log(f"  check: local digest does not match the expected {e['available'][:19]} (found: {', '.join(d[:19] for d in digests)})")
         return False
     for c in u.get('containers', []):
         if not container_running(c):
-            log(f'  verifica: container {c} non running dopo aggiornamento')
+            log(f'  check: container {c} not running after update')
             return False
     log('  ok')
     return True
@@ -175,8 +175,8 @@ def apply_rebuild(rebuilds, dry_run):
     ok_all = True
     for (dir_, svc), info in rebuilds.items():
         pins = info.get('pins', [])
-        log(f'rebuild: {dir_} / {svc} per {", ".join(info["entries"])}')
-        # 1) modifiche pin (prima del build)
+        log(f'rebuild: {dir_} / {svc} for {", ".join(info["entries"])}')
+        # 1) pin changes (before the build)
         for pin in pins:
             u = pin['update']
             fpath = u['file']
@@ -187,35 +187,35 @@ def apply_rebuild(rebuilds, dry_run):
             try:
                 txt = open(fpath, encoding='utf-8').read()
             except OSError as ex:
-                log(f'  pin FALLITO lettura {fpath}: {ex}')
+                log(f'  pin FAILED reading {fpath}: {ex}')
                 ok_all = False
                 continue
             if new_t in txt and old_t not in txt:
-                log('  pin: già aggiornato')
+                log('  pin: already updated')
                 continue
             if old_t not in txt:
-                log(f'  pin FALLITO: token non trovato in {fpath}')
+                log(f'  pin FAILED: token not found in {fpath}')
                 ok_all = False
                 continue
             shutil.copy2(fpath, fpath + '.bak-update-tools-' + TS)
             with open(fpath, 'w', encoding='utf-8') as f:
                 f.write(txt.replace(old_t, new_t, 1))
-            log(f'  pin aggiornato (backup {fpath}.bak-update-tools-{TS})')
+            log(f'  pin updated (backup {fpath}.bak-update-tools-{TS})')
         if dry_run:
             log(f'  [dry-run] docker compose -f {dir_}/docker-compose.yml build --pull --no-cache {svc}')
             log(f'  [dry-run] docker compose -f {dir_}/docker-compose.yml up -d {svc}')
             continue
         rc, out, err = compose(dir_, ['build', '--pull', '--no-cache', svc], timeout=1200)
         if rc != 0:
-            log(f'  build FALLITO rc={rc}: {tail(err or out)}')
+            log(f'  build FAILED rc={rc}: {tail(err or out)}')
             ok_all = False
             continue
         rc, out, err = compose(dir_, ['up', '-d', svc], timeout=300)
         if rc != 0:
-            log(f'  up -d FALLITO rc={rc}: {tail(err or out)}')
+            log(f'  up -d FAILED rc={rc}: {tail(err or out)}')
             ok_all = False
             continue
-        # verifiche per tipo
+        # checks per type
         for ent in info.get('entries_objs', []):
             if ent['kind'] == 'npm_package':
                 cont = ent['update']['container']
@@ -227,23 +227,23 @@ def apply_rebuild(rebuilds, dry_run):
                 except Exception:  # noqa: BLE001
                     pass
                 if ver != ent['available']:
-                    log(f'  verifica npm {cont} {pkg}: atteso {ent["available"]}, trovato {ver or "?"}')
+                    log(f'  npm check {cont} {pkg}: expected {ent["available"]}, found {ver or "?"}')
                     ok_all = False
                 else:
-                    log(f'  verifica npm {cont} {pkg}={ver} ok')
+                    log(f'  npm check {cont} {pkg}={ver} ok')
             elif ent['kind'] in ('github_release_pin', 'dockerfile_pin') and ent['update'].get('verify_cmd'):
                 uc = ent['update'].get('verify_container', '')
                 vc = ent['update']['verify_cmd']
                 rc, out, _ = run(['docker', 'exec', uc, 'sh', '-c', vc], 20)
                 clean = re.sub(r'\x1b\[[0-9;]*m', '', out)
                 if ent['available'] not in clean:
-                    log(f'  verifica {ent["name"]}: atteso {ent["available"]} in output {clean[:80]!r}')
+                    log(f'  check {ent["name"]}: expected {ent["available"]} in output {clean[:80]!r}')
                     ok_all = False
                 else:
-                    log(f'  verifica {ent["name"]}: {clean.strip()[:60]} ok')
+                    log(f'  check {ent["name"]}: {clean.strip()[:60]} ok')
         if not container_running({'hermes': 'hermes', 'opencode': 'agent-opencode', 'pi': 'agent-pi',
                                   'codex': 'agent-codex', 'paseo': 'ade-paseo', 'dev': 'dev'}.get(svc, svc)):
-            log(f'  verifica: container del servizio {svc} non running')
+            log(f'  check: service container {svc} not running')
             ok_all = False
         else:
             log(f'  build+up {svc} ok')
@@ -257,12 +257,12 @@ def apply_hermes(e, dry_run):
         return True
     rc, out, err = run(['docker', 'exec', 'hermes', 'sh', '-c', 'timeout 600 hermes update --yes 2>&1'], timeout=660)
     if rc != 0:
-        log(f'  hermes update FALLITO rc={rc}: {tail(out or err)}')
+        log(f'  hermes update FAILED rc={rc}: {tail(out or err)}')
         return False
     rc, out, _ = run(['docker', 'exec', 'hermes', 'sh', '-c', 'timeout 40 hermes --version 2>&1 | head -1'], 45)
-    log(f'  dopo update: {out.strip()[:120]}')
+    log(f'  after update: {out.strip()[:120]}')
     if not container_running('hermes'):
-        log('  verifica: container hermes non running')
+        log('  check: hermes container not running')
         return False
     return True
 
@@ -271,7 +271,7 @@ def apply_cli(e, dry_run):
     u = e['update']
     log(f"cli: {e['name']} {e['current']} -> {e['available']} ({u['asset']})")
     if dry_run:
-        log(f"  [dry-run] download {u['repo']} {u['tag']} {u['asset']} -> sostituzione {u['dest']} (backup in {u['backup_dir']})")
+        log(f"  [dry-run] download {u['repo']} {u['tag']} {u['asset']} -> replacing {u['dest']} (backup in {u['backup_dir']})")
         return True
     url = f"https://github.com/{u['repo']}/releases/download/{u['tag']}/{u['asset']}"
     tmp = tempfile.mkdtemp(prefix='update-tools-')
@@ -298,7 +298,7 @@ def apply_cli(e, dry_run):
                     binf = outbin
                     break
         if not binf:
-            log(f"  FALLITO: binario {u['binary_name']} non trovato in {u['asset']}")
+            log(f"  FAILED: binary {u['binary_name']} not found in {u['asset']}")
             return False
         os.makedirs(u['backup_dir'], exist_ok=True)
         if os.path.exists(u['dest']):
@@ -307,23 +307,23 @@ def apply_cli(e, dry_run):
                             HELPER_IMAGE, 'sh', '-c',
                             f"install -m 755 /src/{u['binary_name']} /host{u['dest']}"], timeout=120)
         if rc != 0:
-            log(f'  install FALLITO rc={rc}: {tail(err or out)}')
+            log(f'  install FAILED rc={rc}: {tail(err or out)}')
             return False
         rc, out, _ = run(['sh', '-c', f"{u['dest']} --version 2>&1 | head -1"], 15)
         if e['available'] not in out:
-            log(f'  verifica: versione attesa {e["available"]}, output {out[:80]!r}')
+            log(f'  check: expected version {e["available"]}, output {out[:80]!r}')
             return False
         log(f'  ok: {out.strip()[:80]}')
         return True
     except Exception as ex:  # noqa: BLE001
-        log(f'  FALLITO: {ex}')
+        log(f'  FAILED: {ex}')
         return False
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Applica gli aggiornamenti di tools-status.json')
+    ap = argparse.ArgumentParser(description='Apply the updates from tools-status.json')
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--only', action='append', default=[])
     ap.add_argument('--doc', default=DEFAULT_DOC)
@@ -333,18 +333,18 @@ def main():
     try:
         doc = json.load(open(args.doc, encoding='utf-8'))
     except Exception as ex:  # noqa: BLE001
-        log(f'ERRORE lettura {args.doc}: {ex}')
+        log(f'ERROR reading {args.doc}: {ex}')
         return 2
     gen = doc.get('generated_at', '?')
-    todo = [t for t in doc.get('tools', []) if t.get('status') == 'da aggiornare']
+    todo = [t for t in doc.get('tools', []) if t.get('status') == 'needs update']
     if args.only:
         todo = [t for t in todo if any(sub in t['id'] or sub in t['name'] for sub in args.only)]
-    log(f"update-tools start (dry_run={args.dry_run}, doc generato {gen}): {len(todo)} tool da aggiornare")
+    log(f"update-tools start (dry_run={args.dry_run}, doc generated {gen}): {len(todo)} tools to update")
     if not todo:
-        log('nulla da aggiornare')
+        log('nothing to update')
         return 0
 
-    # piano
+    # plan
     apt_e = [t for t in todo if t['kind'] == 'apt_package']
     img_e = [t for t in todo if t['kind'] in ('docker_image', 'docker_image_base')]
     rebuilds = {}
@@ -352,7 +352,7 @@ def main():
         if t['kind'] in ('npm_package', 'dockerfile_pin', 'github_release_pin'):
             rb = t['update'].get('rebuild')
             if not rb:
-                log(f"ATTENZIONE {t['id']}: manca rebuild, salto")
+                log(f"WARNING {t['id']}: missing rebuild, skipping")
                 continue
             key = (rb['dir'], rb['service'])
             info = rebuilds.setdefault(key, {'pins': [], 'entries': [], 'entries_objs': []})
@@ -363,10 +363,10 @@ def main():
     hermes_e = [t for t in todo if t['kind'] == 'hermes']
     cli_e = [t for t in todo if t['kind'] == 'github_release_cli']
 
-    # backup guard per operazioni su immagini/build/cli (tutto ciò che tocca il sistema)
+    # backup guard for image/build/cli operations (anything touching the system)
     if not args.dry_run:
         if not ensure_backup(False):
-            log('ABORT: backup non disponibile')
+            log('ABORT: backup not available')
             return 1
 
     ok = True
@@ -383,11 +383,11 @@ def main():
 
     if not args.dry_run:
         if ok:
-            log('tutte le operazioni completate con successo')
+            log('all operations completed successfully')
         else:
-            log('alcune operazioni sono FALLITE (vedi sopra)')
+            log('some operations FAILED (see above)')
         if not args.no_refresh:
-            log('refresh documento con update-check.py')
+            log('refresh document with update-check.py')
             rc, out, err = run(['python3', CHECK], timeout=300)
             log(f'update-check rc={rc}: {out or tail(err, 300)}')
     log('update-tools end')

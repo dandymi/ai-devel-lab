@@ -1,51 +1,51 @@
 ---
 name: lab-service-management
-description: "Gestione ordinaria degli stack del lab AI DM: compose, modifiche servizi, Caddy, recreate sicuri, verifica e pulizia."
+description: "Routine management of the AI DM lab stacks: compose, service changes, Caddy, safe recreates, verification and cleanup."
 ---
 
-# Gestione ordinaria dei servizi
+# Routine service management
 
-## Accesso e contesto
+## Access and context
 
-- Host: `ssh -i ~/.ssh/ed25519.hostinger.agent vps-agent` → utente `agent`, gruppo docker, no sudo;
-  tutto sotto `/opt/arch`.
-- Dev box: `ssh -i ~/.ssh/ed25519.hostinger.agent -p 2222 dev@100.89.99.65` → container `dev` (non host):
-  `/opt/arch` visibile e socket Docker montato, ma `127.0.0.1` è il loopback del container.
-  Per testare porte dell'host: nomi container sulla rete Docker (`docker exec dev curl http://multica-backend:8080/health`)
-  o `curl` dal desktop.
-- Plugin `docker compose` per `dev`: se manca, scarica il binario in `~/.docker/cli-plugins/docker-compose`
-  (GitHub releases, `chmod +x`); `docker-compose` v1 non esiste.
+- Host: `ssh -i ~/.ssh/ed25519.hostinger.agent vps-agent` → user `agent`, docker group, no sudo;
+  everything under `/opt/arch`.
+- Dev box: `ssh -i ~/.ssh/ed25519.hostinger.agent -p 2222 dev@100.89.99.65` → container `dev` (not the host):
+  `/opt/arch` is visible and the Docker socket is mounted, but `127.0.0.1` is the container's loopback.
+  To test host ports: container names on the Docker network (`docker exec dev curl http://multica-backend:8080/health`)
+  or `curl` from the desktop.
+- `docker compose` plugin for `dev`: if missing, download the binary to `~/.docker/cli-plugins/docker-compose`
+  (GitHub releases, `chmod +x`); `docker-compose` v1 doesn't exist.
 
-## Modificare un servizio o aggiungerne uno
+## Modifying a service or adding one
 
-1. **Prima di scrivere**: `ls -la` nella directory (eventuali compose abbandonati); verifica con
-   `docker inspect <c> --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}'` a quale
-   stack appartiene un container; non ridichiarare un servizio di un altro stack.
-2. Segui le policy: stack in `/opt/arch/<gruppo>/`, bind mount (mai volumi nominati tranne `portainer_data`),
-   un network per gruppo, porte solo `127.0.0.1`/IP tailnet, segreti in `.env` 600/secrets.
-3. Per un nuovo servizio aggiungi: blocco compose, eventuale `.env`, dati bind, rete, porta loopback, route Caddy
-   in `infra/Caddyfile`, voce su lab page e documenti (`lab-documentation`), test.
-4. Modifica i file con script Python/patch o scrivendo in locale e copiando con `scp`; **mai** un heredoc dentro
-   `ssh "cat > file << EOF"` con quoting complesso. Dopo ogni modifica:
+1. **Before writing**: `ls -la` in the directory (any abandoned composes); check with
+   `docker inspect <c> --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}'` which
+   stack a container belongs to; don't redeclare a service from another stack.
+2. Follow the policies: stacks in `/opt/arch/<group>/`, bind mounts (never named volumes except `portainer_data`),
+   one network per group, ports only on `127.0.0.1`/tailnet IP, secrets in `.env` 600/secrets.
+3. For a new service add: compose block, optional `.env`, bind data, network, loopback port, Caddy route
+   in `infra/Caddyfile`, entry on the lab page and docs (`lab-documentation`), tests.
+4. Edit files with Python scripts/patches or write locally and copy with `scp`; **never** a heredoc inside
+   `ssh "cat > file << EOF"` with complex quoting. After every change:
    `cd /opt/arch/<stack> && docker compose config -q`.
-5. Applica: `docker compose up -d` per lo stack. Se aggiungi servizi a uno stack con incumbent i cui segreti
-   esistono solo nel container, usa `--no-recreate` e verifica `docker inspect -f '{{.State.StartedAt}}' <c>` invariato.
-   `docker compose restart` **non** rilegge `.env`: per cambi di configurazione serve `up -d`.
-6. Un recreate richiede warm-up (5xx per 20–30 s): 503 = app up ma non pronta, 502 = proxy senza backend;
-   aspetta e guarda i log prima di intervenire. Verifica con `docker logs <c> --tail 100`.
-7. Dopo: test dal desktop (non solo host) e aggiorna documenti/lab page/skill.
+5. Apply: `docker compose up -d` for the stack. If you add services to a stack with incumbents whose secrets
+   exist only in the container, use `--no-recreate` and check `docker inspect -f '{{.State.StartedAt}}' <c>` is unchanged.
+   `docker compose restart` does **not** re-read `.env`: for config changes you need `up -d`.
+6. A recreate requires warm-up (5xx for 20–30 s): 503 = app up but not ready, 502 = proxy with no backend;
+   wait and check the logs before intervening. Verify with `docker logs <c> --tail 100`.
+7. Afterwards: test from the desktop (not only the host) and update docs/lab page/skills.
 
-### Regole e trappole compose
+### Compose rules and traps
 
-- `docker compose config -q` sempre dopo editing manuale (indica indice/errore).
-- In `.env`/compose i `$` vanno raddoppiati (`$$`, es. hash argon2); una variabile con `$` non raddoppiata arriva mangiata.
-- `environment:` è o mapping (`KEY: value`) o lista (`- KEY=value`), non mischiare; un volume dichiarato in `volumes:`
-  senza `:` finale rompe il parse.
-- Valori `${VAR}` richiedono `KEY=VALUE` in `.env`; una riga senza `=` viene ignorata silenziosamente.
-- **Mai** `docker rm -f` filtrato per immagine/ancestor: uccide anche i servizi prod. Nome esatto o ID letto prima.
-- Mai pipe di `docker compose up -d` in `grep -m N` (SIGPIPE a metà create): usa `tail -n`.
-- Container→servizio del lab: usa nome servizio e porta interna (`http://gitea:3000`, `http://multica-backend:8080`);
-  il nome HTTPS tailnet :443 non è raggiungibile dai bridge e i `127.0.0.1` pubblicati non esistono negli altri container.
+- `docker compose config -q` always after manual editing (it flags the index/error).
+- In `.env`/compose, `$` must be doubled (`$$`, e.g. argon2 hashes); a `$` not doubled gets eaten.
+- `environment:` is either a mapping (`KEY: value`) or a list (`- KEY=value`), don't mix them; a volume declared in `volumes:`
+  without a trailing `:` breaks the parse.
+- `${VAR}` values require `KEY=VALUE` in `.env`; a line without `=` is silently ignored.
+- **Never** `docker rm -f` filtered by image/ancestor: it kills prod services too. Exact name or ID read beforehand.
+- Never pipe `docker compose up -d` into `grep -m N` (SIGPIPE mid-create): use `tail -n`.
+- Container→lab service: use the service name and internal port (`http://gitea:3000`, `http://multica-backend:8080`);
+  the tailnet HTTPS :443 name is not reachable from bridges and published `127.0.0.1` ports don't exist in other containers.
 
 ## Caddy (front door)
 
@@ -53,41 +53,41 @@ description: "Gestione ordinaria degli stack del lab AI DM: compose, modifiche s
 docker exec caddy caddy validate --config /etc/caddy/Caddyfile
 docker exec caddy caddy reload --config /etc/caddy/Caddyfile
 ```
-- Zero downtime con reload; **non** ricreare il container per una modifica di rotta.
-- **Inode**: il Caddyfile è bind mount di singolo file; `sed -i`/rename cambia inode e il container continua a
-  leggere il vecchio file (anche `reload` valida il vecchio). Modifica in place (python `open('w')`) o
-  `docker restart caddy`; verifica `md5sum` dentro il container e fuori.
-- Route/back-end in `lab-network-frontdoor`; per WebSocket usare `reverse_proxy 127.0.0.1:<porta> { flush_interval -1 }`.
+- Zero downtime with reload; **do not** recreate the container for a route change.
+- **Inode**: the Caddyfile is a single-file bind mount; `sed -i`/rename changes the inode and the container keeps
+  reading the old file (even `reload` validates the old one). Edit in place (python `open('w')`) or
+  `docker restart caddy`; check `md5sum` inside and outside the container.
+- Routes/back-ends in `lab-network-frontdoor`; for WebSocket use `reverse_proxy 127.0.0.1:<port> { flush_interval -1 }`.
 
-## Root senza sudo / permessi
+## Root without sudo / permissions
 
-L'utente `agent` non ha sudo ma il gruppo docker è root-equivalente. Comandi host (systemd, sysctl, fstab,
-moduli) da un container privilegiato con chroot:
+User `agent` has no sudo but the docker group is root-equivalent. Host commands (systemd, sysctl, fstab,
+modules) from a privileged container with chroot:
 ```bash
 docker run --rm --privileged --pid=host --network=host -v /:/host --entrypoint /bin/sh debian:12 \
   -c 'chroot /host bash /tmp/script.sh'
 ```
-`/tmp` dell'host è visibile anche dentro `chroot /host`; copia prima lo script con `scp`.
-File root posseduti: `docker run --rm -v /path:/w alpine sh -c '...'` (backup prima). Mai riscrivere un config
-live a partire da una copia con segreti mascherati; per annotare usa script che inseriscono solo commenti.
+The host's `/tmp` is also visible inside `chroot /host`; copy the script first with `scp`.
+Root-owned files: `docker run --rm -v /path:/w alpine sh -c '...'` (backup first). Never rewrite a live config
+from a copy with masked secrets; to annotate, use scripts that only insert comments.
 
-## Verifica finale
+## Final verification
 
 ```bash
 for d in infra common devel agents gateway ade; do (cd /opt/arch/$d && docker compose config -q && echo "$d ok"); done
-docker ps --format '{{.Names}} {{.Status}}' | sort        # 21 container attesi
+docker ps --format '{{.Names}} {{.Status}}' | sort        # 21 containers expected
 for u in lab git portainer mail tuxee hermes opencode pi paseo chamber freellm litellm multica; do
   printf '%-11s ' "$u"; curl -sk -o /dev/null -w '%{http_code}\n' --max-time 10 "https://$u.lab.danielemaraschi.it/"
 done
 curl -s https://multica-api.lab.danielemaraschi.it/health && echo
 docker exec agent-opencode sh -c 'multica runtime list'
 ```
-Attesi 200/302/307 (multica-api root 404, `/health` 200), apex 200, 6/6 compose validi, pagina lab 200.
+Expect 200/302/307 (multica-api root 404, `/health` 200), apex 200, 6/6 composes valid, lab page 200.
 
-## Pulizia e chiusura sessione
+## Cleanup and session closeout
 
-- Dopo build: `docker buildx prune -af` (più efficace di `builder prune -f`), `docker image prune -f`.
-- Tieni ≥20% disco libero; prima di cancellare dati misura e chiedi autorizzazione per ogni voce.
-- A fine sessione: aggiorna lab page + ARCHITETTURA.md + INVENTARIO-VPS.md (`lab-documentation`), header
-  commentati nei file toccati, rimuovi script/`.bak`/scratch temporanei (non gli snapshot gestiti dai servizi),
-  riporta cosa è cambiato e lo spazio liberato.
+- After a build: `docker buildx prune -af` (more effective than `builder prune -f`), `docker image prune -f`.
+- Keep ≥20% disk free; before deleting data, measure and ask authorization for each item.
+- At end of session: update lab page + ARCHITETTURA.md + INVENTARIO-VPS.md (`lab-documentation`), commented
+  headers in touched files, remove temporary scripts/`.bak`/scratch (not the snapshots managed by services),
+  report what changed and the space freed.

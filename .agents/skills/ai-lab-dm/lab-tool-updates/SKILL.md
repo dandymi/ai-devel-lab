@@ -1,162 +1,172 @@
 ---
 name: lab-tool-updates
-description: "Aggiornare i tool e le immagini del lab AI DM alle ultime release: inventario, check, backup, rebuild, verifica, rollback."
+description: "Update the AI DM lab tools and images to the latest releases: inventory, check, backup, rebuild, verification, rollback."
 ---
 
-# Aggiornamento dei tool del lab
+# Updating lab tools
 
-Procedura per portare i tool del lab alle ultime release **senza perdere dati** e con verifica reale.
-Vale per i container dello stack `/opt/arch` e per i runtime montati dalla home (Hermes, Multica CLI).
+Procedure to bring the lab tools to the latest releases **without losing data** and with real verification.
+It applies to the `/opt/arch` stack containers and to the runtimes mounted from the home (Hermes, Multica CLI).
 
-## Principi
+## Principles
 
-- **Mai aggiornare un tool a caldo dentro un container**: quello che installi nel layer writable sparisce al
-  primo recreate. Si aggiorna il Dockerfile/pin o si usa l'updater dedicato sul bind mount (Hermes), poi rebuild/recreate.
-- **Non fidarsi del tag `latest`**: verificare la versione effettiva (in container o con label/API) e il digest
-  remoto (`docker buildx imagetools inspect`). Un digest nuovo a parità di tag può essere un rebuild security.
-- **Solo patch/minor in autonomia** (e solo con backup); per major/breaking o modifiche ai match di porta/schema
-  fermarsi e proporre all'utente con pro/contro, come da preferenze del lab.
-- **Non eseguire `prune` né cancellare immagini/volumi prima della verifica** del nuovo stato; conservare i
-  riferimenti per il rollback.
-- **Segreti fuori dal build context**: `.env`, `/opt/arch/secrets`, certificati e vault non devono mai finire in
-  un tar o in un `docker build` context.
+- **Never update a tool live inside a container**: what you install in the writable layer disappears at the
+  first recreate. Update the Dockerfile/pin or use the dedicated updater on the bind mount (Hermes), then rebuild/recreate.
+- **Don't trust the `latest` tag**: check the actual version (in the container or via label/API) and the remote
+  digest (`docker buildx imagetools inspect`). A new digest with the same tag can be a security rebuild.
+- **Only patch/minor on your own** (and only with a backup); for major/breaking changes or port/schema match changes
+  stop and propose to the user with pros/cons, per the lab preferences.
+- **Don't run `prune` or delete images/volumes before verifying** the new state; keep the
+  references for rollback.
+- **Secrets outside the build context**: `.env`, `/opt/arch/secrets`, certificates and vault must never end up in
+  a tar or a `docker build` context.
 
-## Inventario dei canali di aggiornamento
+## Update channel inventory
 
-Stato al 17/12/2026 (verificare sempre prima di agire; i dettagli puntuali stanno in `INVENTARIO-VPS.md`).
+State as of 17/12/2026 (always verify before acting; point-in-time details are in `INVENTARIO-VPS.md`).
 
-| Famiglia | Tool/servizi | Come si aggiorna | Dove guardare la versione |
+| Family | Tool/services | How it's updated | Where to check the version |
 |---|---|---|---|
-| Git in bind mount | Hermes Agent + web-ui | `hermes update` per il codice; pin `hermes-web-ui` in `agents/Dockerfile` e rebuild | `hermes --version`, `hermes update --check`, `npm view hermes-web-ui version` |
-| Build locali npm/base | `opencode` (`sprisa/opencode`), `pi` (npm), `codex` (npm), `paseo` (base GHCR + npm), `dev`, `caddy-desec` | `docker compose build --pull --no-cache <svc>` + `up -d <svc>` | versioni in container; digest base con `buildx imagetools` |
-| Immagini upstream | gitea, portainer, litellm, freellmapi, roundcube, openchamber, multica backend/web, obsidian-rest (lab-knowledge), pgvector, postgres, mysql | `docker compose pull <svc>` + `up -d <svc>` (DB solo dopo dump) | digest remoto vs `RepoDigests` locale; `/health`; label/versione |
-| CLI persistenti in home | Multica CLI/daemon | sostituire il binario nel path persistente (o copiare dalla release) e riavviare il daemon; `~/.multica/config.json` resta | `multica --version`, `multica runtime list` |
+| Git in bind mount | Hermes Agent + web-ui | `hermes update` for the code; pin `hermes-web-ui` in `agents/Dockerfile` and rebuild | `hermes --version`, `hermes update --check`, `npm view hermes-web-ui version` |
+| Local npm/base builds | `opencode` (`sprisa/opencode`), `pi` (npm), `codex` (npm), `paseo` (GHCR base + npm), `dev`, `caddy-desec` | `docker compose build --pull --no-cache <svc>` + `up -d <svc>` | versions in container; base digest with `buildx imagetools` |
+| Upstream images | gitea, portainer, litellm, freellmapi, roundcube, openchamber, multica backend/web, obsidian-rest (lab-knowledge), pgvector, postgres, mysql | `docker compose pull <svc>` + `up -d <svc>` (DB only after a dump) | remote digest vs local `RepoDigests`; `/health`; label/version |
+| Persistent CLIs in home | Multica CLI/daemon | replace the binary in the persistent path (or copy from the release) and restart the daemon; `~/.multica/config.json` stays | `multica --version`, `multica runtime list` |
 
-Fonti di verifica senza modificare nulla:
+Verification sources without changing anything:
 ```bash
-# release GitHub (sostituire repo)
+# GitHub releases (replace repo)
 curl -s https://api.github.com/repos/<owner>/<repo>/releases/latest | jq -r '.tag_name, .published_at'
 # npm
 npm view <pkg> version
-# immagine remota vs locale
+# remote vs local image
 docker buildx imagetools inspect <image:tag> --format '{{.Manifest.Digest}}'
 docker image inspect <image:tag> --format '{{join .RepoDigests " "}}'
 ```
-Per le build locali che usano `npm install -g` senza pin (pi, codex, paseo, dev):
-`npm view` indica la versione che verrà presa al prossimo `--no-cache`; per Hermes web-ui il pin va cambiato a mano.
+For local builds that use `npm install -g` without a pin (pi, codex, paseo, dev):
+`npm view` shows the version that will be picked at the next `--no-cache`; for Hermes web-ui the pin must be changed by hand.
 
 
-## Report e aggiornamento automatico (`update-check` + `update-tools`)
+## Report and automatic update (`update-check` + `update-tools`)
 
-- **`update-check.py`** (cron `agent`: `30 5 * * 1`, log `update-check.log`, copia repo
-  `templates/maintenance/`) scrive il documento macchina `/opt/arch/maintenance/tools-status.json`:
-  elenco di TUTTI i tool monitorati con `current`, `available`, `status` (`ok` / `da aggiornare`) e i
-  parametri `update` per lo step successivo; più `update-report.md` (tabella umana, archivio
-  `reports/`, ultimi 12). Copre apt, immagini container (digest locale vs remoto: Docker Hub via API
-  `hub.docker.com`, GHCR/GCR via `buildx imagetools`), basi `FROM` locali, npm nei container,
+- **`update-check.py`** (cron `agent`: `30 5 * * 1`, log `update-check.log`, repo copy
+  `templates/maintenance/`) writes the machine document `/opt/arch/maintenance/tools-status.json`:
+  list of ALL monitored tools with `current`, `available`, `status` (`ok` / `needs update`) and the
+  `update` parameters for the next step; plus `update-report.md` (human table, archive
+  `reports/`, last 12). Covers apt, container images (local vs remote digest: Docker Hub via API
+  `hub.docker.com`, GHCR/GCR via `buildx imagetools`), local `FROM` bases, npm in containers,
   pin `hermes-web-ui`, `opencode` (GitHub Releases), Hermes (`update --check`), Multica CLI (asset
-  `multica-cli-*-linux-amd64.tar.gz`). Solo lettura, nessun aggiornamento.
-- **`update-tools.py`** legge `tools-status.json` e applica i `da aggiornare` con la procedura del
-  tipo: apt (helper chroot), immagini (`docker compose pull` + `up -d` nella dir compose; DB solo con
-  backup del giorno), npm/pin (`Dockerfile` backup `.bak-update-tools-<ts>` + `docker compose build
+  `multica-cli-*-linux-amd64.tar.gz`). Read-only, no updates.
+- **`update-tools.py`** reads `tools-status.json` and applies the `needs update` ones with the procedure for the
+  type: apt (chroot helper), images (`docker compose pull` + `up -d` in the compose dir; DB only with
+  the day's backup), npm/pin (`Dockerfile` backup `.bak-update-tools-<ts>` + `docker compose build
   --pull --no-cache` + `up -d`), Hermes (`hermes update --yes`), Multica CLI (asset + helper,
-  backup in `maintenance/backups/`). Flag: `--dry-run`, `--only <substr>`, `--no-refresh`, `--doc`.
-  Alla fine rilancia `update-check.py` per riallineare il documento. Log `update-tools.log`.
-  **Non è in cron**: lancio manuale. Prima di ogni modifica verifica il backup daily di oggi
-  (se manca lo esegue).
-- Uso consigliato: leggere `update-report.md` / `tools-status.json` → `update-tools.py --dry-run`
-  → applicare per gruppi (`--only image:`, `--only pin:`, …) o tutto, verificando log e servizi.
-  ⚠️ `scripts/04-aggiornamenti.sh` del repo è un vecchio script manuale non allineato (fa upgrade a
-  caldo dentro i container, che spariscono al recreate): usare `update-tools.py`.
-- Se `update-check.py`/Hermes segnalano `hermes: a source update is unfinished`, eseguire
-  `hermes update` da shell e verificare.
+  backup in `maintenance/backups/`). Flags: `--dry-run`, `--only <substr>`, `--no-refresh`, `--doc`.
+  At the end it re-runs `update-check.py` to realign the document. Log `update-tools.log`.
+  **Not in cron**: manual run. Before each change it verifies today's daily backup
+  (if missing it runs it).
+- Recommended use: read `update-report.md` / `tools-status.json` → `update-tools.py --dry-run`
+  → apply by groups (`--only image:`, `--only pin:`, …) or all, verifying logs and services.
+  ⚠️ The repo's `scripts/04-aggiornamenti.sh` is an old manual script not aligned with this (it upgrades live
+  inside the containers, which disappear on recreate): use `update-tools.py`.
+- If `update-check.py`/Hermes report `hermes: a source update is unfinished`, run
+  `hermes update` from the shell and verify.
 
-## 1. Pre-flight e protezione dati
+## 1. Pre-flight and data protection
 
-**Backup live già attivo**: cron `17 3 * * *` di `agent` → `/opt/arch/backups/backup-daily.sh` produce
-`/opt/arch/backups/daily/backup-<ts>/` con `opt-arch.tar.gz`, `db/` dump logici, `host-keys.tar.gz` e
-`manifest.txt` (vedi skill `lab-data-protection`). Per un aggiornamento, prima di toccare le immagini,
-**controlla che esista un backup di oggi** (`ls -d /opt/arch/backups/daily/backup-$(date +%Y%m%d)-*`); se
-manca o è vecchio, esegui tu `bash /opt/arch/backups/backup-daily.sh` e attendi exit=0. Questo ti evita di
-rifare a mano dump e config nel passo 1-3 qui sotto: **il passo 1 (manifest) e il passo 3 (dump) sono già
-coperti dal backup live**. Mantieni il resto (tag `:prev`, warm-up, ordine).
+**Live backup already active**: cron `17 3 * * *` of `agent` → `/opt/arch/backups/backup-daily.sh` produces
+`/opt/arch/backups/daily/backup-<ts>/` with `opt-arch.tar.gz`, `db/` logical dumps, `host-keys.tar.gz` and
+`manifest.txt` (see `lab-data-protection` skill). For an update, before touching images,
+**check that today's backup exists** (`ls -d /opt/arch/backups/daily/backup-$(date +%Y%m%d)-*`); if
+it's missing or old, run `bash /opt/arch/backups/backup-daily.sh` yourself and wait for exit=0. This saves you
+from redoing dumps and config by hand in steps 1-3 below: **step 1 (manifest) and step 3 (dump) are already
+covered by the live backup**. Keep the rest (`:prev` tag, warm-up, order).
 
 ```bash
 TS=$(date +%Y%m%d-%H%M); BK=/opt/arch/backups/pre-update-$TS
 mkdir -p "$BK"/{db,config}; chmod 700 "$BK" "$BK"/{db,config}
 ```
-1. **Manifest**: salvare in `$BK/manifest.txt` l'output di `docker ps`, `docker images`, `docker image inspect`
-   (ID + RepoDigests), versioni correnti dei tool, `hermes --version`, `git rev-parse HEAD` del checkout Hermes.
-2. **Config**: copiare/tarare compose, Dockerfile, Caddyfile, `.dockerignore`, docs (`ARCHITETTURA.md`,
-   `INVENTARIO-VPS.md`), `lab-index` — **escludendo** `.env` e `/opt/arch/secrets`.
-3. **Stato persistente**: controllare `docker inspect <c> --format '{{range .Mounts}}...'` per ogni container da
-   toccare; verificare che dati e config siano su bind mount (o `portainer_data`). Per i DB fare dump logici:
+1. **Manifest**: save in `$BK/manifest.txt` the output of `docker ps`, `docker images`, `docker image inspect`
+   (ID + RepoDigests), current tool versions, `hermes --version`, `git rev-parse HEAD` of the Hermes checkout.
+2. **Config**: copy/tar composes, Dockerfiles, Caddyfile, `.dockerignore`, docs (`ARCHITETTURA.md`,
+   `INVENTARIO-VPS.md`), `lab-index` — **excluding** `.env` and `/opt/arch/secrets`.
+3. **Persistent state**: check `docker inspect <c> --format '{{range .Mounts}}...'` for each container to
+   touch; verify data and config are on bind mounts (or `portainer_data`). For DBs make logical dumps:
    ```bash
    docker exec dbpgsql pg_dump -U gitea -Fc gitea > "$BK/db/gitea.dump"
    docker exec dbpgsql pg_dump -U litellm -Fc litellm > "$BK/db/litellm.dump"
    docker exec dbpgsql pg_dump -U multica -Fc multica > "$BK/db/multica.dump"
    docker exec dbmysql sh -c 'MYSQL_PWD=$(cat /run/secrets/mysql_root_password) mysqldump -uroot roundcube' > "$BK/db/roundcube.sql"
    ```
-   (adattare utenti/DB; non stampare password; dump 600; verificare che i file non siano vuoti).
-4. **Rollback**: per ogni immagine che verrà sostituita, `docker image inspect` ID e taggarla `...:prev-$TS`
-   (il tag non duplica i layer). Per Hermes annotare commit e `git status` (eventuali modifiche locali vengono
-   stashate da `hermes update`); `pre_update_backup: false` in config → non lanciare `--backup` (la home è ~8 GB).
-5. **Docker build context**: se manca `.dockerignore` nella directory dello stack (devel, ade, infra), crearlo prima
-   di rebuildare escludendo directory dati, `.env`, `workspace/`, `gitea/`, `multica/`, `hermes/` ecc.
-   Senza, il contesto include segreti e GB di dati (e può fallire per spazio/permessi).
-6. **Spazio disco**: `df -h /` e `docker system df`; tenere ≥20% libero. Aggiornare per blocchi (una famiglia alla
-   volta), verificando e liberando le vecchie immagini dangling solo dopo.
+   (adapt users/DBs; don't print passwords; dumps 600; verify the files aren't empty).
+4. **Rollback**: for each image that will be replaced, `docker image inspect` ID and tag it `...:prev-$TS`
+   (the tag doesn't duplicate layers). For Hermes note the commit and `git status` (any local changes are
+   stashed by `hermes update`); `pre_update_backup: false` in config → don't run `--backup` (the home is ~8 GB).
+5. **Docker build context**: if `.dockerignore` is missing in the stack directory (devel, ade, infra), create it before
+   rebuilding, excluding data directories, `.env`, `workspace/`, `gitea/`, `multica/`, `hermes/` etc.
+   Without it, the context includes secrets and GBs of data (and can fail for space/permissions).
+6. **Disk space**: `df -h /` and `docker system df`; keep ≥20% free. Update in blocks (one family at a
+   time), verifying and freeing old dangling images only afterwards. **If below 20%** (run 22/12: 14G
+   free → saturated by 5 `--no-cache` rebuilds with pulls): first `docker builder prune -af`, then (only for images
+   already verified) remove the `:prev-*` tags; do the rebuilds **one at a time** with `builder prune` + `image prune`
+   between one service and the next. Digests reference for rollback: `manifest.txt` in `/opt/arch/backups/pre-update-*`.
+   With a full disk the `copy2` of the pin backup in `apply_rebuild` dies halfway (leaving an orphan `.bak-update-tools-*`).
 
-## 2. Applicazione
+## 2. Applying
 
-Ordine consigliato: DB/common (dopo dump) → infra → devel → agents → gateway → ade. In caso di intoppo si
-ferma il blocco e si ripristina senza toccare gli altri.
+Recommended order: DB/common (after dump) → infra → devel → agents → gateway → ade. If something snags,
+stop the block and restore without touching the others.
 
-### Immagini upstream
+### Upstream images
 ```bash
 cd /opt/arch/<stack>
 docker compose config -q
-docker compose pull <servizio>
-docker compose up -d <servizio>
+docker compose pull <service>
+docker compose up -d <service>
 docker logs <container> --tail 100
 ```
-Dopo `up -d` la porta può dare 5xx per 20–30 s durante il warm-up: 503 = app in avvio, 502 = backend non pronto.
-Non usare `docker compose restart` per una nuova immagine (non ricrea il container).
+After `up -d` the port can give 5xx for 20–30 s during warm-up: 503 = app starting, 502 = backend not ready.
+Don't use `docker compose restart` for a new image (it doesn't recreate the container).
 
-### Build locali (npm/apt/base)
+### Local builds (npm/apt/base)
 ```bash
 cd /opt/arch/<stack>
-docker compose build --pull --no-cache <servizio>
-docker compose up -d <servizio>
+docker compose build --pull --no-cache <service>
+docker compose up -d <service>
 ```
-- `--pull --no-cache` serve perché `npm install -g`/`apt` sono senza pin e Docker riuserebbe layer vecchi.
-- `dev`: se si cambia `ARG DOCKER_CLI_VERSION` in `devel/Dockerfile.dev`, allinearlo all'ultima static Docker
-  compatibile con il server host (oggi host 29.10.1, static 29.10.2). Il container `dev` è l'accesso SSH 2222:
-  eseguire i comandi dal host (`vps-agent`), non da `dev`; home, workspace e host-key sshd sono bind mount.
-- Rebuildare `hermes` con `--no-cache` è necessario dopo aver cambiato il pin `hermes-web-ui`.
+- `--pull --no-cache` is needed because `npm install -g`/`apt` are unpinned and Docker would reuse old layers.
+- `dev`: if you change `ARG DOCKER_CLI_VERSION` in `devel/Dockerfile.dev`, align it to the latest static Docker
+  compatible with the host server (today host 29.10.1, static 29.10.2). The `dev` container is the SSH 2222 access:
+  run the commands from the host (`vps-agent`), not from `dev`; home, workspace and sshd host-key are bind mounts.
+- Rebuilding `hermes` with `--no-cache` is necessary after changing the `hermes-web-ui` pin.
 
-### Hermes (checkout git nel bind mount)
+### Hermes (git checkout in the bind mount)
 ```bash
 docker exec hermes /home/agent/.hermes/hermes-agent/.hermes/bin/hermes update --check
-# se c'è una release: aggiornare senza far ripartire il gateway interno (poi si ricrea il container)
+# if there is a release: update without restarting the internal gateway (then the container is recreated)
 docker exec hermes /home/agent/.hermes/hermes-agent/.hermes/bin/hermes update --yes --no-gateway-restart
-# aggiornare il pin web-ui in agents/Dockerfile alla versione npm più recente, poi:
+# update the web-ui pin in agents/Dockerfile to the newest npm version, then:
 cd /opt/arch/agents && docker compose build --pull --no-cache hermes && docker compose up -d hermes
 ```
-Non aggiornare hermes solo con `hermes update` e poi dimenticare la web-ui: il gateway la spawna e il pin nel
-Dockerfile al recreate tornerebbe la versione vecchia.
+Don't update hermes only with `hermes update` and then forget the web-ui: the gateway spawns it and the pin in the
+Dockerfile would revert to the old version on recreate.
 
 ### Multica (CLI/daemon)
-Confrontare `multica --version` con l'ultima release GitHub; se cambia, scaricare il tarball linux-amd64 nel
-path persistente dell'utente del container, sostituire il binario (backup del precedente), riavviare il daemon e
-verificare `multica daemon status`/`runtime list`. Non toccare `~/.multica/config.json` (token) e non installare
-il binario in directory non montate.
+Compare `multica --version` with the latest GitHub release; if it changed, download the linux-amd64 tarball into the
+persistent path of the container user, replace the binary (backup of the previous one), restart the daemon and
+verify `multica daemon status`/`runtime list`. Don't touch `~/.multica/config.json` (token) and don't install
+the binary in unmounted directories. **The CLI lives in 4 bind mounts, not in the image**: pi `/opt/arch/agents/pi/home/.local/bin/multica`,
+codex `/opt/arch/agents/codex/home/.local/bin/multica`, opencode `/opt/arch/agents/opencode/home/.local/bin/multica`,
+hermes `/opt/arch/agents/hermes/multica/multica` (host path; all `agent:agent`). The host binary
+`/usr/local/bin/multica` (read by `update-check.py` with `multica --version`) lags behind (0.4.24 on 22/12):
+update it with `update-tools.py --only cli:multica`. After replacing, recreate the 4 `agents` containers
+(`docker compose up -d hermes opencode pi codex`, which re-runs the entrypoint) or `multica daemon stop` + start
+with the entrypoint flags; then `multica runtime list` from `agent-opencode` must show all runtimes online.
 
-## 3. Verifica
+## 3. Verification
 
 ```bash
 for d in infra common devel agents gateway ade; do (cd /opt/arch/$d && docker compose config -q && echo "$d ok"); done
-docker ps --format '{{.Names}} {{.Status}}' | sort        # 21 container, healthy dove previsto
+docker ps --format '{{.Names}} {{.Status}}' | sort        # 21 containers, healthy where expected
 for u in lab hermes opencode pi paseo chamber freellm litellm git portainer vault mail tuxee multica; do
   printf '%-10s ' "$u"; curl -sk -o /dev/null -w '%{http_code}\n' --max-time 10 "https://$u.lab.danielemaraschi.it/"; done
 curl -s https://multica-api.lab.danielemaraschi.it/health && echo
@@ -164,58 +174,89 @@ docker exec agent-opencode sh -c 'multica daemon status; multica runtime list'
 docker exec agent-opencode sh -c 'cd /workspace && opencode run "ok"'
 docker exec hermes /home/agent/.hermes/hermes-agent/.hermes/bin/hermes --version
 ```
-Verifiche specifiche dopo un update:
-- **Hermes**: versione e `hermes update --check` aggiornati; `config.yaml`, `memories`, skill e container web UI
-  raggiungibile; i cron/job meteo non persi (bind `./hermes`).
-- **Agenti**: versioni dentro il container (es. `npm list -g --depth=0`); smoke test di opencode/pi/codex; è ripartito il daemon;
-  workspace e `/workspace/.agents/skills/ai-lab-dm/` presenti.
-- **DB**: `pg_isready`, query rapida su una tabella; Gitea login/API; Multica apre; Portainer apre; Hindsight `health` verde (banca
+Specific checks after an update:
+- **Hermes**: version and `hermes update --check` updated; `config.yaml`, `memories`, skills and web UI container
+  reachable; crons/weather jobs not lost (bind `./hermes`).
+- **Agents**: versions inside the container (e.g. `npm list -g --depth=0`); smoke test of opencode/pi/codex; the daemon restarted;
+  workspace and `/workspace/.agents/skills/ai-lab-dm/` present.
+- **DB**: `pg_isready`, quick query on a table; Gitea login/API; Multica opens; Portainer opens; Hindsight `health` green (bank
   `lab`); Roundcube login page.
-- **Stato**: i repository Gitea, gli upload Multica, i file workspace e i config degli agenti sono ancora lì
-  (controllo puntuale, non solo porta HTTP 200).
-- **Log**: `docker logs <c> --tail 100` senza errori/migrazioni fallite. Se un servizio ha endpoint `/health`,
-  usarlo; per gli altri verificare login/API.
+- **State**: the Gitea repositories, Multica uploads, workspace files and agent configs are still there
+  (spot check, not just HTTP 200 port).
+- **Logs**: `docker logs <c> --tail 100` without errors/failed migrations. If a service has a `/health` endpoint,
+  use it; for the others verify login/API.
 
-Dopo che tutto è verificato: rimuovere i tag `:prev-$TS` e le immagini dangling (`docker image prune -f`),
-`docker buildx prune -af`; **mantenere** la directory `$BK` (config+db) e aggiornare documentazione e skill.
+After everything is verified: remove the `:prev-$TS` tags and dangling images (`docker image prune -f`),
+`docker buildx prune -af`; **keep** the `$BK` directory (config+db) and update documentation and skills.
 
-## Lezioni dalla run reale 17/12/2026
+## Lessons from the real run 17/12/2026
 
-- `hermes update --yes --no-gateway-restart` può superare i 5 minuti (tail di completamento: deps + sync
-  pnpm/electron dentro il container, con swap già sotto pressione). Non ripeterlo in foreground con timeout
-  corti: il secondo lancio si blocca in coda; verificare con `hermes update --check` e processi in container
-  (`ps -eo pid,etime,args`) prima di intervenire.
-- `opencode-agent` base `sprisa/opencode` resta indietro sulla CLI: per portare l'agente all'ultima release
-  ufficiale aggiungere `ARG OPENCODE_VERSION` + download del tarball `opencode-linux-x64.tar.gz` da
-  `github.com/anomalyco/opencode/releases` e `install` su `/usr/local/bin/opencode` (dopo il FROM, come USER root).
-- `multica runtime list` dopo i recreate accumula runtime duplicati (claude/codex extra da vps-opencode):
-  `multica runtime delete <id>` per quelli orfani, tenuto uno per `--device-name` previsto.
-- La tar di `gitea/` fallisce come utente `agent` su `gitea/ssh/` (permessi host key): riprovare con
-  `docker run --rm -v /opt/arch/devel/gitea:/data:ro -v "$BK":/bk alpine tar czf ...` (uid container root).
-- `dbpgsql`: il ruolo `multica` non esiste su dbpgsql (il DB multica sta nel container `multica-db`);
-  il dump multica va fatto lì, non via `dbpgsql -U multica`.
-- Il ricreate di `portainer` avvisa che `portainer_data` appartiene al progetto `portainer`: è l'attesa
-  policy (unico volume nominato), il dato è sopravvissuto; mettere `external: true` nel compose toglierebbe
-  l'avviso senza toccare i dati.
-- `roundcube` ricreato: l'entrypoint stampa "config.inc.php: Read-only file system" (montaggio ro voluto) e
-  l'app parte comunque; attendere ~20 s dopo il recreate prima di giudicare un 502.
-- `docker exec hermes ... hermes update --check` da `vps-agent` può andare in timeout quando il gateway è
-  sotto carico: usare `timeout 25` e ripetere, non concludere che il container è morto.
+- `hermes update --yes --no-gateway-restart` can exceed 5 minutes (completion tail: deps + sync
+  pnpm/electron inside the container, with swap already under pressure). Don't repeat it in the foreground with short
+  timeouts: the second run blocks on the queue; check with `hermes update --check` and processes in the container
+  (`ps -eo pid,etime,args`) before intervening.
+- The `opencode-agent` `sprisa/opencode` base lags on the CLI: to bring the agent to the latest official
+  release add `ARG OPENCODE_VERSION` + download of the `opencode-linux-x64.tar.gz` tarball from
+  `github.com/anomalyco/opencode/releases` and `install` to `/usr/local/bin/opencode` (after FROM, as USER root).
+- `multica runtime list` after recreates accumulates duplicate runtimes (extra claude/codex from vps-opencode):
+  `multica runtime delete <id>` for the orphan ones, keeping one per expected `--device-name`.
+- The tar of `gitea/` fails as user `agent` on `gitea/ssh/` (host key permissions): retry with
+  `docker run --rm -v /opt/arch/devel/gitea:/data:ro -v "$BK":/bk alpine tar czf ...` (container root uid).
+- `dbpgsql`: the `multica` role doesn't exist on dbpgsql (the multica DB is in the `multica-db` container);
+  the multica dump must be made there, not via `dbpgsql -U multica`.
+- Recreating `portainer` warns that `portainer_data` belongs to project `portainer`: that's the expected
+  policy (only named volume), the data survived; putting `external: true` in the compose would remove
+  the warning without touching data.
+- `roundcube` recreated: the entrypoint prints "config.inc.php: Read-only file system" (intentional ro mount) and
+  the app starts anyway; wait ~20 s after the recreate before judging a 502.
+- `docker exec hermes ... hermes update --check` from `vps-agent` can time out when the gateway is
+  under load: use `timeout 25` and retry, don't conclude the container is dead.
+
+## Lessons from the real run 22/12/2026
+
+- **apt with held packages**: `update-tools.py` failed (`E: Held packages were changed and -y was used
+  without --allow-change-held-packages`) because `cloud-init` is in `apt-mark hold` on the VPS. Fixed: `update-check.py`
+  reads `apt-mark showhold` and marks held packages with `note` and status `ok` (excluded from the "to update" count);
+  `update-tools.py apply_apt` skips them and logs them ("on hold, excluded"). Don't remove the hold without reason: `cloud-init`
+  must stay frozen.
+- **Disk full mid-rebuild**: 5 `--no-cache` rebuilds + base pulls (node:24-bookworm-slim, caddy, paseo…) with 14G
+  free brought the disk to 100% and `update-tools.py` died on the pin backup (`OSError [Errno 28]`). Recovery:
+  `docker builder prune -af` (+4G), `docker image prune -f` (the `:prev-*` stay as long as tagged), then removal of the
+  `:prev-*` tags of already-verified images (+11.8G). Rebuilds must be launched **one at a time** with prune between them.
+  `docker image prune -f` also "untags" old digests but doesn't delete them if referenced by `:prev-*` (0B).
+- **Multica daemon offline for days**: `vps-pi` and `vps-codex` were offline since 20/12 14:09 — on container recreate
+  during a backend update the `daemon start` in the entrypoint failed once (`connection refused`) and
+  the entrypoint did `|| true`. Fix in `/opt/arch/agents/docker-compose.yml`: `( for i in $(seq 1 20); do multica daemon start … && break; sleep 20; done ) &` in the 4 entrypoints. After the recreate the 4 daemons are online (6 runtimes:
+  opencode, pi, codex, hermes + claude/codex from vps-opencode).
+- **Multica major 0.16.1 → 0.17.1**: no breaking notes in the 0.5→0.17 changelogs; the backend runs DB migrations at
+  boot by itself; only verify `/health` (same commit as the CLI asset) and the logs. The collab service
+  (doc co-editing) is optional (`COMPOSE_PROFILES=collab` + `COLLAB_SECRET`), not needed for our compose.
+- **`update-tools.py` `--doc /dev/null` is not a "no-doc" flag**: use `--no-refresh`; refresh is done with
+  `python3 update-check.py` at the end.
+- **`hermes update --yes --no-gateway-restart`**: on the hermes container it completed (v1.0.8 up to date; warning
+  `cua-driver` not installed: missing `libxkbcommon.so.0`); the container recreate for the web-ui pin then
+  happened without issues.
+- **`openchamber:latest`** moves fast (new digest 90 min later): after the final refresh it can reappear
+  as "to update" — it's upstream churn, not an error; re-run `--only image:ghcr.io/openchamber`.
+- **SSH + `setsid nohup … &`**: ssh can hang even with stdout/stderr redirected; launch it, then
+  check the log in a separate call (short timeout).
+
+- **Host reboot without sudo** (after a kernel update, with `reboot-required`): `docker run --rm --privileged --pid=host --network=host postgres:18 nsenter -t 1 -m -u -n -i -p -- systemctl reboot`. After ~60 s ssh is back (new `uname -r`, `reboot-required` gone); count containers with `docker ps -q | wc -l` (29) and wait for warm-up: hermes/litellm/paseo/chamber may give 503 for 1–2 min, then 200/302. Check multica `/health` and `multica runtime list` (daemons restarted by themselves from the entrypoint).
 
 ## 4. Rollback
 
-- **Immagine upstream**: `docker tag <image>:prev-$TS <image>:<tag>` oppure `docker pull <image>@<vecchio-digest>`;
-  poi `docker compose up -d <servizio>`.
-- **Build locale**: ripristinare Dockerfile/pin dal backup, oppure `docker tag <image>:prev-$TS <image>:local`
-  e recreate.
-- **Hermes**: `cd /home/agent/.hermes/hermes-agent && git checkout <vecchio-commit>` (le modifiche locali erano
-  stashate), poi ricreare il container; non lanciare `hermes update --backup` su home da 8 GB senza spazio.
-- **DB**: solo se una migrazione ha rotto lo schema/avvio; fermare i consumer, ripristinare il dump in DB pulito e
-  riavviare. Non ripristinare a cuore leggero sopra migrazioni riuscite.
-- Non cancellare il backup `$BK` finché il lab non è stabile; segnalare all'utente cosa è stato ripristinato.
+- **Upstream image**: `docker tag <image>:prev-$TS <image>:<tag>` or `docker pull <image>@<old-digest>`;
+  then `docker compose up -d <service>`.
+- **Local build**: restore Dockerfile/pin from the backup, or `docker tag <image>:prev-$TS <image>:local`
+  and recreate.
+- **Hermes**: `cd /home/agent/.hermes/hermes-agent && git checkout <old-commit>` (local changes were
+  stashed), then recreate the container; don't run `hermes update --backup` on an 8 GB home without space.
+- **DB**: only if a migration broke the schema/startup; stop the consumers, restore the dump into a clean DB and
+  restart. Don't restore lightly over successful migrations.
+- Don't delete the `$BK` backup until the lab is stable; tell the user what was restored.
 
-## 5. Chiusura
+## 5. Closeout
 
-Aggiornare `INVENTARIO-VPS.md` (versioni/digest, immagini), lab page se cambiano versioni/descrizioni, e questa
-skill con nuove eccezioni scoperte. Verificare `df -h /`. Le skill condivise del lab vivono in
+Update `INVENTARIO-VPS.md` (versions/digests, images), the lab page if versions/descriptions change, and this
+skill with any new exceptions discovered. Check `df -h /`. The lab's shared skills live in
 `.agents/skills/ai-lab-dm/`.

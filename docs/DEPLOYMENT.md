@@ -1,30 +1,30 @@
-# DEPLOYMENT - Guida al Deployment
+# DEPLOYMENT - Deployment Guide
 
-## Prerequisiti
+## Prerequisites
 
-### 1. Server VPS
+### 1. VPS Server
 
 - Ubuntu 24.04 LTS
-- Minimo 2 vCPU, 8 GB RAM, 100 GB SSD
-- Accesso SSH con chiave (utente `agent` in gruppo `docker`)
-- Dominio con sottozona delegata a deSEC
-- Accesso al server: SSH diretto va bene (`NETWORK_MODE=direct`); Tailscale (`NETWORK_MODE=tailscale`, consigliato) è opzionale
+- Minimum 2 vCPU, 8 GB RAM, 100 GB SSD
+- SSH key access (`agent` user in the `docker` group)
+- Domain with a subzone delegated to deSEC
+- Server access: direct SSH is fine (`NETWORK_MODE=direct`); Tailscale (`NETWORK_MODE=tailscale`, recommended) is optional
 
-### 2. Account Servizi
+### 2. Service Accounts
 
-| Servizio | Descrizione | Dove ottenere |
+| Service | Description | Where to get it |
 |----------|-------------|---------------|
-| deSEC API Token | Per ACME certificates | https://desec.io |
-| Tailscale Auth Key | (Opzionale, consigliato) solo con `NETWORK_MODE=tailscale` | https://tailscale.com |
-| FreeLLMAPI Key | (Opzionale) Provider LLM | https://freellmapi.co |
-| API Keys LLM | OpenAI, Groq, Google, Anthropic | Rispettivi portal |
+| deSEC API Token | For ACME certificates | https://desec.io |
+| Tailscale Auth Key | (Optional, recommended) only with `NETWORK_MODE=tailscale` | https://tailscale.com |
+| FreeLLMAPI Key | (Optional) LLM provider | https://freellmapi.co |
+| LLM API Keys | OpenAI, Groq, Google, Anthropic | Respective portals |
 
-### 3. Struttura Directory
+### 3. Directory Structure
 
 ```bash
 /opt/arch/
-├── secrets/           # File segreti (600)
-├── backups/           # Cartella backup
+├── secrets/           # Secret files (600)
+├── backups/           # Backup folder
 ├── devel/
 │   └── workspace/
 │       └── myrepos/
@@ -32,126 +32,126 @@
 └── infra/             # Caddy, vault, roundcube
 ```
 
-## Processo di Deployment
+## Deployment Process
 
-### Fase 1: Configurazione Iniziale
+### Phase 1: Initial Configuration
 
 ```bash
-# 1. Accedi al server
+# 1. Log in to the server
 ssh -i ~/.ssh/ed25519.hostinger.agent vps-agent
 
-# 2. Naviga verso il progetto
+# 2. Navigate to the project
 cd /opt/arch/devel/workspace/myrepos/ai-devel-lab
 
-# 3. Configura variabili
+# 3. Configure variables
 cp config/config.example.env .env
-nano .env  # Modifica con i tuoi valori
+nano .env  # Edit with your values
 
-# 4. Esegui configurazione iniziale
+# 4. Run initial configuration
 source .env && ./scripts/01-config-iniziale.sh
 ```
 
-### Fase 2: Creazione Container
+### Phase 2: Container Creation
 
 ```bash
-# Genera segreti Docker
+# Generate Docker secrets
 source .env && ./scripts/02-creazione-containers.sh generate-secrets
 
 # Deploy containers
 source .env && ./scripts/02-creazione-containers.sh deploy
 
-# Verifica
+# Verify
 docker compose ps
 docker compose logs -f
 ```
 
-### Fase 3: Configurazione Finale
+### Phase 3: Final Configuration
 
 ```bash
-# Configurazione post-deploy
+# Post-deploy configuration
 source .env && ./scripts/03-config-finale.sh
 
-# Verifica servizi
+# Verify services
 curl -I http://localhost:3000  # Gitea
 curl -I http://localhost:3050  # LiteLLM
 curl -I http://localhost:8081  # Dev Box
 
-# Configura Gitea iniziale
-# Visita: http://<IP>:3000/setup
+# Configure initial Gitea
+# Visit: http://<IP>:3000/setup
 ```
 
-## Configurazione DNS
+## DNS Configuration
 
-### Sottodomini richiesti
+### Required Subdomains
 
-| Sottodominio | Servizio | Porta |
+| Subdomain | Service | Port |
 |--------------|----------|-------|
 | lab.        | Dev Box | 8081 |
 | git.        | Gitea | 3000 |
 | vault.      | Vaultwarden | 80 |
-| mail.       | Roundcube | variabile |
+| mail.       | Roundcube | variable |
 
-### Configurazione deSEC
+### deSEC Configuration
 
 ```bash
-# 1. Accedi a deSEC dashboard
-# 2. Vai su Zones → lab.danielemaraschi.it
-# 3. Aggiungi record TXT per ACME:
+# 1. Log in to the deSEC dashboard
+# 2. Go to Zones → lab.danielemaraschi.it
+# 3. Add a TXT record for ACME:
 #    _acme-challenge.lab.danielemaraschi.it
-# 4. (solo se NETWORK_MODE=tailscale) Configura Tailscale
+# 4. (only if NETWORK_MODE=tailscale) Configure Tailscale
 ```
 
-## Aggiornamento
+## Updating
 
-### Aggiornamento automatico
+### Automatic update
 
 ```bash
-# Aggiorna tutti i componenti
+# Update all components
 source .env && ./scripts/04-aggiornamenti.sh
 ```
 
-### Aggiornamento parziale
+### Partial update
 
 ```bash
-# Solo immagini Docker
+# Docker images only
 docker compose pull
 docker compose up -d --remove-orphans
 
-# Solo tool dev
+# Dev tools only
 docker exec dev bash -c "pip install --upgrade <tool>"
 ```
 
 ## Backup
 
-### Esecuzione backup
+### Running a backup
 
 ```bash
-# Backup completo
+# Full backup
 source .env && ./scripts/05-backup.sh --full
 
-# Solo configurazioni
+# Configurations only
 source .env && ./scripts/05-backup.sh --configs
 
-# Solo dati
+# Data only
 source .env && ./scripts/05-backup.sh --data
 ```
 
-### Ripristino backup
+### Restoring a backup
 
 ```bash
-# Estrai backup
+# Extract backup
 tar -xzf /opt/arch/backups/full/latest.tar.gz -C /
 
-# Ripristina database
+# Restore database
 docker exec -i postgres pg_restore -U gitea gitea < /path/to/gitea.sql
 ```
 
-## Accesso IDE/ADE
+## IDE/ADE Access
 
 ### VS Code Remote SSH
 
 ```bash
-# Configurazione SSH
+# SSH configuration
 Host dev-lab
     HostName 100.89.99.65
     User agent
@@ -161,55 +161,55 @@ Host dev-lab
 
 ### Orca AppImage
 
-1. Apri Orca (AppImage)
-2. Configura Remote Dev:
+1. Open Orca (AppImage)
+2. Configure Remote Dev:
    - Host: dev-lab
    - Workspace: /opt/arch/devel/workspace
 
-### Tunnel manuale
+### Manual tunnel
 
 ```bash
-# Crea tunnel
+# Create tunnel
 ssh -L 8081:localhost:8081 -i ~/.ssh/ed25519.hostinger.agent agent@100.89.99.65
 
-# Accessi
+# Access
 # Dev Box: http://localhost:8081
 # Gitea: http://localhost:3000
 # Vaultwarden: http://localhost:8200
 ```
 
-## Risoluzione Problemi
+## Troubleshooting
 
-### Container non si avvia
+### Container does not start
 
 ```bash
-# Verifica logs
+# Check logs
 docker compose logs <service>
 
-# Verifica porte
-netstat -tlnp | grep <porta>
+# Check ports
+netstat -tlnp | grep <port>
 
-# Riavvia servizio
+# Restart service
 docker compose restart <service>
 ```
 
-### Gitea non accessibile
+### Gitea not reachable
 
 ```bash
-# Verifica DB
+# Check DB
 docker exec db-postgres pg_isready -U gitea
 
 # Logs
 docker compose logs gitea
 
-# Riavvia
+# Restart
 docker compose restart gitea
 ```
 
-### LiteLLM errore
+### LiteLLM error
 
 ```bash
-# Verifica config
+# Check config
 docker exec litellm cat /app/config.yaml
 
 # Logs
@@ -217,63 +217,63 @@ docker compose logs litellm
 
 # Test endpoint
 curl http://localhost:3050/health/liveliness
-# Catalogo (wildcard + Model Discovery): deve elencare ~1420 modelli
+# Catalog (wildcard + Model Discovery): it must list ~1420 models
 curl -s http://127.0.0.1:3050/v1/models -H "Authorization: Bearer $LITELLM_MASTER_KEY" | head -c 200
 ```
-La config montata è `/opt/arch/gateway/config.yaml` → `/app/config.yaml`: si rilegge solo al riavvio
-(`docker compose restart litellm`). Rotte wildcard `provider/*` e discovery sono descritte in
-`docs/TROUBLESHOOTING.md` §«Modello non trovato o /v1/models vuoto».
+The mounted config is `/opt/arch/gateway/config.yaml` → `/app/config.yaml`: it is re-read only on restart
+(`docker compose restart litellm`). Wildcard routes `provider/*` and discovery are described in
+`docs/TROUBLESHOOTING.md` §"Model not found or empty /v1/models".
 
-### Backup fallito
+### Backup failed
 
 ```bash
-# Verifica spazio disco
+# Check disk space
 df -h /opt/arch
 
-# Verifica permessi
+# Check permissions
 ls -la /opt/arch/backups/
 ls -la /opt/arch/secrets/
 
-# Crea manualmente
+# Create manually
 mkdir -p /opt/arch/backups/{configs,data,knowledge}
 ```
 
-## Monitoraggio
+## Monitoring
 
 ### Portainer
 
 Dashboard: http://localhost:9000
 
 ```bash
-# Stato container
+# Container state
 docker compose ps
 
-# Uso risorse
+# Resource usage
 docker stats
 
-# Log recenti
+# Recent logs
 docker compose logs --tail=100
 ```
 
 ### Health checks
 
 ```bash
-# Verifica tutti i servizi
+# Check all services
 for svc in caddy gitea db-postgres litellm dev vaultwarden; do
     echo "=== $svc ==="
     docker inspect $svc --format='{{.State.Status}}'
 done
 ```
 
-## Sicurezza
+## Security
 
-### Permessi file critici
+### Critical file permissions
 
 ```bash
-# Segreti
+# Secrets
 chmod 600 /opt/arch/secrets/*
 
-# Config .env
+# .env config
 chmod 600 .env
 
 # SSH keys
@@ -281,12 +281,12 @@ chmod 600 ~/.ssh/id_*
 chmod 644 ~/.ssh/*.pub
 ```
 
-### Aggiorna regolarmente
+### Update regularly
 
 ```bash
-# Aggiorna immagini
+# Update images
 docker image prune -a
 
-# Pulisci vecchi backup
+# Clean old backups
 find /opt/arch/backups -name "*.tar.gz" -mtime +30 -delete
 ```

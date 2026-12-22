@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""update-check.py — inventario versioni dei tool del lab (SOLO REPORT).
+"""update-check.py — lab tool version inventory (REPORT ONLY).
 
-Scrive:
-  /opt/arch/maintenance/tools-status.json  elenco macchina-leggibile di TUTTI i tool
-  /opt/arch/maintenance/update-report.md   stesso elenco in markdown (per umani)
-Ogni tool ha: current, available, status ("ok" | "da aggiornare") e i parametri per update-tools.py.
-Non applica nessun aggiornamento. Cron (agent): 30 5 * * 1 — log update-check.log.
+Writes:
+  /opt/arch/maintenance/tools-status.json  machine-readable list of ALL tools
+  /opt/arch/maintenance/update-report.md   same list in markdown (for humans)
+Each tool has: current, available, status ("ok" | "needs update") and the parameters for update-tools.py.
+Applies no updates. Cron (agent): 30 5 * * 1 — log update-check.log.
 """
 import glob
 import json
@@ -131,7 +131,7 @@ def check_image(img):
     if loc is None:
         return {'img': img, 'local': None, 'remote': rem, 'error': None, 'missing_local': True}
     if not loc:
-        return {'img': img, 'local': None, 'remote': rem, 'error': 'RepoDigests locali assenti'}
+        return {'img': img, 'local': None, 'remote': rem, 'error': 'local RepoDigests missing'}
     local_any = sorted(loc)[0]
     ok = rem in loc
     return {'img': img, 'local': local_any, 'remote': rem, 'ok': ok, 'error': None}
@@ -204,7 +204,7 @@ def entry(kind, name, current, available, target='', update=None, note='', eid=N
         'name': name,
         'current': current or '?',
         'available': available or '?',
-        'status': 'ok' if ok else 'da aggiornare',
+        'status': 'ok' if ok else 'needs update',
         'target': target,
         'update': update or {},
         'note': note,
@@ -239,7 +239,7 @@ def main():
         is_held = pkg in held
         tools.append(entry('apt_package', pkg, cur, avail, target='host apt',
                            update={'package': pkg}, eid=f'apt:{pkg}',
-                           note='apt-mark hold: escluso dagli upgrade automatici' if is_held else '',
+                           note='apt-mark hold: excluded from automatic upgrades' if is_held else '',
                            ok=True if is_held else None))
     reboot = os.path.exists('/var/run/reboot-required')
     reboot_pkgs = ''
@@ -251,13 +251,13 @@ def main():
     except OSError:
         pass
     held_up = sorted(p for p, _, _ in apt_pkgs if p in held)
-    notes.append(f'Host apt: {len(apt_pkgs) - len(held_up)} aggiornamenti disponibili'
-                 + (f'; in hold (esclusi): {", ".join(held_up)}' if held_up else '')
-                 + f'; unattended-upgrades sicurezza '
-                 f'{"attivo" if ua else "non attivo"}; reboot richiesto: '
-                 f'{"SÌ" + (" (" + reboot_pkgs + ")") if reboot else "no"}')
+    notes.append(f'Host apt: {len(apt_pkgs) - len(held_up)} updates available'
+                 + (f'; on hold (excluded): {", ".join(held_up)}' if held_up else '')
+                 + f'; unattended-upgrades security '
+                 f'{"active" if ua else "not active"}; reboot required: '
+                 f'{"YES" + (" (" + reboot_pkgs + ")") if reboot else "no"}')
 
-    # ---- 2. Immagini container remote ----
+    # ---- 2. Remote container images ----
     cmap = container_map()
     images = sorted({i for i in cmap if i and not i.endswith(':local')})
     with ThreadPoolExecutor(max_workers=6) as ex:
@@ -265,7 +265,7 @@ def main():
     for r in img_res:
         img = r['img']
         if r['error']:
-            errors.append({'what': f'immagine {img}', 'detail': r['error']})
+            errors.append({'what': f'image {img}', 'detail': r['error']})
             continue
         if r.get('missing_local'):
             continue
@@ -286,10 +286,10 @@ def main():
             'docker_image', img, r['local'], r['remote'],
             target=', '.join(conts),
             update={'image': img, 'containers': conts, 'projects': projects, 'db_backup': is_db},
-            note=('DB: dump/backup prima di aggiornare' if is_db else ''),
+            note=('DB: dump/backup before updating' if is_db else ''),
             eid=f'image:{img}', ok=r['ok']))
 
-    # ---- 3. Basi immagini dei build locali ----
+    # ---- 3. Base images of the local builds ----
     base_present = []
     base_missing = []
     bases = parse_dockerfile_bases()
@@ -310,29 +310,29 @@ def main():
                            update={'image': r['img'], 'containers': [], 'projects': [], 'pull_only': True},
                            eid=f'base:{r["img"]}', ok=r['ok']))
     if base_missing:
-        notes.append('Basi FROM non presenti in locale (confronto al prossimo rebuild con `--pull`/`--no-cache`): '
+        notes.append('FROM bases not present locally (compared at next rebuild with `--pull`/`--no-cache`): '
                      + ', '.join(f'`{b}`' for b in base_missing))
 
-    # ---- 4. Pacchetti npm nei container dei build locali ----
+    # ---- 4. npm packages in the local build containers ----
     for container, pkgs in NPM_PACKAGES.items():
         comp = container_compose(container)
         inst = installed_npm(container)
         if not inst:
-            errors.append({'what': f'npm {container}', 'detail': 'container non attivo / npm assente'})
+            errors.append({'what': f'npm {container}', 'detail': 'container not running / npm missing'})
             continue
         for pkg in pkgs:
             cur = inst.get(pkg)
             latest = npm_latest(pkg)
             if latest == 'ERR':
-                errors.append({'what': f'npm {pkg}', 'detail': 'registry npm non raggiungibile'})
+                errors.append({'what': f'npm {pkg}', 'detail': 'npm registry unreachable'})
             tools.append(entry(
-                'npm_package', pkg, cur or 'assente', latest,
+                'npm_package', pkg, cur or 'missing', latest,
                 target=f'container {container}',
                 update={'container': container, 'package': pkg, 'rebuild': comp},
-                note=('rebuild immagine per applicare (npm -g non persistente)' if comp else ''),
+                note=('rebuild image to apply (npm -g is not persistent)' if comp else ''),
                 eid=f'npm:{container}:{pkg}', ok=(cur == latest)))
 
-    # ---- 5. Pin hermes-web-ui nel Dockerfile ----
+    # ---- 5. hermes-web-ui pin in the Dockerfile ----
     try:
         dtxt = open('/opt/arch/agents/Dockerfile', encoding='utf-8').read()
         m = re.search(r'hermes-web-ui@([0-9][^\s\\]*)', dtxt)
@@ -346,18 +346,18 @@ def main():
                         'old_token': f'hermes-web-ui@{pin}',
                         'new_token': f'hermes-web-ui@{latest}',
                         'rebuild': {'dir': '/opt/arch/agents', 'service': 'hermes'}},
-                note='rebuild immagine hermes', eid='pin:hermes-web-ui'))
+                note='rebuild hermes image', eid='pin:hermes-web-ui'))
     except OSError:
         pass
 
-    # ---- 6. opencode (GitHub Releases + pin Dockerfile) ----
+    # ---- 6. opencode (GitHub Releases + Dockerfile pin) ----
     rc, out, _ = run(['docker', 'exec', 'agent-opencode', 'sh', '-c', 'opencode --version 2>&1 | head -1'], 20)
     m = re.search(r'([0-9]+\.[0-9]+[0-9.]*)', out)
     cur = m.group(1) if m else ''
     rel = http_json('https://api.github.com/repos/anomalyco/opencode/releases/latest')
     latest = ((rel or {}).get('tag_name') or '').lstrip('v')
     if not cur or not latest:
-        errors.append({'what': 'opencode', 'detail': f'versione locale={cur or "?"} remota={latest or "?"}'})
+        errors.append({'what': 'opencode', 'detail': f'local version={cur or "?"} remote={latest or "?"}'})
     else:
         try:
             otxt = open('/opt/arch/agents/Dockerfile.opencode', encoding='utf-8').read()
@@ -373,7 +373,7 @@ def main():
                     'new_token': f'ARG OPENCODE_VERSION={latest}',
                     'rebuild': {'dir': '/opt/arch/agents', 'service': 'opencode'},
                     'verify_container': 'agent-opencode', 'verify_cmd': 'opencode --version'},
-            note=('pin Dockerfile ' + pin + (' (= installato)' if pin == cur else f' != installato {cur}')),
+            note=('Dockerfile pin ' + pin + (' (= installed)' if pin == cur else f' != installed {cur}')),
             eid='github:opencode', ok=ver_tuple(cur) >= ver_tuple(latest)))
 
     # ---- 7. Hermes ----
@@ -388,14 +388,14 @@ def main():
     hok = 'Up to date' in chk or (hcur and hcur == havail and 'update available' not in chk.lower())
     hnote = ''
     if 'unfinished' in chk:
-        hnote = 'residuo hermes update non concluso: eseguire hermes update da shell'
+        hnote = 'leftover unfinished hermes update: run hermes update from a shell'
     if hcur:
         tools.append(entry('hermes', 'hermes', hcur, havail, target='container hermes',
                            update={'container': 'hermes', 'cmd': ['hermes', 'update', '--yes']},
                            note=(summary[:120] + ('; ' + hnote if hnote else '')),
                            eid='hermes:agent', ok=hok))
     else:
-        errors.append({'what': 'hermes', 'detail': 'versione non rilevata'})
+        errors.append({'what': 'hermes', 'detail': 'version not detected'})
 
     # ---- 8. Multica CLI (GitHub Releases) ----
     rc, out, _ = run(['sh', '-c', 'multica --version 2>/dev/null | head -1'], 10)
@@ -408,23 +408,23 @@ def main():
         asset = f'multica-cli-{mavail}-linux-amd64.tar.gz'
         assets = [a.get('name') for a in (rel or {}).get('assets', [])]
         if asset not in assets:
-            errors.append({'what': 'multica cli', 'detail': f'asset {asset} assente nella release {mtag}'})
+            errors.append({'what': 'multica cli', 'detail': f'asset {asset} missing in release {mtag}'})
         else:
             tools.append(entry('github_release_cli', 'multica', mcur, mavail,
                                target='/usr/local/bin/multica',
                                update={'repo': 'multica-ai/multica', 'tag': mtag, 'asset': asset,
                                        'binary_name': 'multica', 'dest': '/usr/local/bin/multica',
                                        'backup_dir': '/opt/arch/maintenance/backups'},
-                               note='salto di versione: verificare compatibilità con backend',
+                               note='version jump: verify compatibility with the backend',
                                eid='cli:multica', ok=ver_tuple(mcur) >= ver_tuple(mavail)))
     else:
-        notes.append(f'Multica CLI: locale `{mcur or "?"}`, remota `{mavail or "?"}` (canale non verificato)')
+        notes.append(f'Multica CLI: local `{mcur or "?"}`, remote `{mavail or "?"}` (channel not verified)')
 
-    # ---- ordine e documenti ----
+    # ---- ordering and documents ----
     kind_order = {'apt_package': 0, 'docker_image': 1, 'docker_image_base': 2, 'npm_package': 3,
                   'dockerfile_pin': 4, 'github_release_pin': 5, 'hermes': 6, 'github_release_cli': 7}
     tools.sort(key=lambda t: (kind_order.get(t['kind'], 99), t['name'], t['id']))
-    todo = [t for t in tools if t['status'] == 'da aggiornare']
+    todo = [t for t in tools if t['status'] == 'needs update']
     doc = {
         'schema': 1,
         'generated_at': now.isoformat(timespec='seconds'),
@@ -443,15 +443,15 @@ def main():
     os.replace(tmp, DOC)
 
     md = []
-    md.append('# Report strumenti aggiornabili — ' + now.strftime('%Y-%m-%d %H:%M %Z'))
+    md.append('# Upgradable tools report — ' + now.strftime('%Y-%m-%d %H:%M %Z'))
     md.append('')
-    md.append('Solo report: nessun aggiornamento applicato. Documento macchina: `tools-status.json` '
-              '(letto da `update-tools.py`).')
+    md.append('Report only: no updates applied. Machine document: `tools-status.json` '
+              '(read by `update-tools.py`).')
     md.append('')
-    md.append(f'**Riepilogo:** {len(tools)} tool monitorati — **{len(todo)} da aggiornare**, '
-              f'{len(tools) - len(todo)} ok' + (f' — **reboot richiesto**' if reboot else ''))
+    md.append(f'**Summary:** {len(tools)} tools monitored — **{len(todo)} needs update**, '
+              f'{len(tools) - len(todo)} ok' + (f' — **reboot required**' if reboot else ''))
     md.append('')
-    md.append('| Tool | Tipo | Attuale | Disponibile | Stato | Note |')
+    md.append('| Tool | Type | Current | Available | Status | Note |')
     md.append('|---|---|---|---|---|---|')
     for t in tools:
         cur = t['current']
@@ -462,12 +462,12 @@ def main():
         md.append(f"| `{t['name']}` | {t['kind']} | {cur} | {av} | **{t['status']}** | {t['note']} |")
     md.append('')
     if notes:
-        md.append('## Note')
+        md.append('## Notes')
         for n in notes:
             md.append('- ' + n)
         md.append('')
     if errors:
-        md.append('## Errori di rilevazione')
+        md.append('## Detection errors')
         for e in errors:
             md.append(f"- {e['what']}: {e['detail']}")
         md.append('')
@@ -486,8 +486,8 @@ def main():
             pass
     with open(LOG, 'a', encoding='utf-8') as f:
         f.write(f"{now.isoformat(timespec='seconds')} tools={len(tools)} ok={len(tools)-len(todo)} "
-                f"da_aggiornare={len(todo)} doc={DOC}\n")
-    print(f'update-check: tools={len(tools)} da_aggiornare={len(todo)} -> {DOC} / {REPORT}')
+                f"needs_update={len(todo)} doc={DOC}\n")
+    print(f'update-check: tools={len(tools)} needs_update={len(todo)} -> {DOC} / {REPORT}')
 
 
 if __name__ == '__main__':

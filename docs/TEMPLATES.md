@@ -1,28 +1,28 @@
-# Template di deploy per stack tecnologici
+# Deployment templates for technology stacks
 
-Cartella `templates/deploy/`, 13 stack: 10 per i linguaggi/framework più diffusi + Electron,
-CLI multipiattaforma e progetti AI harness. Indice e istruzioni generali in
+Folder `templates/deploy/`, 13 stacks: 10 for the most common languages/frameworks + Electron,
+cross-platform CLI and AI harness projects. Index and general instructions in
 [`templates/deploy/README.md`](../templates/deploy/README.md).
 
-## Formato
+## Format
 
-Ogni cartella contiene:
+Each folder contains:
 
-- `ci.yml` — workflow GitHub/Gitea Actions: `test` su push/PR, `build-push` su `main`
-  (login al registry `git.lab.danielemaraschi.it`, build, push `${{ github.sha }}` e `latest`);
-- `Dockerfile` (+ file di supporto: `nginx.conf`) dove l'immagine ha senso;
-- `README.md` — stack, segreti, punti da adattare.
+- `ci.yml` — GitHub/Gitea Actions workflow: `test` on push/PR, `build-push` on `main`
+  (login to the `git.lab.danielemaraschi.it` registry, build, push `${{ github.sha }}` and `latest`);
+- `Dockerfile` (+ supporting files: `nginx.conf`) where the image makes sense;
+- `README.md` — stack, secrets, points to adapt.
 
-Segreti standard del repo: `REGISTRY_USER`, `REGISTRY_PASSWORD`. Per il deploy SSH:
-`DEPLOY_HOST`, `DEPLOY_USER`, `SSH_KEY`. Il job `build-push` richiede il docker CLI nel runner:
-funziona su GitHub-hosted, mentre sull'`act-runner` del lab (container job senza docker CLI/socket) va
-abilitato o sostituito con un runner host — vedi `docs/CI-CD.md` § Uso pratico e Note e limiti.
+Standard repo secrets: `REGISTRY_USER`, `REGISTRY_PASSWORD`. For SSH deploy:
+`DEPLOY_HOST`, `DEPLOY_USER`, `SSH_KEY`. The `build-push` job requires the docker CLI in the runner:
+it works on GitHub-hosted, while on the lab's `act-runner` (job container without docker CLI/socket) it must be
+enabled or replaced with a host runner — see `docs/CI-CD.md` § Practical usage and Notes and limitations.
 
-## Matrice template
+## Template matrix
 
-| Template | Linguaggio / framework | Test | Build artefatto |
+| Template | Language / framework | Test | Artifact build |
 |---|---|---|---|
-| `nodejs-express` | Node 20 · Express | `npm run lint` + `npm test` | immagine alpine |
+| `nodejs-express` | Node 20 · Express | `npm run lint` + `npm test` | alpine image |
 | `typescript-react-vite` | React · Vite · TS | lint + typecheck | bundle → nginx SPA |
 | `python-fastapi` | Python 3.12 · FastAPI | ruff + pytest | uvicorn slim |
 | `go-service` | Go | `go vet` + `go test -race` | distroless nonroot |
@@ -32,17 +32,17 @@ abilitato o sostituito con un runner host — vedi `docs/CI-CD.md` § Uso pratic
 | `php-laravel` | PHP 8.3 · Laravel | composer + artisan test | apache + vendor |
 | `ruby-rails` | Ruby 3.3 · Rails | RSpec | ruby-slim + puma |
 | `kotlin-gradle` | Kotlin (Gradle, JVM) | `./gradlew test build` | JRE 21 |
-| `electron` | Electron (desktop) | lint + test | installer/artifact per OS (matrice) |
-| `cli-cross` | CLI Go multipiattaforma | `go test` | 6 target (linux/darwin/windows × amd64/arm64) + sha256 |
-| `ai-harness` | AI harness / agenti | ruff + pytest + smoke eval | python slim |
+| `electron` | Electron (desktop) | lint + test | installer/artifact per OS (matrix) |
+| `cli-cross` | Cross-platform Go CLI | `go test` | 6 targets (linux/darwin/windows × amd64/arm64) + sha256 |
+| `ai-harness` | AI harness / agents | ruff + pytest + smoke eval | python slim |
 
-## Personalizzazioni comuni
+## Common customizations
 
-- **Versione**: cambia `node-version`, `python-version`, `go-version`, `java-version`…
-  coincidendo con il progetto.
-- **Registry**: `REGISTRY` in testa al workflow; il registry del lab è Gitea
-  (`git.lab.danielemaraschi.it`), l'immagine si chiama `${{ github.repository }}`.
-- **Deploy sul VPS**: aggiungi in coda a `ci.yml`:
+- **Version**: change `node-version`, `python-version`, `go-version`, `java-version`…
+  to match the project.
+- **Registry**: `REGISTRY` at the top of the workflow; the lab registry is Gitea
+  (`git.lab.danielemaraschi.it`), the image is named `${{ github.repository }}`.
+- **Deploy to the VPS**: add at the end of `ci.yml`:
 
 ```yaml
   deploy:
@@ -59,12 +59,12 @@ abilitato o sostituito con un runner host — vedi `docs/CI-CD.md` § Uso pratic
             docker compose pull && docker compose up -d
 ```
 
-- **Matrici**: `electron` e `cli-cross` usano `strategy.matrix`; su Gitea serve un runner per OS
-  (su questo lab c'è un runner Linux: le job Windows/macOS girano su GitHub).
-- **Template infrastrutturali** (non app): `templates/stacks/observability` e
-  `templates/stacks/gitea-runner`, vedi `docs/OBSERVABILITY.md` e `docs/CI-CD.md`.
+- **Matrices**: `electron` and `cli-cross` use `strategy.matrix`; on Gitea you need a runner per OS
+  (this lab has a Linux runner: Windows/macOS jobs run on GitHub).
+- **Infrastructure templates** (not apps): `templates/stacks/observability` and
+  `templates/stacks/gitea-runner`, see `docs/OBSERVABILITY.md` and `docs/CI-CD.md`.
 
-## Verifica
+## Verification
 
-Tutti i 13 `ci.yml` sono validati come YAML dalla CI del progetto (`python -c yaml.safe_load_all`)
-insieme ai workflow `.github/`.
+All 13 `ci.yml` files are validated as YAML by the project CI (`python -c yaml.safe_load_all`)
+together with the `.github/` workflows.

@@ -17,14 +17,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Dipendenze
+      - name: Dependencies
         run: |
           python -m pip install --upgrade pip
           [ -f requirements.txt ] && pip install -r requirements.txt || true
           pip install ruff pytest
       - run: ruff check .
       - run: pytest -q
-      - name: Smoke test harness / eval (se presente)
+      - name: Smoke test harness / eval (if present)
         env:
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -32,7 +32,7 @@ jobs:
           if [ -f scripts/eval_smoke.py ]; then
             python scripts/eval_smoke.py
           else
-            echo "nessuno smoke test eval configurato (scripts/eval_smoke.py)"
+            echo "no smoke eval test configured (scripts/eval_smoke.py)"
           fi
   build-push:
     needs: test
@@ -40,9 +40,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Login al registry
+      - name: Login to registry
         run: echo "${{ secrets.REGISTRY_PASSWORD }}" | docker login "$REGISTRY" -u "${{ secrets.REGISTRY_USER }}" --password-stdin
-      - name: Build immagine
+      - name: Build image
         run: docker build -f Dockerfile -t "$REGISTRY/$IMAGE_NAME:${{ github.sha }}" -t "$REGISTRY/$IMAGE_NAME:latest" .
-      - name: Push immagine
+      - name: Push image
         run: docker push "$REGISTRY/$IMAGE_NAME:${{ github.sha }}" && docker push "$REGISTRY/$IMAGE_NAME:latest"

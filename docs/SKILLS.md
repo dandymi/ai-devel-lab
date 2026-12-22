@@ -1,69 +1,69 @@
-# Skill degli agenti (`.agents/skills/`)
+# Agent skills (`.agents/skills/`)
 
-Tutte le skill costruite e aggiornate per il laboratorio sono versionate in `.agents/skills/`,
-nella stessa struttura montata live sul VPS in `/opt/arch/devel/workspace/.agents/skills`
-(parametrizzato: `$WORKSPACE_PATH/.agents/skills`).
+All skills built and updated for the lab are versioned in `.agents/skills/`,
+in the same structure mounted live on the VPS at `/opt/arch/devel/workspace/.agents/skills`
+(parameterized: `$WORKSPACE_PATH/.agents/skills`).
 
-- **Router del lab**: `.agents/skills/ai-lab-dm/SKILL.md` — parte da qui per qualunque task sul lab.
-- **Sotto-skill del lab**: 14 cartelle `lab-*` (una per tipo di task/servizio).
-- **Riferimenti**: `.agents/skills/ai-lab-dm/references/*.md` (approfondimenti tematici).
-- **Altre famiglie**: 13 skill di metodo/processo riusabili fuori dal lab.
+- **Lab router**: `.agents/skills/ai-lab-dm/SKILL.md` — start here for any lab task.
+- **Lab sub-skills**: 14 `lab-*` folders (one per task/service type).
+- **References**: `.agents/skills/ai-lab-dm/references/*.md` (topic deep-dives).
+- **Other families**: 13 method/process skills reusable outside the lab.
 
-Contenuto: 14 famiglie, 88 file.
+Contents: 14 families, 88 files.
 
-## ai-lab-dm (lab di Daniele Maraschi)
+## ai-lab-dm (Daniele Maraschi's lab)
 
-Percorso: avvio/ricostruzione → gestione ordinaria → servizi → supporto. Gli script del
-progetto e il CLI `ai-devel-lab` sono elencati nella sezione «AI Dev Lab» del router.
+Path: startup/rebuild → routine management → services → support. The project scripts
+and the `ai-devel-lab` CLI are listed in the "AI Dev Lab" section of the router.
 
-| Sotto-skill | Task |
+| Sub-skill | Task |
 |---|---|
-| `lab-bootstrap` | Portare una macchina nuova allo stato operativo completo (host, Tailscale, DNS, LAB_ROOT, segreti, stack, rete) |
-| `lab-service-management` | Operare sugli stack: SSH, compose, modifiche servizi/config, Caddy, test, recreate sicuri, pulizia |
-| `lab-tool-updates` | Aggiornare tool e immagini alla ultime release |
-| `lab-host-maintenance` | Manutenzione host: swap/zswap, disco, servizi systemd |
-| `lab-documentation` | Dopo ogni modifica: aggiornare lab page, ARCHITETTURA.md, INVENTARIO-VPS.md, skill |
-| `lab-network-frontdoor` | Ingresso e rete: Tailscale/MagicDNS, DNS deSEC, Caddy :4430/TLS |
-| `lab-agent-development` | Ambiente di sviluppo agenti: workspace condiviso, Gitea/GitHub |
-| `lab-agent-workbench` | Interfacce umane: Multica, ADE, VS Code/ACP, Orca |
-| `lab-llm-access` | Accesso modelli: LiteLLM, FreeLLMAPI, chiavi virtuali |
-| `lab-data-protection` | Backup/restore: dati critici, strategia a livelli |
-| `lab-security-and-access` | Sicurezza e accessi: segreti, token, permessi |
-| `lab-troubleshooting` | Diagnosi per sintomi: servizi giù, 502/503, DNS/TLS |
-| `lab-shared-memory` | Memoria condivisa tra agenti |
-| `lab-handoff` | Continuità tra agenti / checkpoint di sessione |
+| `lab-bootstrap` | Bring a new machine to full operational state (host, Tailscale, DNS, LAB_ROOT, secrets, stack, network) |
+| `lab-service-management` | Operate on the stacks: SSH, compose, service/config changes, Caddy, tests, safe recreate, cleanup |
+| `lab-tool-updates` | Update tools and images to the latest release |
+| `lab-host-maintenance` | Host maintenance: swap/zswap, disk, systemd services |
+| `lab-documentation` | After every change: update the lab page, ARCHITETTURA.md, INVENTARIO-VPS.md, skills |
+| `lab-network-frontdoor` | Ingress and network: Tailscale/MagicDNS, deSEC DNS, Caddy :4430/TLS |
+| `lab-agent-development` | Agent development environment: shared workspace, Gitea/GitHub |
+| `lab-agent-workbench` | Human interfaces: Multica, ADE, VS Code/ACP, Orca |
+| `lab-llm-access` | Model access: LiteLLM, FreeLLMAPI, virtual keys |
+| `lab-data-protection` | Backup/restore: critical data, tiered strategy |
+| `lab-security-and-access` | Security and access: secrets, tokens, permissions |
+| `lab-troubleshooting` | Diagnosis by symptom: services down, 502/503, DNS/TLS |
+| `lab-shared-memory` | Shared memory between agents |
+| `lab-handoff` | Continuity between agents / session checkpoints |
 
-Riferimenti (`ai-lab-dm/references/`): `ade-landscape`, `caddy-front-proxy`,
+References (`ai-lab-dm/references/`): `ade-landscape`, `caddy-front-proxy`,
 `dev-and-agent-containers`, `disk-reclamation`, `host-to-container-migration`,
 `llm-gateway-and-providers`, `secrets-and-vault`, `self-hosted-app-selection`,
 `session-closeout-and-docs`.
 
-## Altre skill (metodo e processo)
+## Other skills (method and process)
 
-| Skill | Uso |
+| Skill | Use |
 |---|---|
-| `brainstorming` | Prima di qualsiasi lavoro creativo: esplorare idea/feature/design prima di pianificare |
-| `writing-plans` | Scrivere piani implementativi a partire da spec/requisiti |
-| `executing-plans` | Eseguire un piano nella sessione corrente |
-| `subagent-driven-development` | Eseguire piani con subagenti e revisione in due fasi |
-| `test-driven-development` | Implementare feature/bugfix partendo dai test |
-| `verification-before-completion` | Verificare con comandi reali prima di dichiarare «fatto» |
-| `using-git-worktrees` | Isolare il lavoro in un worktree git |
-| `webapp-testing` | Testare web app locali con Playwright |
-| `browser-use` | Controllo browser via CDP: automazione, scraping, screenshot |
-| `handoff` | Compattare la conversazione in un documento per un altro agente |
-| `triage` | Far avanzare issue/PR attraverso lo state machine di triage |
-| `skill-creator` | Creare/modificare/valutare skill |
-| `find-skills` | Scoprire e installare skill |
+| `brainstorming` | Before any creative work: explore idea/feature/design before planning |
+| `writing-plans` | Write implementation plans from specs/requirements |
+| `executing-plans` | Execute a plan in the current session |
+| `subagent-driven-development` | Execute plans with subagents and two-stage review |
+| `test-driven-development` | Implement feature/bugfix starting from the tests |
+| `verification-before-completion` | Verify with real commands before declaring "done" |
+| `using-git-worktrees` | Isolate work in a git worktree |
+| `webapp-testing` | Test local web apps with Playwright |
+| `browser-use` | Browser control via CDP: automation, scraping, screenshots |
+| `handoff` | Compact the conversation into a document for another agent |
+| `triage` | Move issues/PRs through the triage state machine |
+| `skill-creator` | Create/modify/evaluate skills |
+| `find-skills` | Discover and install skills |
 
-## Sincronizzazione con il workspace del VPS
+## Syncing with the VPS workspace
 
-Le skill vivono nel repository e sul VPS. Per allinearle dal workspace condiviso:
+The skills live in the repository and on the VPS. To align them from the shared workspace:
 
 ```bash
-# dal clone locale del progetto
+# from the project's local clone
 rsync -az --delete /opt/arch/devel/workspace/.agents/skills/ .agents/skills/
 ```
 
-(oppure via tar/SSH se non c'è rsync). Dopo la modifica di una skill, ricorda di aggiornare
-anche `ai-lab-dm/SKILL.md` (router) e di committare/pushare su Gitea e GitHub.
+(or via tar/SSH if rsync is not available). After modifying a skill, remember to also update
+`ai-lab-dm/SKILL.md` (router) and commit/push to Gitea and GitHub.

@@ -1,43 +1,43 @@
 ---
 name: lab-shared-memory
-description: "Memoria condivisa del lab (Hindsight via MCP): recall prima di agire, retain di decisioni/lezioni/fatti, banche e tag."
+description: "Lab shared memory (Hindsight via MCP): recall before acting, retain decisions/lessons/facts, banks and tags."
 ---
 
-# Memoria condivisa tra agenti (lab-memory / Hindsight)
+# Shared memory across agents (lab-memory / Hindsight)
 
-Lo stack `/opt/arch/memory` espone **Hindsight** come server MCP (streamable HTTP) su
-`http://lab-memory-hindsight:8888/mcp/lab/` (rete Docker `agents`), autenticazione Bearer con
-`$LAB_MEMORY_TOKEN` (già nell'env di ogni container agente). Ogni agente ha il server MCP
-`lab-memory` configurato: `hermes`, `opencode`, `pi`, `codex` vedono gli stessi strumenti
+The `/opt/arch/memory` stack exposes **Hindsight** as an MCP server (streamable HTTP) on
+`http://lab-memory-hindsight:8888/mcp/lab/` (Docker network `agents`), Bearer auth with
+`$LAB_MEMORY_TOKEN` (already in every agent container's env). Each agent has the `lab-memory`
+MCP server configured: `hermes`, `opencode`, `pi`, `codex` see the same tools
 (`recall`, `retain`, `sync_retain`, `reflect`, `list_memories`, `get_memory`, `list_documents`, `list_tags`…).
 
-## Quando usarla
+## When to use it
 
-- **Prima di un task del lab**: `recall` con linguaggio naturale ("come si ricarica Caddy", "porta di
-  Multica", "dove stanno i segreti"). Se il recall non basta, `reflect` sintetizza una risposta sulla banca.
-- **Dopo una decisione/convenzione/lezione**: `retain` (asincrono, consigliato) o `sync_retain` se serve
-  rileggerla subito. Una voce per fatto, autonoma e leggibile.
-- **Mai**: segreti/token/valori di password, dump di code/log, ipotesi non confermate.
-- **Knowledge documentale**: le fonti sono i file versionati (ARCHITETTURA.md, INVENTARIO-VPS.md, skill in
-  `.agents/skills/ai-lab-dm/`). Lo script `/opt/arch/memory/memory-sync.py` li invia come documenti alla banca
-  `lab` (`document_id` per file, controlo hash in `sync-state.json`); si rilancia quando i documenti cambiano (cron notturno automatico 03:30; rilancio manuale per aggiornamenti immediati: `python3 /opt/arch/memory/memory-sync.py`).
+- **Before a lab task**: `recall` in natural language ("how do you reload Caddy", "Multica's
+  port", "where the secrets live"). If recall isn't enough, `reflect` synthesizes an answer from the bank.
+- **After a decision/convention/lesson**: `retain` (async, recommended) or `sync_retain` if it needs to be
+  read back right away. One entry per fact, standalone and readable.
+- **Never**: secrets/tokens/password values, code/log dumps, unconfirmed hypotheses.
+- **Documentation knowledge**: sources are the versioned files (ARCHITETTURA.md, INVENTARIO-VPS.md, skills in
+  `.agents/skills/ai-lab-dm/`). The script `/opt/arch/memory/memory-sync.py` sends them as documents to the
+  `lab` bank (`document_id` per file, hash check in `sync-state.json`); re-run it when documents change (automatic nightly cron 03:30; manual re-run for immediate updates: `python3 /opt/arch/memory/memory-sync.py`).
 
-## Banche e tag (convenzione)
+## Banks and tags (convention)
 
-| Banca | Contenuto |
+| Bank | Content |
 |---|---|
-| `lab` | conoscenza globale del lab: documenti + fatti/decisioni/convenzioni/lezioni (default) |
-| `handoffs` | checkpoint di sessione tra agenti, creati da `lab-handoff` |
-| `lab-<ambito>` | opzionale, per progetto/work ambit |
+| `lab` | global lab knowledge: documents + facts/decisions/conventions/lessons (default) |
+| `handoffs` | session checkpoints between agents, created by `lab-handoff` |
+| `lab-<scope>` | optional, per project/work scope |
 
-Tag per `retain`: `agent:<hermes|opencode|pi|codex>` (chi scrive), `scope:<lab|nome-ambito>`,
-`type:<decisione|convenzione|lezione|fatto>`, `source:<file|conversazione>`.
+Tags for `retain`: `agent:<hermes|opencode|pi|codex>` (who writes), `scope:<lab|scope-name>`,
+`type:<decision|convention|lesson|fact>`, `source:<file|conversation>`.
 
-## Limiti e verifica
+## Limits and verification
 
-- Il tenant è tailnet-only: i container parlano al servizio sulla rete `agents`, il desktop via tailnet.
-- Ogni `retain` costa una chiamata LLM (via LiteLLM, chiave virtuale `lab-memory-hindsight`): usarlo per
-  informazioni durature, non per il flusso della conversazione.
-- Verifica rapida: `python3 /opt/arch/memory/memory-health.py` (health, documenti, stats, ultime operazioni)
-  oppure `curl -s -H "Authorization: Bearer $LAB_MEMORY_TOKEN" http://lab-memory-hindsight:8888/health`.
-- La memoria Hermes privata (`memory`/fact_store) resta separata: qui va ciò che serve a *tutti* gli agenti.
+- The tenant is tailnet-only: containers talk to the service on the `agents` network, the desktop via tailnet.
+- Every `retain` costs an LLM call (via LiteLLM, virtual key `lab-memory-hindsight`): use it for
+  durable information, not for conversation chatter.
+- Quick check: `python3 /opt/arch/memory/memory-health.py` (health, documents, stats, latest operations)
+  or `curl -s -H "Authorization: Bearer $LAB_MEMORY_TOKEN" http://lab-memory-hindsight:8888/health`.
+- Hermes private memory (`memory`/fact_store) stays separate: here goes what *all* agents need.

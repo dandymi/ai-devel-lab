@@ -1,16 +1,16 @@
 # ARCHITETTURA - AI Dev Lab
 
-## Panoramica
+## Overview
 
-Progetto `ai-devel-lab` per la gestione completa di un ambiente di sviluppo server-based con supporto AI.
+`ai-devel-lab` project for the complete management of a server-based AI development environment.
 
-**Posizione:** `/opt/arch/devel/workspace/myrepos/ai-devel-lab`
+**Location:** `/opt/arch/devel/workspace/myrepos/ai-devel-lab`
 
-## Struttura Componenti
+## Component Structure
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│           FRONT DOOR (rete privata: Tailscale o direct)         │
+│           FRONT DOOR (private network: Tailscale or direct)     │
 │  100.89.99.65:443 → TCP → Caddy:4430 (HTTPS ACME deSEC)       │
 │  100.89.99.65:9119 → TCP → Hermes Gateway:9120              │
 └────────────────────────┬────────────────────────────────────────┘
@@ -19,7 +19,7 @@ Progetto `ai-devel-lab` per la gestione completa di un ambiente di sviluppo serv
 │                           CADDY                                  │
 │                    (Reverse Proxy TLS)                           │
 ├─────────────────────────────────────────────────────────────────┤
-│  Siti:                                                           │
+│  Sites:                                                          │
 │  - lab.danielemaraschi.it        → dev:8081                      │
 │  - git.lab.danielemaraschi.it    → gitea:3000                    │
 │  - vault.lab.danielemaraschi.it  → vaultwarden:80               │
@@ -31,7 +31,7 @@ Progetto `ai-devel-lab` per la gestione completa di un ambiente di sviluppo serv
 ┌──────────────┐ ┌──────────────┐ ┌──────────────┐
 │    GITEA     │ │   LITELLM    │ │   VAULTWARDEN│
 │  Port 3000   │ │  Port 3050   │ │  Port 8200   │
-│ Git Server   │ │ LLM Router   │ │ Segreti      │
+│ Git Server   │ │ LLM Router   │ │ Secrets      │
 └──────┬───────┘ └──────┬───────┘ └──────┬───────┘
        │                │                │
        │       ┌────────▼────────┐       │
@@ -46,9 +46,9 @@ Progetto `ai-devel-lab` per la gestione completa di un ambiente di sviluppo serv
        │          DEV BOX               │
        │        Port 8081             │
        │ - ADE (AI Development Env)   │
-       │ - Strumenti sviluppo         │
-       │ - Workspace montato           │
-       │ - Skill condivise           │
+       │ - Development tools          │
+       │ - Mounted workspace          │
+       │ - Shared skills              │
        └───────────────────────────────┘
                 │
        ┌────────▼────────┐
@@ -60,76 +60,76 @@ Progetto `ai-devel-lab` per la gestione completa di un ambiente di sviluppo serv
        ┌────────▼────────┐
        │  MULTICA BACK   │
        │   Port 8080     │
-       │ Orchestrazione  │
-       │ Agenti          │
+       │ Agent           │
+       │ Orchestration   │
        └────────┬────────┘
                 │
        ┌────────▼────────┐
        │   PORTAINER     │
        │   Port 9000     │
-       │ Monitoraggio    │
+       │ Monitoring      │
        └─────────────────┘
 ```
 
-## Reti Docker
+## Docker Networks
 
-| Rete | Nome | Uso |
+| Network | Name | Usage |
 |------|------|-----|
 | infra | ai-devel-lab_infra | Caddy, Vaultwarden, Portainer |
-| common | ai-devel-lab_common | DB comuni (PostgreSQL) |
+| common | ai-devel-lab_common | Shared DBs (PostgreSQL) |
 | devel | ai-devel-lab_devel | Gitea, Dev Box, Multica |
 | agents | ai-devel-lab_agents | LiteLLM, FreeLLMAPI, Dev Box, Multica |
 
-## Script Principali
+## Main Scripts
 
-| Script | Descrizione |
+| Script | Description |
 |--------|-------------|
-| 01-config-iniziale.sh | Configurazione iniziale server |
-| 02-creazione-containers.sh | Deploy stack Docker |
-| 03-config-finale.sh | Configurazione post-deploy |
-| 04-aggiornamenti.sh | Aggiorna componenti |
-| 05-backup.sh | Backup completo |
-| 06-knowledge-shared.sh | Sync knowledge condivisa |
-| 07-cd-ci-pipeline.sh | Configurazione pipeline CI/CD |
-| 08-llm-providers.sh | Gestione provider LLM |
-| 09-ide-permesi.sh | Configurazione IDE/ADE |
+| 01-config-iniziale.sh | Initial server configuration |
+| 02-creazione-containers.sh | Docker stack deployment |
+| 03-config-finale.sh | Post-deploy configuration |
+| 04-aggiornamenti.sh | Updates components |
+| 05-backup.sh | Full backup |
+| 06-knowledge-shared.sh | Shared knowledge sync |
+| 07-cd-ci-pipeline.sh | CI/CD pipeline configuration |
+| 08-llm-providers.sh | LLM provider management |
+| 09-ide-permesi.sh | IDE/ADE configuration |
 
-## Variabili di Configurazione
+## Configuration Variables
 
-Vedi `config/config.example.env`
+See `config/config.example.env`
 
-Principale:
-- `PROJECT_PATH` - Percorso progetto
-- `PROJECT_NAME` - Nome progetto
-- `DOMAIN` - Dominio principale
-- `SUBDOMAINS` - Sottodomini separati da virgola
-- `NETWORK_MODE` - `tailscale` (consigliato) o `direct` (SSH diretto, nessun Tailscale)
-- `SERVER_IP` - IP/hostname del server per SSH e URL (tailnet o pubblico secondo `NETWORK_MODE`)
-- `TAILNET_NAME` - opzionale, solo con `NETWORK_MODE=tailscale`
-- `DEV_BOX_NAME` - Nome container dev
-- `LLM_PROVIDERS` - Provider LLM separati da virgola
-- `IDE_ACCESS` - Abilita tunneling IDE
+Main:
+- `PROJECT_PATH` - Project path
+- `PROJECT_NAME` - Project name
+- `DOMAIN` - Main domain
+- `SUBDOMAINS` - Comma-separated subdomains
+- `NETWORK_MODE` - `tailscale` (recommended) or `direct` (direct SSH, no Tailscale)
+- `SERVER_IP` - Server IP/hostname for SSH and URLs (tailnet or public depending on `NETWORK_MODE`)
+- `TAILNET_NAME` - optional, only with `NETWORK_MODE=tailscale`
+- `DEV_BOX_NAME` - Dev container name
+- `LLM_PROVIDERS` - Comma-separated LLM providers
+- `IDE_ACCESS` - Enables IDE tunneling
 
-## Knowledge Condivisa
+## Shared Knowledge
 
-Posizione: `/opt/arch/devel/workspace/.agents/skills/ai-lab-dm/`
+Location: `/opt/arch/devel/workspace/.agents/skills/ai-lab-dm/`
 
-Skill principali:
-- `lab-bootstrap` - Avvio ambiente
-- `lab-service-management` - Gestione container
-- `lab-llm-access` - Provider LLM
-- `lab-ide-permits` - Tunneling IDE
+Main skills:
+- `lab-bootstrap` - Environment startup
+- `lab-service-management` - Container management
+- `lab-llm-access` - LLM providers
+- `lab-ide-permits` - IDE tunneling
 - `lab-cd-ci-pipeline` - CI/CD
 - `lab-data-protection` - Backup
 - `lab-network-frontdoor` - Caddy/Tailscale
-- `lab-security-and-access` - Permessi
-- `lab-tool-updates` - Aggiornamenti
-- `lab-hosted-memory` - Memory persistenza
-- `lab-troubleshooting` - Risoluzione problemi
+- `lab-security-and-access` - Permissions
+- `lab-tool-updates` - Updates
+- `lab-hosted-memory` - Persistent memory
+- `lab-troubleshooting` - Troubleshooting
 
-## Accessi
+## Access
 
-| Servizio | URL | Porta |
+| Service | URL | Port |
 |----------|-----|-------|
 | Caddy HTTPS | https://lab.danielemaraschi.it | 443 |
 | Gitea | https://git.lab.danielemaraschi.it | 3000 |
@@ -138,43 +138,43 @@ Skill principali:
 | Portainer | http://<IP>:9000 | 9000 |
 | Hermes Gateway | http://<IP>:9120 | 9120 |
 
-## Configurazione iniziale
+## Initial configuration
 
 ```bash
 cd /opt/arch/devel/workspace/myrepos/ai-devel-lab
 
-# 1. Copia config
+# 1. Copy config
 cp config/config.example.env .env
 
-# 2. Modifica .env
+# 2. Edit .env
 nano .env
 
-# 3. Esegui in ordine
+# 3. Run in order
 source .env && ./scripts/01-config-iniziale.sh
 source .env && ./scripts/02-creazione-containers.sh
 source .env && ./scripts/03-config-finale.sh
 ```
 
-## Aggiornamenti
+## Updates
 
 ```bash
-# Aggiorna tutto
+# Update everything
 source .env && ./scripts/04-aggiornamenti.sh
 
-# Solo backup
+# Backup only
 source .env && ./scripts/05-backup.sh --full
 
-# Solo knowledge
+# Knowledge only
 source .env && ./scripts/06-knowledge-shared.sh
 
-# Solo LLM providers
+# LLM providers only
 source .env && ./scripts/08-llm-providers.sh status
 ```
 
-## Tunneling IDE
+## IDE Tunneling
 
 ```bash
-# Usa SSH config
+# Use SSH config
 ssh -F config/ssh-config dev-tunnel
 
 # VS Code Remote SSH

@@ -1,20 +1,20 @@
 #!/bin/bash
 # ============================================================================
 # ai-devel-lab/script/07-cd-ci-pipeline.sh
-# Configurazione pipeline CI/CD
+# CI/CD pipeline configuration
 # ============================================================================
 # 
-# Uso: source .env && ./scripts/07-cd-ci-pipeline.sh [install|update|status]
+# Usage: source .env && ./scripts/07-cd-ci-pipeline.sh [install|update|status]
 # 
-# Opzioni:
-# install   Installa workflow CI/CD
-# update    Aggiorna workflow esistenti
-# status    Mostra stato pipeline
+# Options:
+# install   Install CI/CD workflows
+# update    Update existing workflows
+# status    Show pipeline status
 # ============================================================================
 
 set -euo pipefail
 
-# Colori output
+# Output colors
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -24,7 +24,7 @@ log_info() { echo -e "${GREEN}[INFO]${NC} $1"; }
 log_warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1"; }
 
-# Parametri
+# Parameters
 LAB_ROOT="${LAB_ROOT:-/opt/arch}"
 PROJECT_PATH="${PROJECT_PATH:-$LAB_ROOT/devel/workspace/myrepos/ai-devel-lab}"
 DOMAIN="${DOMAIN:-lab.danielemaraschi.it}"
@@ -43,14 +43,14 @@ check_env() {
     done
     
     if [[ ${#missing[@]} -gt 0 ]]; then
-        log_error "Variabili mancanti in .env: ${missing[*]}"
+        log_error "Missing variables in .env: ${missing[*]}"
         exit 1
     fi
 }
 
-# Installa workflow CI/CD
+# Install CI/CD workflows
 install_workflow() {
-    log_info "Installazione workflow CI/CD..."
+    log_info "Installing CI/CD workflows..."
     
     mkdir -p "$PROJECT_PATH/.github/workflows"
     
@@ -207,12 +207,12 @@ updates:
     open-pull-requests-limit: 5
 DEPENDABOT_EOF
 
-    log_info "Workflow CI/CD installati"
+    log_info "CI/CD workflows installed"
 }
 
-# Aggiorna workflow
+# Update workflows
 update_workflow() {
-    log_info "Aggiornamento workflow CI/CD..."
+    log_info "Updating CI/CD workflows..."
     
     install_workflow
     
@@ -221,26 +221,26 @@ update_workflow() {
     if git rev-parse --git-dir > /dev/null 2>&1; then
         git add .github/workflows/
         git commit -m "Update CI/CD workflows" 2>/dev/null || true
-        log_info "Workflow aggiornati"
+        log_info "Workflows updated"
     fi
 }
 
-# Mostra stato pipeline
+# Show pipeline status
 show_status() {
-    log_info "Stato pipeline..."
+    log_info "Pipeline status..."
     
     echo ""
-    echo "Workflow configurati:"
+    echo "Configured workflows:"
     echo "  - .github/workflows/ci.yml"
     echo "  - .github/workflows/deploy.yml"
     echo "  - .github/workflows/cd.yml"
     echo ""
-    echo "Secrets richiesti:"
+    echo "Required secrets:"
     echo "  - VPS_HOST"
     echo "  - VPS_USER"
     echo "  - SSH_KEY"
     echo ""
-    echo "Per verificare lo stato:"
+    echo "To check the status:"
     echo "  - GitHub Actions Dashboard"
     echo "  - docker compose logs"
 }
@@ -264,14 +264,14 @@ main() {
             show_status
             ;;
         *)
-            log_error "Azione sconosciuta: $ACTION"
-            echo "Usa: install|update|status"
+            log_error "Unknown action: $ACTION"
+            echo "Use: install|update|status"
             exit 1
             ;;
     esac
     
     log_info "=========================================="
-    log_info " Pipeline configurata!"
+    log_info " Pipeline configured!"
     log_info "=========================================="
 }
 

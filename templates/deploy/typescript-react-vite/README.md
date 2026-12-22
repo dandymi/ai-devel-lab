@@ -1,6 +1,6 @@
-# Template React + Vite (TypeScript)
+# React + Vite template (TypeScript)
 
-- `ci.yml`: `npm ci`, lint, typecheck, build del bundle.
-- `Dockerfile`: build Node → serve con `nginx:alpine` (SPA fallback in `nginx.conf`).
-- Segreti: `REGISTRY_USER`, `REGISTRY_PASSWORD`.
-- Per API esterne configura `.env.production` o variabili al build.
+- `ci.yml`: `npm ci`, lint, typecheck, bundle build.
+- `Dockerfile`: Node build → serve with `nginx:alpine` (SPA fallback in `nginx.conf`).
+- Secrets: `REGISTRY_USER`, `REGISTRY_PASSWORD`.
+- For external APIs configure `.env.production` or build-time variables.

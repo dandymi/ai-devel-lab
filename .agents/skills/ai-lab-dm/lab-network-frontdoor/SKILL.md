@@ -1,41 +1,41 @@
 ---
 name: lab-network-frontdoor
-description: "Servizio di ingresso del lab AI DM: Tailscale, DNS deSEC, Caddy :4430/TLS, route, porte, ufw, Tuxee."
+description: "AI DM lab ingress service: Tailscale, deSEC DNS, Caddy :4430/TLS, routes, ports, ufw, Tuxee."
 ---
 
-# Rete e front door del lab
+# Lab network and front door
 
-## Catena di ingresso
+## Ingress chain
 
 ```
 client tailnet ──TLS──▶ tailscaled :443 (tailscale serve raw TCP)
                          └─▶ Caddy :4430 (host network, SNI + TLS)
-                               ├─▶ 127.0.0.1:<porta> degli stack
-                               └─▶ 100.89.99.65:8081 Tuxee (systemd host)
-app desktop ──TCP──▶ tailscaled :9119 ─▶ 127.0.0.1:9120 (gateway Hermes, pannello «Agents»)
+                               ├─▶ 127.0.0.1:<port> of the stacks
+                               └─▶ 100.89.99.65:8081 Tuxee (host systemd)
+desktop app ──TCP──▶ tailscaled :9119 ─▶ 127.0.0.1:9120 (Hermes gateway, "Agents" panel)
 ```
 
-- Tailscale: nodo `vps-ubuntu`, tailnet `jackalope-inanga`; `tailscale serve --bg --tcp=443 tcp://127.0.0.1:4430`
-  (tailscaled possiede sempre la 443; Caddy non deve bindarla).
-- Secondo gate raw, fuori da Caddy: `tailscale serve --bg --tcp=9119 tcp://127.0.0.1:9120` espone tailnet-only
-  il gateway del container `hermes` (stack agents) al pannello «Agents» dell'app desktop. Se il pannello mostra
-  «Offline»: il gateway ascolta su **9120 loopback**, non su 9119 — senza questa serve la porta è chiusa.
-- Caddy gira in `network_mode: host` su `:4430`; Caddyfile in `/opt/arch/infra/Caddyfile` montato in
-  `/etc/caddy/Caddyfile`. Orchestrazione TLS per SNI.
-- DNS: Keliweb delega `lab` a deSEC (`ns1.desec.io`, `ns2.desec.org`); deSEC ha `@ A 100.89.99.65` e
-  `* A 100.89.99.65` (TTL minimo 900 s). La delega Keliweb può richiedere 30–60 min; non appare in
-  `dig +short NS name @parent` (guardare la sezione AUTHORITY).
-- Certificati: wildcard `*.lab.danielemaraschi.it` + apex via Let's Encrypt DNS-01/deSEC; per deSEC servono
-  `propagation_delay 16m` e `propagation_timeout 25m` (+ resolvers) nel blocco `tls dns`, altrimenti i retry
-  falliscono per TTL 900. `*.ts.net` via `tls { get_certificate tailscale }`.
+- Tailscale: node `vps-ubuntu`, tailnet `jackalope-inanga`; `tailscale serve --bg --tcp=443 tcp://127.0.0.1:4430`
+  (tailscaled always owns 443; Caddy must not bind it).
+- Second raw gate, outside Caddy: `tailscale serve --bg --tcp=9119 tcp://127.0.0.1:9120` exposes tailnet-only
+  the gateway of the `hermes` container (agents stack) to the desktop app's "Agents" panel. If the panel shows
+  "Offline": the gateway listens on **9120 loopback**, not 9119 — without this serve the port is closed.
+- Caddy runs in `network_mode: host` on `:4430`; Caddyfile in `/opt/arch/infra/Caddyfile` mounted at
+  `/etc/caddy/Caddyfile`. Per-SNI TLS orchestration.
+- DNS: Keliweb delegates `lab` to deSEC (`ns1.desec.io`, `ns2.desec.org`); deSEC has `@ A 100.89.99.65` and
+  `* A 100.89.99.65` (minimum TTL 900 s). The Keliweb delegation can take 30–60 min; it doesn't show in
+  `dig +short NS name @parent` (look at the AUTHORITY section).
+- Certificates: wildcard `*.lab.danielemaraschi.it` + apex via Let's Encrypt DNS-01/deSEC; for deSEC you need
+  `propagation_delay 16m` and `propagation_timeout 25m` (+ resolvers) in the `tls dns` block, otherwise retries
+  fail due to the 900 TTL. `*.ts.net` via `tls { get_certificate tailscale }`.
 
-## Mappa route Caddy (stato attuale)
+## Caddy route map (current state)
 
-Tutte nel blocco `*.lab.danielemaraschi.it` con `@nome host <fqdn>` + `handle @nome { reverse_proxy … }`:
+All in the `*.lab.danielemaraschi.it` block with `@name host <fqdn>` + `handle @name { reverse_proxy … }`:
 
-| Host | Destinazione |
+| Host | Destination |
 |---|---|
-| `lab.danielemaraschi.it` (apex) | `root * /srv/lab-index` + `file_server` (statico, live) |
+| `lab.danielemaraschi.it` (apex) | `root * /srv/lab-index` + `file_server` (static, live) |
 | `hermes.lab` | `127.0.0.1:9120` |
 | `opencode.lab` | `127.0.0.1:4096` |
 | `pi.lab` | `127.0.0.1:30141` |
@@ -48,56 +48,56 @@ Tutte nel blocco `*.lab.danielemaraschi.it` con `@nome host <fqdn>` + `handle @n
 | `vault.lab` | `127.0.0.1:8222` |
 | `mail.lab` | `127.0.0.1:8083` |
 | `tuxee.lab` | `100.89.99.65:8081` (host systemd) |
-| `vps-ubuntu.jackalope-inanga.ts.net` | `100.89.99.65:8081` (Tuxee; certificato tailscale) |
-| `multica.lab` | `127.0.0.1:3000`; `/ws`, `/ws/*`, `/api/daemon/ws`, `/health` → `127.0.0.1:8080` con `flush_interval -1` |
-| `multica-api.lab` | `127.0.0.1:8080` con `flush_interval -1` |
-| qualsiasi altro `*.lab` | `respond "sconosciuto" 404` |
+| `vps-ubuntu.jackalope-inanga.ts.net` | `100.89.99.65:8081` (Tuxee; tailscale certificate) |
+| `multica.lab` | `127.0.0.1:3000`; `/ws`, `/ws/*`, `/api/daemon/ws`, `/health` → `127.0.0.1:8080` with `flush_interval -1` |
+| `multica-api.lab` | `127.0.0.1:8080` with `flush_interval -1` |
+| any other `*.lab` | `respond "unknown" 404` |
 
-## Regole porte e firewall
+## Port and firewall rules
 
-- Porte container solo `127.0.0.1:<porta>` o `100.89.99.65:<porta>` (tailnet); **mai `0.0.0.0`**.
-  Docker DNAT bypassa ufw: bind esplicito sull'interfaccia. `127.0.0.1` è raggiungibile da Caddy (host network)
-  e dal host, non dagli altri container; per accessi peer diretti (git ssh 2221, DB 5432/3306, dev box 2222)
-  serve l'IP tailnet.
-- UFW solo per servizi host: `default deny incoming`; allow `in on tailscale0` per 80 (riservata), 3389, 8000,
-  8081, 9443. Porta 80 host libera (futuro sito pubblico).
-- Cross-gruppo Docker: nome servizio + porta interna (`http://gitea:3000`, `http://multica-backend:8080`,
-  `litellm:4000`); **non** URL HTTPS tailnet né 127.0.0.1 di altri container.
-- Un servizio che serve anche un altro gruppo va aggiunto a entrambe le reti, con l'altra dichiarata `external: true`.
+- Container ports only `127.0.0.1:<port>` or `100.89.99.65:<port>` (tailnet); **never `0.0.0.0`**.
+  Docker DNAT bypasses ufw: bind explicitly on the interface. `127.0.0.1` is reachable from Caddy (host network)
+  and from the host, not from other containers; for direct peer access (git ssh 2221, DB 5432/3306, dev box 2222)
+  you need the tailnet IP.
+- UFW only for host services: `default deny incoming`; allow `in on tailscale0` for 80 (reserved), 3389, 8000,
+  8081, 9443. Host port 80 free (future public site).
+- Cross-group Docker: service name + internal port (`http://gitea:3000`, `http://multica-backend:8080`,
+  `litellm:4000`); **not** the tailnet HTTPS URL nor another container's 127.0.0.1.
+- A service that also serves another group must be added to both networks, with the other declared `external: true`.
 
-## Tuxee (systemd host)
+## Tuxee (host systemd)
 
-- Servizio host con login PAM su `:8081`, non container (serve gli account del server).
-- **HTTPS spento**: `tuxee ports --https-port 0 --config /etc/tuxee/config.json` + restart Tuxee. Se si riattiva
-  bindando :443 ruba il front door a tailscaled e risponde a qualunque hostname con la sua CA locale.
-- Verifica proprietà 443:
+- Host service with PAM login on `:8081`, not a container (it serves the server accounts).
+- **HTTPS off**: `tuxee ports --https-port 0 --config /etc/tuxee/config.json` + restart Tuxee. If re-enabled
+  by binding :443 it steals the front door from tailscaled and answers any hostname with its local CA.
+- Verify ownership of 443:
   `echo | openssl s_client -connect 100.89.99.65:443 -servername nope.lab.danielemaraschi.it | openssl x509 -noout -issuer`
-  → Let's Encrypt/TS, non CA locale.
-- HTTP Tuxee resta `100.89.99.65:8081`; Caddy lo inoltra per `tuxee.lab` e per il nome ts.net.
+  → Let's Encrypt/TS, not local CA.
+- Tuxee HTTP stays on `100.89.99.65:8081`; Caddy forwards it for `tuxee.lab` and the ts.net name.
 
-## Operare su Caddy
+## Operating on Caddy
 
 ```bash
 docker exec caddy caddy validate --config /etc/caddy/Caddyfile
 docker exec caddy caddy reload --config /etc/caddy/Caddyfile
 ```
-- Se sostituisci il Caddyfile con `sed -i`/rename, il container resta sul vecchio inode: modifica in place o
-  `docker restart caddy`; verifica `md5sum` dentro/fuori.
-- Multi-nome nello stesso site block: ripetere la porta su ogni nome (`a.lab:4430, *.lab:4430`).
-- Apex: è `lab.danielemaraschi.it`, non `lab.lab...`; la pagina statica è un volume read-only, live al salvataggio.
-- Dopo modifiche prova dal desktop, non solo dall'host.
+- If you replace the Caddyfile with `sed -i`/rename, the container stays on the old inode: edit in place or
+  `docker restart caddy`; check `md5sum` inside/outside.
+- Multiple names in the same site block: repeat the port on each name (`a.lab:4430, *.lab:4430`).
+- Apex: it's `lab.danielemaraschi.it`, not `lab.lab...`; the static page is a read-only volume, live on save.
+- After changes, test from the desktop, not just from the host.
 
-## Diagnosi DNS/TLS/Tailscale
+## DNS/TLS/Tailscale diagnosis
 
 1. `tailscale status`; `tailscale dns status`; `journalctl -u tailscaled | grep 'dns: using'`.
-2. `/etc/resolv.conf` deve essere symlink a `/run/systemd/resolve/stub-resolv.conf`; `resolvectl dns` mostra
-   `100.100.100.100` (quad-100) e il dominio tailnet su `tailscale0`.
-3. Test nomi: `getent hosts <peer>` e FQDN `<peer>.<tailnet>.ts.net`; `dig @100.100.100.100 <fqdn>`.
-   `nsswitch` `files` può rispondere da `/etc/hosts`; il browser con DoH può ignorare il resolver.
-4. Shell ok ma browser no: separa i livelli con curl (`http://`, `https://`, `openssl s_client -servername`).
-   TLS ok + 502 → backend serve/proxy giù; certificato di CA locale → processo sbagliato sulla 443.
-5. Recovery Tailscale DNS (sudo): `ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf`, rimuovi backup
-   stale, `systemctl restart tailscaled` (symlink prima del restart).
+2. `/etc/resolv.conf` must be a symlink to `/run/systemd/resolve/stub-resolv.conf`; `resolvectl dns` shows
+   `100.100.100.100` (quad-100) and the tailnet domain on `tailscale0`.
+3. Name tests: `getent hosts <peer>` and FQDN `<peer>.<tailnet>.ts.net`; `dig @100.100.100.100 <fqdn>`.
+   `nsswitch` `files` may answer from `/etc/hosts`; a browser with DoH can ignore the resolver.
+4. Shell ok but browser not: separate the layers with curl (`http://`, `https://`, `openssl s_client -servername`).
+   TLS ok + 502 → backend service/proxy down; local CA certificate → wrong process on 443.
+5. Tailscale DNS recovery (sudo): `ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf`, remove stale
+   backups, `systemctl restart tailscaled` (symlink before the restart).
 
 ```bash
 for u in lab hermes opencode pi paseo chamber freellm litellm git portainer vault mail tuxee multica; do

@@ -1,160 +1,160 @@
-# PARAMETRIZZAZIONE - Guida ai Parametri
+# PARAMETRIZZAZIONE - Parameter Guide
 
-Questo documento descrive tutti i parametri configurabili per il progetto `ai-devel-lab`.
+This document describes all configurable parameters for the `ai-devel-lab` project.
 
-## Variabili Principali
+## Main Variables
 
-### Configurazione Base
+### Base Configuration
 
-| Variabile | Tipo | Default | Descrizione |
+| Variable | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `PROJECT_NAME` | string | `ai-devel-lab` | Nome del progetto/i stack Docker |
-| `PROJECT_PATH` | path | `/opt/arch/devel/workspace/myrepos/ai-devel-lab` | Percorso assoluto del progetto |
-| `DOMAIN` | string | `lab.danielemaraschi.it` | Dominio principale |
-| `SUBDOMAINS` | string | `git,vault,mail,lab` | Sottodomini separati da virgola |
-| `NETWORK_MODE` | enum | `tailscale` | Accesso al server: `tailscale` (consigliato, solo rete privata) o `direct` (SSH diretto su IP/hostname pubblico, senza Tailscale) |
-| `SERVER_IP` | string | (obbligatorio) | Indirizzo del server per SSH e URL: IP tailnet con `NETWORK_MODE=tailscale`, IP pubblico o hostname con `direct` |
-| `TAILNET_NAME` | string | — (opzionale) | Nome del tailnet Tailscale, usato solo con `NETWORK_MODE=tailscale` |
+| `PROJECT_NAME` | string | `ai-devel-lab` | Project/Docker stack name |
+| `PROJECT_PATH` | path | `/opt/arch/devel/workspace/myrepos/ai-devel-lab` | Absolute project path |
+| `DOMAIN` | string | `lab.danielemaraschi.it` | Main domain |
+| `SUBDOMAINS` | string | `git,vault,mail,lab` | Comma-separated subdomains |
+| `NETWORK_MODE` | enum | `tailscale` | Server access: `tailscale` (recommended, private network only) or `direct` (direct SSH on public IP/hostname, no Tailscale) |
+| `SERVER_IP` | string | (mandatory) | Server address for SSH and URLs: tailnet IP with `NETWORK_MODE=tailscale`, public IP or hostname with `direct` |
+| `TAILNET_NAME` | string | — (optional) | Tailscale tailnet name, used only with `NETWORK_MODE=tailscale` |
 
-### Rete e Tailscale (opzionale)
+### Network and Tailscale (optional)
 
-Tailscale **non è obbligatorio**: è il modo consigliato per accedere al server, ma il lab funziona
-anche con accesso diretto. Si sceglie con `NETWORK_MODE`:
+Tailscale is **not mandatory**: it is the recommended way to access the server, but the lab also
+works with direct access. You choose with `NETWORK_MODE`:
 
-| `NETWORK_MODE` | Cosa cambia |
+| `NETWORK_MODE` | What changes |
 |---|---|
-| `tailscale` (default, consigliato) | `SERVER_IP` = IP tailnet; `01` installa/verifica Tailscale e apre UFW 443 tcp/udp; `03` configura Tailscale; `SSH_*` viaggiano sul tailnet; `doctor` controlla che Tailscale sia connesso sul client. |
-| `direct` | Nessuna dipendenza da Tailscale: `SERVER_IP` = IP pubblico o hostname del server; `01` salta check/installazione Tailscale e non aggiunge regole UFW per Tailscale (resta `ufw allow ssh`, più le porte eventualmente pubblicate); `03` salta la configurazione Tailscale; `doctor` non richiede tailscale; messaggio d'errore SSH orientato a firewall/porta/chiave. |
+| `tailscale` (default, recommended) | `SERVER_IP` = tailnet IP; `01` installs/checks Tailscale and opens UFW 443 tcp/udp; `03` configures Tailscale; `SSH_*` travel over the tailnet; `doctor` checks that Tailscale is connected on the client. |
+| `direct` | No Tailscale dependency: `SERVER_IP` = public IP or hostname of the server; `01` skips Tailscale check/installation and does not add UFW rules for Tailscale (only `ufw allow ssh` remains, plus any published ports); `03` skips Tailscale configuration; `doctor` does not require tailscale; SSH error message oriented toward firewall/port/key. |
 
-La modalità viene letta da tutti gli script (`NETWORK_MODE="${NETWORK_MODE:-tailscale}"`) e dalla CLI;
-le porte dei servizi restano bindate su `127.0.0.1`/rete privata, quindi in `direct` va esposto solo
-ciò che serve (es. Caddy su 443) con firewall/NAT a monte.
+The mode is read by all scripts (`NETWORK_MODE="${NETWORK_MODE:-tailscale}"`) and by the CLI;
+service ports remain bound to `127.0.0.1`/private network, so in `direct` only what is needed
+(e.g. Caddy on 443) must be exposed, with a firewall/NAT upstream.
 
-### Container
+### Containers
 
-| Variabile | Tipo | Default | Descrizione |
+| Variable | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `DEV_BOX_NAME` | string | `dev` | Nome container dev box |
-| `DEV_BOX_IMAGE` | string | `node:20-bullseye` | Immagine Docker dev box |
-| `CADDY_NAME` | string | `caddy` | Nome container Caddy |
-| `CADDY_PORT` | porta | `4430` | Porta interna Caddy |
-| `GITEA_PORT` | porta | `3000` | Porta interna Gitea |
-| `LITELLM_PORT` | porta | `3050` | Porta interna LiteLLM |
-| `FREEMAPPI_PORT` | porta | `3040` | Porta interna FreeLLMAPI |
-| `VAULTWARDEN_PORT` | porta | `8200` | Porta interna Vaultwarden |
+| `DEV_BOX_NAME` | string | `dev` | Dev box container name |
+| `DEV_BOX_IMAGE` | string | `node:20-bullseye` | Dev box Docker image |
+| `CADDY_NAME` | string | `caddy` | Caddy container name |
+| `CADDY_PORT` | port | `4430` | Caddy internal port |
+| `GITEA_PORT` | port | `3000` | Gitea internal port |
+| `LITELLM_PORT` | port | `3050` | LiteLLM internal port |
+| `FREEMAPPI_PORT` | port | `3040` | FreeLLMAPI internal port |
+| `VAULTWARDEN_PORT` | port | `8200` | Vaultwarden internal port |
 
-### Reti Docker
+### Docker Networks
 
-| Variabile | Tipo | Default | Descrizione |
+| Variable | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `DOCKER_NETWORK_INFRA` | string | `ai-devel-lab_infra` | Rete infrastrutture |
-| `DOCKER_NETWORK_COMMON` | string | `ai-devel-lab_common` | Rete servizi comuni |
-| `DOCKER_NETWORK_DEVEL` | string | `ai-devel-lab_devel` | Rete sviluppo |
-| `DOCKER_NETWORK_AGENTS` | string | `ai-devel-lab_agents` | Rete agenti |
+| `DOCKER_NETWORK_INFRA` | string | `ai-devel-lab_infra` | Infrastructure network |
+| `DOCKER_NETWORK_COMMON` | string | `ai-devel-lab_common` | Common services network |
+| `DOCKER_NETWORK_DEVEL` | string | `ai-devel-lab_devel` | Development network |
+| `DOCKER_NETWORK_AGENTS` | string | `ai-devel-lab_agents` | Agents network |
 
-### Tool Container
+### Container Tools
 
-| Variabile | Tipo | Default | Descrizione |
+| Variable | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `CONTAINER_TOOLS` | string | `docker docker-compose git curl wget unzip zip rsync tmux htop tree jq ripgrep python3 python3-pip uv npm node openjdk-17-jdk` | Tool nel dev box |
-| `DEV_BOX_PACKAGES` | string | `build-essential libssl-dev libffi-dev` | Pacchetti aggiuntivi |
+| `CONTAINER_TOOLS` | string | `docker docker-compose git curl wget unzip zip rsync tmux htop tree jq ripgrep python3 python3-pip uv npm node openjdk-17-jdk` | Tools in the dev box |
+| `DEV_BOX_PACKAGES` | string | `build-essential libssl-dev libffi-dev` | Additional packages |
 
-### Provider LLM
+### LLM Providers
 
-| Variabile | Tipo | Default | Descrizione |
+| Variable | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `LLM_PROVIDERS` | string | `openai,groq,google,anthropic` | Provider separati da virgola |
-| `OPENAI_API_KEY` | secret | vuoto | Chiave API OpenAI |
-| `GROQ_API_KEY` | secret | vuoto | Chiave API Groq |
-| `GOOGLE_API_KEY` | secret | vuoto | Chiave API Google Gemini |
-| `ANTHROPIC_API_KEY` | secret | vuoto | Chiave API Anthropic |
-| `OLLAMA_HOST` | string | `http://localhost:11434` | Host Ollama locale |
+| `LLM_PROVIDERS` | string | `openai,groq,google,anthropic` | Comma-separated providers |
+| `OPENAI_API_KEY` | secret | empty | OpenAI API key |
+| `GROQ_API_KEY` | secret | empty | Groq API key |
+| `GOOGLE_API_KEY` | secret | empty | Google Gemini API key |
+| `ANTHROPIC_API_KEY` | secret | empty | Anthropic API key |
+| `OLLAMA_HOST` | string | `http://localhost:11434` | Local Ollama host |
 
 ### IDE/ADE Access
 
-| Variabile | Tipo | Default | Descrizione |
+| Variable | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `IDE_ACCESS` | boolean | `true` | Abilita tunneling IDE |
-| `ADE_PORT` | porta | `8081` | Porta ADE desktop |
-| `VS_CODE_PORT` | porta | `9222` | Porta VS Code server |
+| `IDE_ACCESS` | boolean | `true` | Enables IDE tunneling |
+| `ADE_PORT` | port | `8081` | ADE desktop port |
+| `VS_CODE_PORT` | port | `9222` | VS Code server port |
 
-### Backup e Data
+### Backup and Data
 
-| Variabile | Tipo | Default | Descrizione |
+| Variable | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `BACKUP_PATH` | path | `/opt/arch/backups` | Cartella backup |
-| `BACKUP_RETENTION_DAYS` | int | `30` | Giorni retention backup |
-| `KNOWLEDGE_PATH` | path | `/opt/arch/devel/workspace/.agents/skills/ai-lab-dm` | Knowledge condivisa |
+| `BACKUP_PATH` | path | `/opt/arch/backups` | Backup folder |
+| `BACKUP_RETENTION_DAYS` | int | `30` | Backup retention days |
+| `KNOWLEDGE_PATH` | path | `/opt/arch/devel/workspace/.agents/skills/ai-lab-dm` | Shared knowledge |
 
 ### Logging
 
-| Variabile | Tipo | Default | Descrizione |
+| Variable | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `LOG_LEVEL` | string | `info` | Livello log (debug, info, warn, error) |
-| `LOG_RETENTION_DAYS` | int | `30` | Giorni retention log |
+| `LOG_LEVEL` | string | `info` | Log level (debug, info, warn, error) |
+| `LOG_RETENTION_DAYS` | int | `30` | Log retention days |
 
 ### Git
 
-| Variabile | Tipo | Default | Descrizione |
+| Variable | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `GIT_SERVER_NAME` | string | `gitea` | Nome server Git locale |
-| `GIT_LOCAL_URL` | url | `http://gitea:3000` | URL Git locale |
-| `GIT_PUBLIC_URL` | url | `https://github.com` | URL Git pubblico |
-| `GIT_AUTHOR_NAME` | string | `AI Lab Agent` | Nome autore commit |
-| `GIT_AUTHOR_EMAIL` | string | `agent@lab.danielemaraschi.it` | Email autore commit |
+| `GIT_SERVER_NAME` | string | `gitea` | Local Git server name |
+| `GIT_LOCAL_URL` | url | `http://gitea:3000` | Local Git URL |
+| `GIT_PUBLIC_URL` | url | `https://github.com` | Public Git URL |
+| `GIT_AUTHOR_NAME` | string | `AI Lab Agent` | Commit author name |
+| `GIT_AUTHOR_EMAIL` | string | `agent@lab.danielemaraschi.it` | Commit author email |
 
-## Formato Parametri
+## Parameter Format
 
 ### Path
 ```bash
-# Usa path assoluti
+# Use absolute paths
 PROJECT_PATH="/opt/arch/devel/workspace/myrepos/ai-devel-lab"
 
-# Path con variabili d'ambiente
+# Path with environment variables
 KNOWLEDGE_PATH="${PROJECT_PATH}/../.agents/skills/ai-lab-dm"
 ```
 
-### Stringhe con Divisori
+### Strings with Separators
 ```bash
-# Virgola per liste
+# Comma for lists
 SUBDOMAINS="git,vault,mail,lab"
 LLM_PROVIDERS="openai,groq,google,anthropic"
 ```
 
-### Booleani
+### Booleans
 ```bash
 # true/false (lowercase)
 IDE_ACCESS=true
 ```
 
-### Porte
+### Ports
 ```bash
-# Numeri interi
+# Integers
 DEV_BOX_PORT=8081
 CADDY_PORT=4430
 ```
 
 ### Secrets
 ```bash
-# Mai committare in .env condiviso
+# Never commit to a shared .env
 OPENAI_API_KEY="sk-xxx-..."
 GROQ_API_KEY="gsk-xxx-..."
 ```
 
-## Override da Riga di Comando
+## Command-Line Override
 
-Molti script accettano override:
+Many scripts accept overrides:
 
 ```bash
-# Usa variabile d'ambiente
-PROJECT_PATH="/altro/percorso" source .env && ./scripts/01-config-iniziale.sh
+# Use an environment variable
+PROJECT_PATH="/other/path" source .env && ./scripts/01-config-iniziale.sh
 
-# Override parametri
+# Parameter override
 ./scripts/08-llm-providers.sh test openai
 ./scripts/05-backup.sh --full --retention 7
 ```
 
-## Esempio Configurazione Completa
+## Complete Configuration Example
 
 ```bash
 # .env
@@ -162,9 +162,9 @@ PROJECT_NAME="ai-devel-lab"
 PROJECT_PATH="/opt/arch/devel/workspace/myrepos/ai-devel-lab"
 DOMAIN="lab.danielemaraschi.it"
 SUBDOMAINS="git,vault,mail,lab"
-NETWORK_MODE="tailscale"      # tailscale (consigliato) | direct
-SERVER_IP="100.89.99.65"      # IP tailnet (tailscale) oppure IP/hostname pubblico (direct)
-TAILNET_NAME="jackalope-inanga"   # opzionale, solo con NETWORK_MODE=tailscale
+NETWORK_MODE="tailscale"      # tailscale (recommended) | direct
+SERVER_IP="100.89.99.65"      # tailnet IP (tailscale) or public IP/hostname (direct)
+TAILNET_NAME="jackalope-inanga"   # optional, only with NETWORK_MODE=tailscale
 
 DEV_BOX_NAME="dev"
 DEV_BOX_IMAGE="node:20-bullseye"
@@ -187,72 +187,72 @@ IDE_ACCESS=true
 VS_CODE_PORT=9222
 ```
 
-## Gestione interattiva: `ai-devel-lab config`
+## Interactive management: `ai-devel-lab config`
 
-Tutti i parametri di `.env` si gestiscono dalla CLI, senza aprire il file a mano.
-Lo schema (moduli, chiavi, tipi, default, descrizioni) sta in `config/config.schema.conf`;
-il menu si genera da lì, quindi aggiungere un parametro = aggiungere una riga allo schema
-(e una voce in `config/config.example.env`).
+All `.env` parameters are managed from the CLI, without opening the file by hand.
+The schema (modules, keys, types, defaults, descriptions) is in `config/config.schema.conf`;
+the menu is generated from it, so adding a parameter = adding a line to the schema
+(and an entry in `config/config.example.env`).
 
 ```bash
-ai-devel-lab config                 # menu interattivo a moduli (default)
-ai-devel-lab config list            # elenco moduli con numero di parametri
-ai-devel-lab config show            # tutti i parametri (segreti mascherati ***)
-ai-devel-lab config get <CHIAVE>    # stampa il valore
-ai-devel-lab config set <CHIAVE> <VALORE>
-ai-devel-lab config reset <CHIAVE>  # riporta al default dello schema
-ai-devel-lab config validate        # controlla tipi (int/bool/enum) e obbligatorie
-ai-devel-lab config edit            # apre .env nell'editor ($EDITOR, nano, vim, notepad)
-ai-devel-lab config interactive     # come `config` senza argomenti
+ai-devel-lab config                 # interactive module-based menu (default)
+ai-devel-lab config list            # list modules with number of parameters
+ai-devel-lab config show            # all parameters (secrets masked ***)
+ai-devel-lab config get <KEY>    # prints the value
+ai-devel-lab config set <KEY> <VALUE>
+ai-devel-lab config reset <KEY>  # resets to the schema default
+ai-devel-lab config validate        # checks types (int/bool/enum) and mandatory keys
+ai-devel-lab config edit            # opens .env in the editor ($EDITOR, nano, vim, notepad)
+ai-devel-lab config interactive     # like `config` with no arguments
 ```
 
-Moduli di configurazione (menu interattivo: scegli il modulo, poi la chiave):
+Configuration modules (interactive menu: choose the module, then the key):
 
-| Modulo | ID | Parametri |
+| Module | ID | Parameters |
 |---|---|---|
-| Base, dominio e percorsi | `base` | PROJECT_NAME, LAB_ROOT, WORKSPACE_PATH, PROJECT_PATH, DOMAIN, SUBDOMAINS, NETWORK_MODE, TAILNET_NAME, SERVER_IP |
-| Accesso, SSH e modalità | `access` | LAB_MODE, SERVER_NAME, SSH_USER, SSH_HOST, SSH_PORT, SSH_KEY |
-| Container e servizi | `containers` | COMPOSE_FILE, DEV_BOX_NAME, GIT_SERVER_*, LLM_ROUTER_*, FREEMAPPI_*, CADDY_*, PORTAINER_PORT |
-| Osservabilità e CI/CD | `observability` | MONITORING_DIR, CI_DIR, GITEA_API |
+| Base, domain and paths | `base` | PROJECT_NAME, LAB_ROOT, WORKSPACE_PATH, PROJECT_PATH, DOMAIN, SUBDOMAINS, NETWORK_MODE, TAILNET_NAME, SERVER_IP |
+| Access, SSH and mode | `access` | LAB_MODE, SERVER_NAME, SSH_USER, SSH_HOST, SSH_PORT, SSH_KEY |
+| Containers and services | `containers` | COMPOSE_FILE, DEV_BOX_NAME, GIT_SERVER_*, LLM_ROUTER_*, FREEMAPPI_*, CADDY_*, PORTAINER_PORT |
+| Observability and CI/CD | `observability` | MONITORING_DIR, CI_DIR, GITEA_API |
 | Dev box | `devbox` | CONTAINER_TOOLS |
-| Provider LLM | `llm` | LLM_PROVIDERS, OPENAI_API_KEY, GROQ_API_KEY, GOOGLE_API_KEY, ANTHROPIC_API_KEY |
+| LLM providers | `llm` | LLM_PROVIDERS, OPENAI_API_KEY, GROQ_API_KEY, GOOGLE_API_KEY, ANTHROPIC_API_KEY |
 | IDE/ADE | `ide` | IDE_ACCESS, ADE_PORT |
-| Backup, segreti e knowledge | `backup` | BACKUP_PATH, SECRETS_PATH, KNOWLEDGE_PATH |
-| Git e registry | `git` | GIT_LOCAL_URL, GIT_PUBLIC_URL |
+| Backup, secrets and knowledge | `backup` | BACKUP_PATH, SECRETS_PATH, KNOWLEDGE_PATH |
+| Git and registry | `git` | GIT_LOCAL_URL, GIT_PUBLIC_URL |
 | Logging | `logging` | LOG_LEVEL, LOG_RETENTION_DAYS |
 
-Note:
-- le chiavi di tipo `secret` (API key) sono mostrate come `***` e l'input non fa eco;
-  nel menu, `-` svuota un valore, INVIO annulla;
-- a ogni scrittura viene fatto un backup in `.env.bak` e il file resta `600`;
-- `config set` valida il tipo: `int` (numero), `bool` (`true|false`), `enum` (`LAB_MODE` =
-  `auto|local|remote`, `LOG_LEVEL` = `debug|info|warn|error`); chiave sconosciuta → errore rc=2;
-- `AI_DEVEL_LAB_ENV=/path/.env ai-devel-lab config ...` opera su un file diverso (usato anche nei test CI);
-- il `.env` modificato è quello del repo su cui gira la CLI: sul VPS è la configurazione operativa
-  degli script; sul desktop contiene i parametri di connessione (`SSH_*`, `LAB_MODE`). Per allinearlo
-  al server copialo a mano (mai incollarlo in chat/log).
+Notes:
+- keys of type `secret` (API key) are shown as `***` and the input is not echoed;
+  in the menu, `-` clears a value, ENTER cancels;
+- on every write a backup is made in `.env.bak` and the file stays `600`;
+- `config set` validates the type: `int` (number), `bool` (`true|false`), `enum` (`LAB_MODE` =
+  `auto|local|remote`, `LOG_LEVEL` = `debug|info|warn|error`); unknown key → error rc=2;
+- `AI_DEVEL_LAB_ENV=/path/.env ai-devel-lab config ...` operates on a different file (also used in CI tests);
+- the modified `.env` is the one of the repo the CLI runs from: on the VPS it is the operating configuration
+  of the scripts; on the desktop it contains the connection parameters (`SSH_*`, `LAB_MODE`). To align it
+  with the server, copy it by hand (never paste it into chat/logs).
 
-## Validazione Parametri
+## Parameter Validation
 
-Gli script validano automaticamente:
+The scripts automatically validate:
 
 ```bash
-# Verifica variabili richieste
+# Check required variables
 source .env && ./scripts/utils.sh check-required PROJECT_PATH DOMAIN SERVER_IP
 
-# Verifica percorsi
+# Check paths
 ./scripts/utils.sh validate-path "$PROJECT_PATH"
 ./scripts/utils.sh validate-path "/opt/arch/secrets"
 ```
 
-## Template di Configurazione
+## Configuration Template
 
-Usa il template come base:
+Use the template as a base:
 
 ```bash
-# Genera config da template
+# Generate config from template
 envsubst < config/config.example.env > .env
 
-# Oppure copia manuale
+# Or copy manually
 cp config/config.example.env .env
 ```

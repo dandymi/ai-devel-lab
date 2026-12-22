@@ -1,8 +1,8 @@
-# Stack «ci» — runner Gitea Actions (act_runner) per le pipeline CI/CD dei repo del lab.
-# Rete: devel (raggiunge gitea:3000 come http://gitea:3000).
-# Segreti: .env accanto (600) con GITEA_RUNNER_REGISTRATION_TOKEN.
-# Il runner lancia job container sul docker dell'host (socket montato).
-# Riferimenti: docs/CI-CD.md
+# Stack «ci» — Gitea Actions runner (act_runner) for the lab repos' CI/CD pipelines.
+# Network: devel (reaches gitea:3000 as http://gitea:3000).
+# Secrets: .env next to it (600) with GITEA_RUNNER_REGISTRATION_TOKEN.
+# The runner launches container jobs on the host docker (socket mounted).
+# References: docs/CI-CD.md
 name: ci
 
 services:

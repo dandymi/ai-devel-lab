@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Documentazione
+  - name: Documentation
     url: https://github.com/dandymi/ai-devel-lab/tree/main/docs
-    about: Guide e risoluzione problemi
-  - name: Segnalazione sicurezza
+    about: Guides and troubleshooting
+  - name: Security report
     url: https://github.com/dandymi/ai-devel-lab/security/advisories/new
-    about: Non aprire issue pubbliche per vulnerabilità (vedi SECURITY.md)
+    about: Do not open public issues for vulnerabilities (see SECURITY.md)

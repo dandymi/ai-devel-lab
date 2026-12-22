@@ -1,8 +1,8 @@
-# Stack «monitoring» — osservabilità del lab: metriche, log, dashboard.
-# Dati in bind mount ./data/... ; segreti in .env accanto (600).
-# Rete: monitoring (interna allo stack). Porte pubblicate solo su 127.0.0.1
-# (accesso esterno via Caddy: grafana.lab.danielemaraschi.it → 127.0.0.1:3300).
-# Riferimenti: docs/OBSERVABILITY.md
+# Stack «monitoring» — lab observability: metrics, logs, dashboards.
+# Data in ./data/... bind mounts; secrets in .env next to it (600).
+# Network: monitoring (internal to the stack). Ports published only on 127.0.0.1
+# (external access via Caddy: grafana.lab.danielemaraschi.it → 127.0.0.1:3300).
+# References: docs/OBSERVABILITY.md
 name: monitoring
 
 services:
@@ -55,9 +55,9 @@ services:
     container_name: cadvisor
     restart: unless-stopped
     privileged: true
-    # Solo container Docker (non tutti i cgroup host), housekeeping meno frequente,
-    # niente metriche disk/diskIO (usiamo node-exporter per il disco host).
-    # Senza questi flag + 384m cAdvisor veniva OOM-killed (limite 160m) e in loop.
+    # Docker containers only (not all host cgroups), less frequent housekeeping,
+    # no disk/diskIO metrics (we use node-exporter for the host disk).
+    # Without these flags + 384m cAdvisor was OOM-killed (160m limit) and looping.
     command:
       - --docker_only=true
       - --housekeeping_interval=15s

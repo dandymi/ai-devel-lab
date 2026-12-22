@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# backup-offsite.sh — livello 2 off-site del lab AI DM su pCloud.
-# restic (repo cifrato client-side) sopra remote rclone "pcloud:".
-# Cron 20 4 * * * (dopo il backup locale delle 3:17). Utente agent, niente sudo.
-# Repo: pcloud:lab-backups/vps-srv1619230 · chiave: /opt/arch/secrets/restic_password (600)
-# Retention: 7 giornalieri, 5 settimanali, 6 mensili (~spazio: 8 TB totali, 1 TB libero — margini ampi).
-# Riferimenti: ai-lab-dm/lab-data-protection · INVENTARIO-VPS.md §Backup
+# backup-offsite.sh — level 2 off-site tier of the AI DM lab on pCloud.
+# restic (client-side encrypted repo) on top of rclone remote "pcloud:".
+# Cron 20 4 * * * (after the local backup at 3:17). User agent, no sudo.
+# Repo: pcloud:lab-backups/vps-srv1619230 · key: /opt/arch/secrets/restic_password (600)
+# Retention: 7 daily, 5 weekly, 6 monthly (~space: 8 TB total, 1 TB free — wide margins).
+# References: ai-lab-dm/lab-data-protection · INVENTARIO-VPS.md §Backup
 set -uo pipefail
 export PATH=/home/agent/.local/bin:$PATH
 export RESTIC_REPOSITORY="rclone:pcloud:lab-backups/vps-srv1619230"
@@ -12,7 +12,7 @@ export RESTIC_PASSWORD_FILE=/opt/arch/secrets/restic_password
 LOG=/opt/arch/backups/offsite.log
 mkdir -p /opt/arch/backups && chmod 700 /opt/arch/backups
 
-# target: /opt/arch (senza rigenerabili) + dump del backup locale più recente
+# target: /opt/arch (without regenerable files) + dumps from the latest local backup
 TARGETS="/opt/arch"
 LATEST=$(ls -d /opt/arch/backups/daily/backup-*/db 2>/dev/null | tail -1)
 [ -n "$LATEST" ] && TARGETS="$TARGETS $LATEST $(dirname $LATEST)/host-keys.tar.gz"
@@ -36,7 +36,7 @@ restic forget --keep-daily 7 --keep-weekly 5 --keep-monthly 6 --prune >> "$LOG" 
 restic check --no-lock >> "$LOG" 2>&1
 chk=$?
 
-# sintesi + spazio remoto
+# summary + remote space
 {
   echo "$(date -Is) offsite rc=$rc check=$chk"
   restic snapshots 2>/dev/null | tail -3

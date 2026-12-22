@@ -1,74 +1,74 @@
-# Manutenzione periodica del VPS
+# Periodic VPS maintenance
 
-`cleanup-monthly.sh` è la pulizia mensile mirata installata sul VPS in
+`cleanup-monthly.sh` is the targeted monthly cleanup installed on the VPS at
 `/opt/arch/maintenance/cleanup-monthly.sh` (log `/opt/arch/maintenance/cleanup.log`),
-eseguita dal crontab dell'utente `agent`:
+run from user `agent`'s crontab:
 
 ```cron
 0 5 1 * * /bin/bash /opt/arch/maintenance/cleanup-monthly.sh >> /opt/arch/maintenance/cleanup-cron.log 2>&1
 ```
 
-Cosa fa:
-- `docker image prune -f` (solo dangling) e `docker builder prune -f --filter until=168h`
-  — non rimuove immagini in uso (es. `node:20-bookworm` usata da act-runner);
-- svuota le cache degli agenti: `agents/hermes/cache/{pnpm,uv}`, `agents/opencode/home/.cache/mise`,
+What it does:
+- `docker image prune -f` (dangling only) and `docker builder prune -f --filter until=168h`
+  — does not remove images in use (e.g. `node:20-bookworm` used by act-runner);
+- clears the agent caches: `agents/hermes/cache/{pnpm,uv}`, `agents/opencode/home/.cache/mise`,
   `agents/pi/home/.npm`;
-- VS Code Remote: tiene le 2 versioni più recenti in `~/.vscode-server/cli/servers` e aggiorna `lru.json`;
-- via container helper (`postgres:18`, niente sudo): `/root/.cache` (uv, pip, node-gyp, electron,
-  ms-playwright, camoufox), `/root/.npm`, apt cache + lists, journal archiviati
+- VS Code Remote: keeps the 2 newest versions in `~/.vscode-server/cli/servers` and updates `lru.json`;
+- via helper container (`postgres:18`, no sudo): `/root/.cache` (uv, pip, node-gyp, electron,
+  ms-playwright, camoufox), `/root/.npm`, apt cache + lists, archived journals
   (`system@*.journal`);
-- `sync` e log di `df -h /` prima/dopo.
+- `sync` and logs of `df -h /` before/after.
 
-Non tocca: container/volumi, stack, progetti in `/home/agent/projects`, backup, database, segreti.
-Installazione su un VPS nuovo: copiare lo script in `/opt/arch/maintenance/`, `chmod 750`,
-aggiungere la riga di crontab qui sopra con `crontab -e`.
+Does not touch: containers/volumes, stacks, projects in `/home/agent/projects`, backups, databases, secrets.
+Installing on a new VPS: copy the script into `/opt/arch/maintenance/`, `chmod 750`,
+add the crontab line above with `crontab -e`.
 
-## Altri interventi sull'host (20/12/2026)
+## Other host interventions (20/12/2026)
 
-- `lightdm.service` disabilitato e mascherato (`systemctl disable --now lightdm` + `mask`, rimosso
-  l'alias `/etc/systemd/system/display-manager.service`): il VPS è headless, il display manager
-  falliva a ogni boot (`systemctl --failed`), mentre `xrdp` resta attivo e non dipende da lightdm.
-- Backup locale/off-site: vedi `templates/backups/` (esclusi `monitoring/data/alloy` e `memory/pgdata`,
-  backup verificato con `rc=0`).
+- `lightdm.service` disabled and masked (`systemctl disable --now lightdm` + `mask`, removed
+  the `/etc/systemd/system/display-manager.service` alias): the VPS is headless, the display manager
+  failed at every boot (`systemctl --failed`), while `xrdp` stays active and does not depend on lightdm.
+- Local/off-site backup: see `templates/backups/` (excluded `monitoring/data/alloy` and `memory/pgdata`,
+  backup verified with `rc=0`).
 
-## Report e aggiornamento tool (`update-check` + `update-tools`)
+## Tool report and updates (`update-check` + `update-tools`)
 
-Due script separati, entrambi in `/opt/arch/maintenance/` (copia versionata in questo repo):
+Two separate scripts, both in `/opt/arch/maintenance/` (versioned copy in this repo):
 
-**`update-check.py`** — inventario, **solo report** (cron `agent`: `30 5 * * 1`):
-confronta ogni tool con la sua origine e scrive
-- `/opt/arch/maintenance/tools-status.json` (documento macchina, schema 1): array `tools` con
-  `id`, `kind`, `name`, `current`, `available`, `status` (`"ok"` | `"da aggiornare"`), `target`,
-  `update` (parametri per `update-tools`) e `note`; più `summary`, `errors`, `notes`;
-- `/opt/arch/maintenance/update-report.md` (stessa lista in tabella; archivio `reports/`, ultimi 12).
+**`update-check.py`** — inventory, **report only** (cron `agent`: `30 5 * * 1`):
+compares each tool against its source and writes
+- `/opt/arch/maintenance/tools-status.json` (machine document, schema 1): `tools` array with
+  `id`, `kind`, `name`, `current`, `available`, `status` (`"ok"` | `"needs update"`), `target`,
+  `update` (parameters for `update-tools`) and `note`; plus `summary`, `errors`, `notes`;
+- `/opt/arch/maintenance/update-report.md` (same list as a table; archive in `reports/`, last 12).
 
-Copre: pacchetti apt upgradable (uno per pacchetto), immagini Docker dei container in esecuzione
-(digest locale vs remoto: Docker Hub via API `hub.docker.com`, GHCR/GCR via `docker buildx imagetools
-inspect`), basi `FROM` presenti in locale, pacchetti npm nei container dei build locali (`agent-pi`,
-`agent-codex`, `ade-paseo`, `dev`), pin `hermes-web-ui` nel Dockerfile, `opencode` (pin + GitHub
-Releases), Hermes (`hermes update --check`), Multica CLI (release GitHub, asset `multica-cli-*-linux-amd64.tar.gz`).
-Le basi `FROM` non presenti in locale sono solo elencate nelle note. Durata ~13 s; nessun segreto
-nel report (token GitHub letto da `/opt/arch/secrets/github_token` solo per le API).
+Covers: upgradable apt packages (one per package), Docker images of running containers
+(local vs remote digest: Docker Hub via `hub.docker.com` API, GHCR/GCR via `docker buildx imagetools
+inspect`), locally present `FROM` bases, npm packages in the local build containers (`agent-pi`,
+`agent-codex`, `ade-paseo`, `dev`), `hermes-web-ui` pin in the Dockerfile, `opencode` (pin + GitHub
+Releases), Hermes (`hermes update --check`), Multica CLI (GitHub release, asset `multica-cli-*-linux-amd64.tar.gz`).
+`FROM` bases not present locally are only listed in the notes. Runtime ~13 s; no secrets
+in the report (GitHub token read from `/opt/arch/secrets/github_token` only for the APIs).
 
-**`update-tools.py`** — aggiorna i tool con `status == "da aggiornare"` leggendo `tools-status.json`:
+**`update-tools.py`** — updates tools with `status == "needs update"` by reading `tools-status.json`:
 ```
-/opt/arch/maintenance/update-tools.py --dry-run          # piano senza modifiche
-/opt/arch/maintenance/update-tools.py                    # applica tutti i "da aggiornare"
-/opt/arch/maintenance/update-tools.py --only <substr>    # solo id/nome che contengono substr
+/opt/arch/maintenance/update-tools.py --dry-run          # plan without changes
+/opt/arch/maintenance/update-tools.py                    # apply all "needs update"
+/opt/arch/maintenance/update-tools.py --only <substr>    # only id/name containing substr
 ```
-Procedure per tipo:
-- `apt_package`: `apt-get update && apt-get -y --only-upgrade install <pkg...>` via container helper
-  privilegiato con chroot sull'host;
-- `docker_image`: `docker compose pull` + `up -d` nella directory compose del container (per un DB
-  `db_backup: true` richiede il backup del giorno); `docker_image_base`: `docker pull`;
-- `npm_package` / `dockerfile_pin` / `github_release_pin`: aggiorna il pin nel Dockerfile (backup
-  `.bak-update-tools-<ts>`) e fa `docker compose build --pull --no-cache <svc>` + `up -d <svc>`,
-  con verifica della versione (npm ls / comando di verifica);
+Procedures by type:
+- `apt_package`: `apt-get update && apt-get -y --only-upgrade install <pkg...>` via privileged helper
+  container with chroot on the host;
+- `docker_image`: `docker compose pull` + `up -d` in the container's compose directory (for a DB
+  `db_backup: true` requires today's backup); `docker_image_base`: `docker pull`;
+- `npm_package` / `dockerfile_pin` / `github_release_pin`: updates the pin in the Dockerfile (backup
+  `.bak-update-tools-<ts>`) and runs `docker compose build --pull --no-cache <svc>` + `up -d <svc>`,
+  with version verification (npm ls / verify command);
 - `hermes`: `docker exec hermes hermes update --yes`;
-- `github_release_cli` (Multica): scarica l'asset, backup del binario in
-  `/opt/arch/maintenance/backups/`, installa in `/usr/local/bin` via helper e verifica `--version`.
-Prima di qualsiasi modifica controlla che esista il backup daily di oggi; se manca esegue
-`/opt/arch/backups/backup-daily.sh` e abortisce se fallisce. Al termine (salvo `--no-refresh`)
-rilancia `update-check.py` per aggiornare `tools-status.json`. Log in `update-tools.log`.
-**Non è configurato in cron**: si lancia a mano. Per i dettagli operativi vedi la skill
+- `github_release_cli` (Multica): downloads the asset, backs up the binary to
+  `/opt/arch/maintenance/backups/`, installs it in `/usr/local/bin` via helper and checks `--version`.
+Before any change it checks that today's daily backup exists; if missing it runs
+`/opt/arch/backups/backup-daily.sh` and aborts if that fails. At the end (unless `--no-refresh`)
+it reruns `update-check.py` to refresh `tools-status.json`. Log in `update-tools.log`.
+**Not configured in cron**: run it by hand. For operational details see the skill
 `ai-lab-dm/lab-tool-updates`.

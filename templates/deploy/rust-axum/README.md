@@ -1,5 +1,5 @@
-# Template Rust (Axum)
+# Rust template (Axum)
 
-- `ci.yml`: fmt check, clippy `-D warnings`, `cargo test`, build/push immagine.
-- `Dockerfile`: builder `rust:1-slim-bookworm` → runtime `debian:bookworm-slim` (adegua binario `app`).
-- Segreti: `REGISTRY_USER`, `REGISTRY_PASSWORD`.
+- `ci.yml`: fmt check, clippy `-D warnings`, `cargo test`, image build/push.
+- `Dockerfile`: builder `rust:1-slim-bookworm` → runtime `debian:bookworm-slim` (adjust `app` binary).
+- Secrets: `REGISTRY_USER`, `REGISTRY_PASSWORD`.
