@@ -1,3 +1,4 @@
+export * from "./dashboard.js";
 export * from "./errors.js";
 export * from "./execute.js";
 export * from "./hash.js";

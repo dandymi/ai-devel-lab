@@ -10,19 +10,30 @@ environments. The repository hosts two generations side by side:
 
 ## Prerequisites
 
-- Node.js >= 20 (24 recommended)
-- pnpm (12.x)
+- Node.js >= 20 (24.24 tested; `engines.node` in `package.json`)
+- pnpm 12.15.0 — pinned in `packageManager`; `corepack enable && corepack prepare pnpm@12.15.0 --activate`
+- `.npmrc` sets `save-exact=true` (dependencies are exact versions, no `^`) and `engine-strict=true`
+  (install fails on an unsupported Node/pnpm); `pnpm-lock.yaml` is committed and CI installs with
+  `--frozen-lockfile`.
 
 ## Quick start
 
 ```bash
-pnpm install
-pnpm build          # tsc for every package (topological order)
-pnpm test           # build + vitest for shared, catalog, core
-pnpm typecheck      # tsc --noEmit for every package
-pnpm lint           # biome check (lint + format)
+pnpm install --frozen-lockfile
+pnpm check          # canonical gate: build + tests + typecheck + lint (what CI runs)
+pnpm test           # build + vitest for every package that has tests
+pnpm build          # tsc for every package (topological order) + vite build of apps/web
+pnpm typecheck      # tsc --noEmit for every package (src + tests) and apps
+pnpm lint           # biome check (lint + format + import order), root JSON included
 pnpm lint:fix       # biome check --write
 ```
+
+`pnpm check` is the single command to run before committing. Type rules: `strict` plus
+`noUncheckedIndexedAccess` (`tsconfig.base.json`, `apps/web/tsconfig.json`); test folders are
+typechecked through `tsconfig.test.json` in every package that has tests. Formatting/lint rules:
+Biome 2.6.11 `preset: "recommended"` (root JSON files included); only two rules are deliberately
+relaxed — `style/noNonNullAssertion` (array/regex indexing after explicit bounds checks) and
+`suspicious/noTemplateCurlyInString` (tests assert literal `${VAR}` strings).
 
 The CLI runs from the built output (`packages/cli/dist/index.js`, binary name `devera`):
 
@@ -32,7 +43,7 @@ pnpm cli --help
 ```
 
 > pnpm runs build scripts only for allow-listed packages (see `allowBuilds` in
-> `pnpm-workspace.yaml`: `esbuild`, `ssh2`, `cpu-features`).
+> `pnpm-workspace.yaml`: `esbuild`, `ssh2`, `cpu-features`, `electron`, `electron-winstaller`).
 
 ## Repository layout
 
@@ -40,7 +51,8 @@ pnpm cli --help
 packages/
   shared/   @devera/shared   zod schemas (module, tool, blueprint, state, target, config) + option coercion
   catalog/  @devera/catalog  loader, validation, and the catalog data (modules/, assets/)
-  core/     @devera/core     resolver, planner, executor, transports (local/ssh), TOML config store, legacy import
+  core/     @devera/core     resolver, planner, executor, transports (local/ssh), TOML config store,
+                             dashboard projection (buildDashboard), legacy import
   cli/      @devera/cli      `devera` command (catalog, targets, import-legacy, plan, apply, status)
 apps/
   server/   @devera/server   Fastify API (config TOML, catalog, dashboard, updates) + static hosting
@@ -52,6 +64,36 @@ docs/
 bin/, scripts/, config/, templates/   legacy v1 (still usable)
 devera.example.toml   example of the single TOML configuration file
 ```
+
+## Where the logic belongs
+
+Each workspace package has one role and may only depend on the layers below it. The rules are
+enforced by `packages/core/test/boundaries.test.ts`, which scans every source file for imports and
+compares them with the `@devera/*` entries declared in each `package.json` (a violation fails
+`pnpm test`):
+
+| Layer | Package | Owns | May import |
+|---|---|---|---|
+| Schemas | `packages/shared` | zod schemas (module, tool, blueprint, target, state, config), option coercion | only `zod` |
+| Data | `packages/catalog` | catalog loader/validation + YAML manifests and template assets | `@devera/shared`, `yaml`, `zod` |
+| Engine | `packages/core` | resolver, planner, executor, transports (local/SSH), TOML store, legacy import, `buildDashboard` | `@devera/shared`, `@devera/catalog`, `smol-toml`, `ssh2` |
+| Commands | `packages/cli` | argument parsing and output formatting only | `@devera/*`, `commander` |
+| HTTP | `apps/server` | Fastify routes, validation of request bodies, static hosting, update providers | `@devera/shared`, `@devera/catalog`, `@devera/core`, `fastify`, `@fastify/static` |
+| UI | `apps/web` | React components, fetch calls, formatting; no business rules | React, Vite (no `@devera/*`) |
+| Shell | `apps/desktop` | Electron window, native menu, auto-updater wiring | `@devera/server`, `electron`, `electron-updater` |
+
+Rules of thumb:
+
+- New domain logic (anything that decides *what* to install, *which* resources are needed, *how*
+  state is stored) goes in `packages/core` (or `shared` if it is purely a schema/type) and gets a
+  unit test there. Example: the dashboard projection lives in `packages/core/src/dashboard.ts`
+  (`buildDashboard(config, catalog)`); the HTTP route only loads config+catalog and serializes.
+- `apps/server` never imports the UI or Electron; `apps/web` never imports `@devera/*` (it talks to
+  `/api/*` through `src/api.ts`); `apps/desktop` only talks to `@devera/server`.
+- Deep imports into another package's `src/` are forbidden: always use the package entry point.
+- CLI commands stay thin: parse flags → call core → print. No filesystem/TOML logic in `packages/cli`.
+- When adding a dependency, put it in the package that uses it (exact version: `save-exact=true` is
+  set in `.npmrc`) and update the table above and the boundary test if a new edge is intended.
 
 ## Apps — web (PWA) and desktop (Electron)
 
@@ -99,7 +141,7 @@ pnpm --filter @devera/desktop exec electron-builder --linux AppImage deb rpm --p
 ## The configuration file — `devera.toml`
 
 **Everything the tool manages lives in one TOML file**, read and written transparently by the CLI,
-and — in Phase 2/3 — by the web UI and the Electron app (same schema, same store):
+the server API and therefore by the web UI and the Electron app (same schema, same store):
 
 - default path: `~/.config/devera/devera.toml` (`$XDG_CONFIG_HOME/devera/devera.toml`), or
   `DEVERA_HOME/devera.toml`, or the path given with `--config <file>` / `DEVERA_CONFIG`;
@@ -254,8 +296,18 @@ defined; the `Transport` abstraction keeps the planner and executor independent 
 
 ## Tests
 
-- `packages/shared/test` — schemas and option coercion;
-- `packages/catalog/test` — reference catalog loads/validates, loader error paths;
-- `packages/core/test` — resolver, planner/executor integration with `LocalTransport`
-  (install → idempotent re-plan → update → remove, failures, verify), TOML config store,
-  legacy import. `test/helpers.ts` builds temporary catalogs through the real loader.
+Single entry point: `pnpm check` (or `pnpm test` for build + vitest only). Suites:
+
+- `packages/shared/test` (11) — schemas and option coercion;
+- `packages/catalog/test` (6) — reference catalog loads/validates, loader error paths;
+- `packages/core/test` (32) — resolver, planner/executor integration with `LocalTransport`
+  (install → idempotent re-plan → update → remove, failures, verify), templates/render,
+  TOML config store, legacy import, `buildDashboard` (resource totals, errors, unassigned
+  blueprints, `devera.example.toml` parses and resolves), architecture boundaries.
+  `test/helpers.ts` builds temporary catalogs through the real loader;
+- `apps/server/test` (5) — the HTTP API via `startServer` on an ephemeral port: meta, catalog,
+  dashboard, config save/validation, raw TOML round-trip and rejection, updates provider, SPA
+  history fallback and static files.
+
+`packages/cli` and `apps/web` have no unit tests (thin command layer / UI); `pnpm -r test` runs
+whatever package declares a `test` script.

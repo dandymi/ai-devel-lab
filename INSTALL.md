@@ -20,7 +20,9 @@ All tool-managed data lives in one TOML file: `~/.config/devera/devera.toml`
 
 ## 1. Requirements (source builds)
 
-- **Node.js ≥ 20** (developed and tested on Node 24.24.0) and **pnpm 12.15.0**
+- **Node.js ≥ 20** (developed and tested on Node 24.24.0) and **pnpm 12.15.0** — pinned in
+  `packageManager`; dependencies use exact versions (`save-exact=true` in `.npmrc`) and
+  `pnpm-lock.yaml` is committed:
   ```bash
   corepack enable && corepack prepare pnpm@12.15.0 --activate
   # or: npm install -g pnpm@12.15.0
@@ -37,13 +39,14 @@ All tool-managed data lives in one TOML file: `~/.config/devera/devera.toml`
 ```bash
 git clone https://github.com/dandymi/devera.git
 cd devera
-pnpm install
-pnpm build          # packages (shared, catalog, core, cli) + apps (server, web, desktop)
-pnpm typecheck
-pnpm lint
-pnpm -r test        # 42 tests: shared 11, catalog 6, core 25
+pnpm install --frozen-lockfile
+pnpm check          # canonical gate: build + tests + typecheck + lint (54 tests)
+pnpm build          # only the build: packages (shared, catalog, core, cli) + apps (server, web, desktop)
 node packages/cli/dist/index.js catalog validate
 ```
+
+`pnpm check` expands to `pnpm test` (build + vitest: shared 11, catalog 6, core 32, server 5),
+`pnpm typecheck`, `pnpm lint`. Use `pnpm test` when you only need the tests.
 
 `pnpm build` runs, in workspace order: TypeScript builds of `packages/*`, `apps/server`,
 `packages/cli`, the Vite production build of `apps/web` into `apps/web/dist`, and the

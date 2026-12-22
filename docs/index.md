@@ -21,6 +21,10 @@ keywords:
 
 # devera - Fully configurable AI development environment
 
+> **Legacy v1 index.** This page documents the bash CLI (`bin/devera`, `scripts/01..11`), which is
+> still supported. For the v2 TypeScript monorepo (engine, `devera` CLI, web PWA, desktop app) start
+> from [../README.md](../README.md), [../INSTALL.md](../INSTALL.md) and [DEVELOPMENT.md](DEVELOPMENT.md).
+
 Project to manage the entire lifecycle of the server-based AI development environment.
 
 ## When to use

@@ -12,15 +12,13 @@
     "dist": "electron-builder"
   },
   "dependencies": {
-    "@devera/catalog": "workspace:*",
-    "@devera/core": "workspace:*",
     "@devera/server": "workspace:*",
-    "electron-updater": "^6.8.11"
+    "electron-updater": "6.8.11"
   },
   "devDependencies": {
-    "@types/node": "^26.6.12",
-    "electron": "^45.8.2",
-    "electron-builder": "^26.18.0"
+    "@types/node": "26.6.12",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "it.danielemaraschi.devera",

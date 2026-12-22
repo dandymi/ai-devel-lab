@@ -256,16 +256,17 @@ is additive (`.env` + `lab-state.json` → `blueprint.yaml` + `state.json`, impo
 - **Slot vocabulary**: keeping the current modules for now; a revision is planned later.
 - **Current stack**: good starting point; imported as the reference tool library and improved
   incrementally (parity first via legacy scripts as recipe actions, then ported tool by tool).
-- **Phase 0 — foundations**: DONE — pnpm workspace (`packages/{shared,catalog,core,cli}`,
-  `apps/` reserved for Phase 2–3), zod schemas, catalog loader + validation, biome/tsc/vitest,
+- **Phase 0 — foundations**: DONE — pnpm workspace (`packages/{shared,catalog,core,cli}` +
+  `apps/{server,web,desktop}`), zod schemas, catalog loader + validation, biome/tsc/vitest,
   CI job for the node workspace, docs.
 - **Phase 1 — core + CLI**: DONE — reference catalog (17 modules, 26 tools), resolver
   (defaults, requirements, capabilities, conflicts, ordering), planner (install/update/remove vs
   state), executor with `LocalTransport` and `SshTransport`, state/targets store,
   `import-legacy`, CLI (`catalog`, `targets`, `import-legacy`, `plan`, `apply`, `status`).
   Legacy `bin/devera` remains untouched and usable.
-- **Next**: Phase 2 — web UI (`apps/server` + `apps/web`); Phase 3 — Electron shell
-  (`apps/desktop`).
+- **Next** (after the Phase 2/3 base): populate the dashboard sections (Activity, Operations,
+  Agents & tools), Help page, real tool actions with legacy-script parity, optional remote-agent
+  transport with a custom protocol.
 - **Rename (22/12/2026)**: the project is now **Devera — Development Remote AI**. All references in
   docs, code and scripts use the new name (`devera` CLI, `@devera/*` packages, `DEVERA_*`
   environment variables, `devera.toml`).

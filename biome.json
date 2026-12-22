@@ -6,6 +6,7 @@
       "packages/**/*.tsx",
       "apps/**/*.ts",
       "apps/**/*.tsx",
+      "*.json",
       "!**/dist",
       "!**/node_modules",
       "!**/coverage"
@@ -20,15 +21,11 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
-      "complexity": {
-        "noForEach": "off"
-      },
+      "preset": "recommended",
       "style": {
         "noNonNullAssertion": "off"
       },
       "suspicious": {
-        "noExplicitAny": "off",
         "noTemplateCurlyInString": "off"
       }
     }

@@ -1,6 +1,6 @@
 # Devera — Development Remote AI
 
-Devera (**Development Remote AI**) prepares one or more remote servers (VPS) as AI-assisted development environments: modular architecture with a library of tools per module, single TOML configuration file, plans applied over SSH, and web/desktop front-ends in Phase 2–3.
+Devera (**Development Remote AI**) prepares one or more remote servers (VPS) as AI-assisted development environments: modular architecture with a library of tools per module, single TOML configuration file, plans applied over SSH, and web (PWA) + desktop (Electron) front-ends.
 **Install and build**: see [INSTALL.md](INSTALL.md) — requirements, source build, web/desktop
 editions, installer builds (AppImage/deb/rpm, exe, dmg), package installation and troubleshooting.
 
@@ -8,7 +8,7 @@ Everything is parameterized in `.env`: **lab root** (`LAB_ROOT`, default `/opt/a
 (`WORKSPACE_PATH`, `PROJECT_PATH`, `BACKUP_PATH`, `KNOWLEDGE_PATH`, `SECRETS_PATH`) and
 **server connection** (`SERVER_NAME`, `SERVER_IP`, `SSH_HOST`, `SSH_USER`, `SSH_PORT`, `SSH_KEY`).
 
-## v2 evolution — monorepo (catalog-driven engine + CLI, web/desktop in Phase 2–3)
+## v2 — monorepo (catalog-driven engine + CLI, web PWA + desktop)
 
 Alongside the legacy bash CLI (still usable, unchanged), the repository now contains the v2
 TypeScript monorepo: modules as slots, a **tool library per module** (the current stack is the
@@ -18,8 +18,9 @@ file** (`~/.config/devera/devera.toml`, see `devera.example.toml`), shared by CL
 desktop app.
 
 ```bash
-pnpm install && pnpm build && pnpm test
-pnpm cli --help                       # catalog, targets, import-legacy, plan, apply, status
+pnpm install --frozen-lockfile
+pnpm check                            # canonical gate: build + tests + typecheck + lint
+pnpm cli --help                       # catalog, targets, import-legacy, plan, apply, status, serve
 ```
 
 - `packages/shared` — zod schemas (module, tool, blueprint, state, target) and option coercion
@@ -69,6 +70,8 @@ devera/
 │   └── utils.sh                   # Shared utility functions
 ├── docs/
 │   ├── ARCHITECTURE.md           # Project architecture
+│   ├── EVOLUTION.md              # v2 proposal, decisions and phase status
+│   ├── DEVELOPMENT.md            # v2 monorepo guide (layout, layer rules, CLI, catalog)
 │   ├── DEPLOYMENT.md              # Deployment guide
 │   ├── PARAMETERIZATION.md       # Parameter documentation
 │   ├── CLIENT-SETUP.md            # Usage from Linux, macOS, Windows

@@ -21,10 +21,23 @@ Thanks for your interest.
 5. Update `CHANGELOG.md` (Unreleased section) and the documentation in `docs/` if behavior changes.
 6. Open a Pull Request filling in the template.
 
+## v2 monorepo (TypeScript)
+
+The v2 code lives in `packages/*` and `apps/*`; the single gate before committing is:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm check          # build + tests + typecheck + lint
+```
+
+Layer rules (where logic belongs), dependency pinning and test layout are documented in
+`docs/DEVELOPMENT.md`; the boundaries are enforced by `packages/core/test/boundaries.test.ts`.
+
 ## Style
 
 - Commits in Conventional Commits format (`feat:`, `fix:`, `docs:`, `chore:`…).
-- Italian or English are both fine; keep the language consistent within the file you touch.
+- English is the project language for documentation, code, comments and commit messages; keep
+  legacy files consistent within the file you touch.
 - One commit = one logical change.
 
 ## License

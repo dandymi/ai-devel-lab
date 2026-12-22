@@ -33,6 +33,25 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
   `plan`, `apply`, `status`. Legacy bash CLI unchanged. Biome + tsc + vitest and a CI node job;
   docs in `docs/EVOLUTION.md` and `docs/DEVELOPMENT.md`.
 
+### Changed — predictability pass
+
+- **One way to verify the repo**: `pnpm check` (build + tests + typecheck + lint), used by CI;
+  `pnpm test` remains build + vitest. Tests added for the HTTP API (`apps/server`, 5 tests) and for
+  the dashboard projection + architecture boundaries (`packages/core`, 7 new tests; 54 total);
+  test folders are typechecked via `tsconfig.test.json`.
+- **Where logic belongs**: dashboard projection moved out of the Fastify route into
+  `packages/core/src/dashboard.ts` (`buildDashboard`); layer rules documented in
+  `docs/DEVELOPMENT.md` and enforced by `packages/core/test/boundaries.test.ts`.
+- **Dependencies pinned**: `packageManager: pnpm@12.15.0`, `engines.node >= 20`/`engines.pnpm`,
+  exact versions in every `package.json` (no `^`), `.npmrc` with `save-exact=true` and
+  `engine-strict=true`, unused workspace deps removed from `apps/desktop`.
+- **Rules enforced**: `noUncheckedIndexedAccess` enabled everywhere (base tsconfig + web); Biome
+  config migrated to `preset: "recommended"`, root JSON files checked, overrides reduced to two
+  documented rules; `.editorconfig` added; `pnpm lint` now also checks the root JSON files.
+- **Docs aligned with code**: README/DEVELOPMENT/INSTALL/EVOLUTION/CONTRIBUTING updated
+  (Phase 2/3 wording removed, canonical commands, test counts, packaging status); legacy
+  `docs/index.md` marked as v1 index; `devera.example.toml` covered by a test.
+
 ### Changed
 
 - Renamed top-level lab docs to English: /opt/arch/ARCHITECTURE.md and /opt/arch/VPS-INVENTORY.md

@@ -4,10 +4,10 @@ import { fileURLToPath } from "node:url";
 import type { Catalog } from "@devera/catalog";
 import { defaultCatalogDir, loadCatalog } from "@devera/catalog";
 import {
+  buildDashboard,
   getConfigPath,
   loadConfigFile,
   parseConfigText,
-  resolveBlueprint,
   saveConfigFile,
   serializeConfig,
 } from "@devera/core";
@@ -113,60 +113,6 @@ function catalogToJson(catalog: Catalog): unknown {
   };
 }
 
-async function buildDashboard(configPath: string, catalogDir: string): Promise<unknown> {
-  const config = await loadConfigFile(configPath);
-  const catalog = await loadCatalog(catalogDir);
-  const blueprints = Object.values(config.blueprints);
-
-  const servers = Object.values(config.targets).map((target) => {
-    const assigned = blueprints.filter((blueprint) => blueprint.target === target.id);
-    const perBlueprint = assigned.map((blueprint) => {
-      const resolution = resolveBlueprint(catalog, blueprint);
-      return {
-        name: blueprint.name,
-        tools: resolution.tools.length,
-        toolKeys: resolution.tools.map((tool) => `${tool.module}/${tool.id}`),
-        resources: resolution.resources,
-        errors: resolution.errors,
-        warnings: resolution.warnings,
-      };
-    });
-    const totals = perBlueprint.reduce(
-      (acc, item) => ({
-        ramMb: acc.ramMb + item.resources.ramMb,
-        diskGb: acc.diskGb + item.resources.diskGb,
-        imageGb: acc.imageGb + item.resources.imageGb,
-      }),
-      { ramMb: 0, diskGb: 0, imageGb: 0 },
-    );
-    const state = config.state[target.id];
-    const stateTools = state ? Object.keys(state.tools).length : 0;
-    return {
-      id: target.id,
-      name: target.name ?? target.id,
-      mode: target.mode,
-      host: target.host ?? null,
-      port: target.port,
-      user: target.user ?? null,
-      workdir: target.workdir,
-      blueprints: perBlueprint,
-      totals,
-      stateTools,
-      stateUpdatedAt: state?.updatedAt ?? null,
-    };
-  });
-
-  const unassignedBlueprints = blueprints
-    .filter((blueprint) => !blueprint.target || !(blueprint.target in config.targets))
-    .map((blueprint) => blueprint.name);
-
-  return {
-    servers,
-    unassignedBlueprints,
-    generatedAt: new Date().toISOString(),
-  };
-}
-
 /**
  * Start the Devera HTTP API (and, when `staticDir` is available, the web UI).
  * Used by the CLI (`devera serve`), the standalone web deployment and the Electron shell.
@@ -258,7 +204,10 @@ export async function startServer(options: ServerOptions = {}): Promise<StartedS
 
   app.get("/api/catalog", async () => catalogToJson(await loadCatalog(catalogDir)));
 
-  app.get("/api/dashboard", async () => buildDashboard(configPath, catalogDir));
+  app.get("/api/dashboard", async () => {
+    const [config, catalog] = await Promise.all([loadConfigFile(configPath), loadCatalog(catalogDir)]);
+    return buildDashboard(config, catalog);
+  });
 
   app.get("/api/updates", async () => updateProvider.status());
 

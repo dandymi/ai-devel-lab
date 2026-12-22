@@ -126,17 +126,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build
-        run: pnpm build
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Test
-        run: pnpm -r test
+      - name: Check (build + tests + typecheck + lint)
+        run: pnpm check
 
       - name: Catalog validation
         run: node packages/cli/dist/index.js catalog validate

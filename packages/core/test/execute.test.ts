@@ -309,7 +309,7 @@ describe("plan and apply (local transport)", () => {
     const blueprint = blueprintFor(labRoot);
     const resolution = resolveBlueprint(catalog, blueprint);
     const plan = await makePlan({ catalog, resolution, state: emptyState("t") });
-    const json = planToJson(plan) as { changes: { steps: Record<string, unknown>[] }[] };
+    const json = planToJson(plan) as { changes: { key: string; steps: Record<string, unknown>[] }[] };
     const stackSteps = json.changes.find((change) => change.key === "stack/compose")?.steps ?? [];
     const renderJson = stackSteps.find((step) => step.type === "render");
     expect(renderJson).toBeDefined();

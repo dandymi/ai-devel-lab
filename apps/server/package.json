@@ -13,14 +13,17 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "test": "vitest run"
   },
   "dependencies": {
     "@devera/catalog": "workspace:*",
     "@devera/core": "workspace:*",
     "@devera/shared": "workspace:*",
-    "@fastify/static": "^11.0.0",
-    "fastify": "^5.12.10"
+    "@fastify/static": "11.0.0",
+    "fastify": "5.12.10"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
   }
 }
