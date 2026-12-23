@@ -118,3 +118,11 @@ Skip any step = lying, not verifying
 - Paraphrases and synonyms
 - Implications of success
 - ANY communication suggesting completion/correctness
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] No claim of completion/correctness was made without executing and observing the real verification (test run, command output, diff) for each stated outcome.
+- [AT2] Every success implication in the final message is backed by an observed result; anything unverified is explicitly labelled as such.

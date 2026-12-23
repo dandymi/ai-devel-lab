@@ -342,3 +342,11 @@ covers the whole-branch review, its single fix wave, and how you finish.
 | "Reviews slow the loop down" | The loop without reviews is just unverified churn. Reviews are the loop's brakes and steering. |
 | "Ledger bookkeeping is overhead" | The ledger is what survives compaction. Controllers without one have re-dispatched entire completed task sequences. |
 | "The implementer spawned its own reviewer — free extra assurance" | It's a duplicate seat reviewing the same diff; the task review is the gate. A worker-spawned reviewer is a defect to flag, not rigor. |
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] Each task's implementer report + two-stage review passed before the task was marked complete, and the ledger reflects the true state.
+- [AT2] All tasks in the plan are complete and the final review confirms the overall deliverable meets the plan's acceptance criteria.

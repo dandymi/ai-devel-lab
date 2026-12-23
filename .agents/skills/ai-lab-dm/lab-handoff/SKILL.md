@@ -37,3 +37,11 @@ format**, shared across `hermes`, `opencode`, `pi`, `codex` (+ ADE if it calls t
 - Don't put secrets in the checkpoint (it goes in plaintext in memory and on files).
 - For a full import of an existing transcript there is (optional, pi↔codex only) `resume-from`; not installed by default.
 - Verify: `curl -s http://lab-handoff:8890/api/health`; `docker logs lab-handoff`.
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] The handoff note (state, next steps, open questions, relevant paths) is written to the agreed location before the session ends.
+- [AT2] A fresh agent/session can continue from the note alone (it is self-contained; nothing blocking is missing).

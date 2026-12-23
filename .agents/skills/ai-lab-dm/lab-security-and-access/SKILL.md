@@ -82,3 +82,12 @@ echo | openssl s_client -connect 100.89.99.65:443 -servername nope.lab.danielema
 # compose/secret permissions (without printing values)
 find /opt/arch/secrets -maxdepth 1 -type f -printf '%m %f\n' | sort
 ```
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] `find /opt/arch/secrets -maxdepth 1 -type f -printf '%m %f\n'` shows all secrets as 600 and no secret value was printed to logs/chat.
+- [AT2] No container binds 0.0.0.0 (docker inspect check) and the only public ports are 443 (tailscale) plus those explicitly required.
+- [AT3] Every line of the security checklist (public ports, 0.0.0.0 binds, cert type, compose/secret perms) passes.

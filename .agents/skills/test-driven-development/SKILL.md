@@ -328,3 +328,11 @@ Otherwise → not TDD
 ```
 
 No exceptions without your human partner's permission.
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] The RED step is proven with a real failing test run (not a predicted one) before writing the implementation.
+- [AT2] GREEN then REFACTOR: the final run is green with no test deleted/edited to force a pass and no skipped assertions.

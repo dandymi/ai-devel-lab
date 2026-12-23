@@ -104,3 +104,12 @@ for u in lab hermes opencode pi paseo chamber freellm litellm git portainer vaul
   printf '%-10s ' "$u"; curl -sk -o /dev/null -w '%{http_code}\n' --max-time 10 "https://$u.lab.danielemaraschi.it/"; done
 curl -s https://multica-api.lab.danielemaraschi.it/health && echo
 ```
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] From a peer, each routed host returns its expected code (e.g. `multica-api.../health` -> 200) and `caddy validate` passes.
+- [AT2] No container publishes a port on 0.0.0.0; public ingress is only via tailscale 443->4430.
+- [AT3] Certificates are Let's Encrypt/Tailscale (not a local CA) and `caddy list-certificates` shows valid expiry.

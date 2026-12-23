@@ -79,3 +79,11 @@ for d in infra common devel agents gateway ade; do (cd /opt/arch/$d && docker co
 docker ps --format '{{.Names}} {{.Status}}' | sort
 curl -s https://multica-api.lab.danielemaraschi.it/health && echo
 ```
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] Every sub-skill referenced in the index exists on disk and its index row matches the skill's current description.
+- [AT2] The 'Verification' block passes: `docker compose config -q` for all stacks plus the health/curl checks succeed.

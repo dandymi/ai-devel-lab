@@ -110,3 +110,12 @@ docker exec dbmysql sh -c 'MYSQL_PWD=$(cat /run/secrets/mysql_root_password) mys
 ```
 Don't include secrets in public dumps; before a restore recreate roles/schemas. Always verify a restore
 in a temporary environment.
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] A test backup (dump) completes rc=0 and a restore into a scratch target succeeds without errors.
+- [AT2] Every item listed under 'Critical data' is present in the backup artifact and its integrity check passes.
+- [AT3] No secret value is present in any public/committed dump (grep for token/KEY patterns returns nothing).

@@ -86,3 +86,12 @@ docker logs litellm --tail 100          # don't print headers with keys
   evaluation items.
 - Token rotation: overwrite the file, no rebuild; expiry table in `/opt/arch/VPS-INVENTORY.md`.
 - Provider API keys from `gateway/.env` don't show in the LiteLLM UI (API Keys = virtual keys only; `/credentials` are the ones saved in DB): they are invisible env vars, operative only if a model references them (`api_key: os.environ/<NAME>` in `config.yaml` or in the API key field of Add Model). To verify they reached the container: `docker exec litellm python3 -c "import os; print([k for k in os.environ if k.endswith((\"_API_KEY\",\"_TOKEN\")) and os.environ[k]])"` (names, never values).
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] Gateway is up: litellm health/`/v1/models` returns 200 and per-agent virtual keys resolve (`LITELLM_KEY_*`).
+- [AT2] An agent wired to the gateway passes `hermes fallback check --live` (ready with a latency) and freeLLMAPI's provider list is reachable.
+- [AT3] Wildcard-model keys show a non-empty `/v1/models` (fixed via POST /key/update to `models:[]` where needed).

@@ -68,3 +68,12 @@ not just at the end of the session.
 
 All lab documentation, skill files, prose and code comments are written in **English** (converted on 22/12/2026).
 New or edited docs/comments must be in English; only quoted UI literals and original product names keep their language.
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] After a change, the lab page, ARCHITECTURE.md and VPS-INVENTORY.md are all updated and consistent with the current state (no stale entries).
+- [AT2] All edited docs/comments are in English per the lab convention; a spot-check of touched files shows no Italian prose.
+- [AT3] Docs describe state (not a changelog): headers/comments refreshed, no leftover 'previously/temporarily' narrative.

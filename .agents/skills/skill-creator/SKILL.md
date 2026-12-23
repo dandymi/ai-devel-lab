@@ -483,3 +483,11 @@ Repeating one more time the core loop here for emphasis:
 Please add steps to your TodoList, if you have such a thing, to make sure you don't forget. If you're in Cowork, please specifically put "Create evals JSON and run `eval-viewer/generate_review.py` so human can review test cases" in your TodoList to make sure it happens.
 
 Good luck!
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] The new/updated skill passes its own evaluation test cases and the SKILL.md structure is valid (frontmatter + sections).
+- [AT2] The skill's description/trigger is accurate and a quick_validate/run confirms it loads; eval feedback was addressed.

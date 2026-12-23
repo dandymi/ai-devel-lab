@@ -41,3 +41,11 @@ Tags for `retain`: `agent:<hermes|opencode|pi|codex>` (who writes), `scope:<lab|
 - Quick check: `python3 /opt/arch/memory/memory-health.py` (health, documents, stats, latest operations)
   or `curl -s -H "Authorization: Bearer $LAB_MEMORY_TOKEN" http://lab-memory-hindsight:8888/health`.
 - Hermes private memory (`memory`/fact_store) stays separate: here goes what *all* agents need.
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] A write to the memory bank is acknowledged (endpoint returns 200/ok) and the fact is retrievable by a subsequent query.
+- [AT2] The write used the correct bank+tag per the convention and the later recall returns it.

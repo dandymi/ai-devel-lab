@@ -87,3 +87,12 @@ Directory `/opt/arch/ade` (compose, `.env` 600 with passwords), network `ade` + 
 Install candidates **in parallel** (distinct loopback ports, Caddy route, shared network+workspace),
 verify page, login/password, workspace access, logs, footprint; present the data and let the
 user choose; remove the losers only after authorization.
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] Multica web/API are reachable at the lab URL: `/health` returns 200 and `multica runtime list` returns runtimes in an agent container.
+- [AT2] The ADE (paseo/openchamber) logs in with the configured password and the shared workspace is accessible; footprint/log check passes.
+- [AT3] Any new workbench/ADE evaluation produced a documented pros/cons recommendation before anything was installed.

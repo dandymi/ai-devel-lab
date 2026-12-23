@@ -116,3 +116,11 @@ description: "Symptom-based diagnosis for the AI DM lab: services down/5xx, DNS/
   free-tier rate limit. Models via wildcard aren't in the price map: estimated spend 0, per-key permissions valid.
 - Test with an agent's key: copy a python script to the VPS and `docker exec -i hermes python3 - < file`
   (a heredoc nested inside `ssh ... 'bash -s' <<` eats stdin).
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] The root cause is identified and the original symptom no longer reproduces (the check that failed now passes).
+- [AT2] The fix is durable (survives a restart/recreate), does not mask the cause, and introduces no new error in the logs.

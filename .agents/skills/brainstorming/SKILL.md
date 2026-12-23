@@ -353,3 +353,11 @@ question about a UI topic isn't automatically a visual question.
 
 If they accept, read `visual-companion.md` in this directory before
 starting the server.
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] The written design/plan captures the agreed scope, constraints and open questions, and every 'red flag' from the skill was addressed or explicitly deferred.
+- [AT2] The user explicitly accepted the design/plan before execution, and the 'play it back' summary matches what was agreed.

@@ -122,3 +122,12 @@ replaced by a sentence in a prompt when the decision requires real authorization
 - One Docker network per group (`infra`, `common`, `devel`, `agents`, `gateway`, `ade`).
 - After any structural change: update the lab page, ARCHITECTURE.md, INVENTORY-VPS.md and this skill.
 - The factory is not ready until it is measurable.
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] Each item has a trackable REQUEST -> spec -> impl -> test -> review -> merge artifact, and an agent finishing its conversation is NOT counted as the task being complete.
+- [AT2] Tests pass before merge (CI green) and the release meets the declared release criteria.
+- [AT3] Effectiveness is observable: lead time REQUEST->RELEASE and the PR backlog are recorded.

@@ -178,3 +178,11 @@ curl -s -X POST https://api.browser-use.com/api/v4/feedback \
 Only applies when `BH_DOMAIN_SKILLS=1`. Otherwise ignore domain skills.
 
 When enabled, search `$BH_AGENT_WORKSPACE/domain-skills/<host>/` before inventing an approach. `goto_url(...)` returns up to 10 skill filenames for the navigated host.
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] The target page state was verified via page_info/JS (not assumed) before each key assertion, and the intended element/action was actually found and performed.
+- [AT2] The requested data/flow is confirmed complete (expected DOM content present / form submitted / login state confirmed) with a verifiable handle (URL, ID, or screenshot path).

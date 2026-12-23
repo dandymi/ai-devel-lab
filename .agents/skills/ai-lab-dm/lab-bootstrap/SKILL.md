@@ -191,3 +191,13 @@ curl -s https://multica-api.lab.danielemaraschi.it/health && echo
 docker exec agent-opencode sh -c 'multica runtime list'
 docker exec caddy caddy list-certificates
 ```
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] All six stacks pass `docker compose config -q` and `docker ps` shows the expected container count, all running.
+- [AT2] Reachability verified from a peer: `curl -sk -o /dev/null -w '%{http_code}' https://lab.danielemaraschi.it/` is 200 and `multica-api.../health` is OK.
+- [AT3] Tailscale+DNS verified: `dig +short A lab.danielemaraschi.it @ns1.desec.io` returns the tailnet IP and `getent hosts` resolves; `caddy list-certificates` shows valid certs.
+- [AT4] Git registry access works in all four directions (desktop->Gitea via gitea-lab, desktop->GitHub, VPS->Gitea loopback, VPS->GitHub via github_vps SSH key).

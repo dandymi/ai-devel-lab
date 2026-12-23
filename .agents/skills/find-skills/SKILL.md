@@ -138,3 +138,11 @@ I can still help you with this task directly! Would you like me to proceed?
 If this is something you do often, you could create your own skill:
 npx skills init my-xyz-skill
 ```
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] A relevant skill was actually located (CLI/leaderboard/search) and its quality verified before recommending; or 'no matching skill' was concluded only after a real search.
+- [AT2] The user was presented concrete options (each with what it does) and, if installing, the install was confirmed to have succeeded.

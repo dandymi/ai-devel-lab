@@ -91,3 +91,12 @@ Expect 200/302/307 (multica-api root 404, `/health` 200), apex 200, 6/6 composes
 - At end of session: update lab page + ARCHITECTURE.md + VPS-INVENTORY.md (`lab-documentation`), commented
   headers in touched files, remove temporary scripts/`.bak`/scratch (not the snapshots managed by services),
   report what changed and the space freed.
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] After a service change, `docker compose config -q` passes and the affected service(s) recreated cleanly; all containers in the stack are running.
+- [AT2] The changed behavior is live (health/curl check) and unaffected services still pass their checks.
+- [AT3] Cleanup done: temp scripts/.bak/scratch removed (managed snapshots kept) and lab docs updated if the change is architectural.

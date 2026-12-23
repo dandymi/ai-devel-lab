@@ -91,3 +91,12 @@ require approval (delete root path, restart container) go in separate calls.
 - Don't use interactive `sudo` or ask for a password; use Docker or hand the user a single sudo block with backup/revert.
 - Don't modify `tuxee.service`/host units without need; don't re-enable Tuxee HTTPS.
 - Don't move/rename stack directories without updating compose, networks, `ARCHITECTURE.md`, `VPS-INVENTORY.md`, lab page.
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] Host resources are within limits: `df -h /` below threshold, free RAM adequate, and swap/zswap status matches the configured state.
+- [AT2] Intended systemd services are active and ones meant off (e.g. Tuxee HTTPS) remain off; no host unit was modified unnecessarily.
+- [AT3] Any disk-cleanup freed the expected space and no bind-mounted data was removed.

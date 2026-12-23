@@ -260,3 +260,12 @@ After everything is verified: remove the `:prev-$TS` tags and dangling images (`
 Update `VPS-INVENTORY.md` (versions/digests, images), the lab page if versions/descriptions change, and this
 skill with any new exceptions discovered. Check `df -h /`. The lab's shared skills live in
 `.agents/skills/ai-lab-dm/`.
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] Pre-flight backup of the affected data/state completed rc=0 before any update ran.
+- [AT2] After the update, `docker compose config -q` passes, the affected services re-created and version checks report the new version with no data loss.
+- [AT3] A rollback path was confirmed before committing (a `:prev` tag or backup exists) and closeout + doc updates are done.

@@ -110,3 +110,11 @@ Capture everything resolved during grilling under "established so far" so the wo
 ## Resuming a previous session
 
 If prior triage notes exist on the issue or PR, read them, check whether the reporter has answered any outstanding questions, and present an updated picture before continuing. Don't re-ask resolved questions.
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] Each in-scope issue/PR has a disposition (needs-info / fix / close / defer) with triage notes written per the template.
+- [AT2] The disposition is actionable and communicated (labels/comments applied or the report delivered); needs-info requests state exactly what is missing.

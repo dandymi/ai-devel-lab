@@ -202,3 +202,11 @@ them to review the plan and choose an execution method before implementation.
 
 **If Native chosen:**
 - **REQUIRED SUB-SKILL:** Use superpowers:executing-plans
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] The plan breaks the work into bite-sized tasks with concrete file paths, commands and per-task verification; no step is a vague 'and then do X'.
+- [AT2] The tasks are ordered/dependable, each has a defined 'done' criterion, and the user confirmed the plan before execution.

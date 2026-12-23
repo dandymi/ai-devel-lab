@@ -138,3 +138,12 @@ docker exec agent-codex   sh -c 'cd /workspace && codex exec --skip-git-repo-che
 docker exec agent-pi      sh -c 'cd /workspace && pi -p "ok"'
 docker exec hermes /home/agent/.hermes/hermes-agent/.hermes/bin/hermes fallback check --live
 ```
+
+## Acceptance tests
+A task run under this skill **terminates** (is complete) only when **every** acceptance test
+below passes. If any test fails, fix the root cause and re-run; do not report success,
+mark the work done, or move to the next step until all tests are green.
+
+- [AT1] All `agents`-stack containers are up and a smoke test returns ok in each agent (opencode `run "ok"`, codex `exec "ok" </dev/null`, pi `-p "ok"`, hermes `fallback check --live` shows ready with a latency).
+- [AT2] `gh` in the dev box resolves host+token per client (`gh` -> dandymi, `gh-nexi` -> CO09064) and the shared gitconfig makes Gitea pushes work with no per-repo setup.
+- [AT3] A push to a git remote succeeds from the intended origin (VPS loopback for Gitea / SSH for GitHub; `gitea-lab`/`github` aliases from the workstation).
