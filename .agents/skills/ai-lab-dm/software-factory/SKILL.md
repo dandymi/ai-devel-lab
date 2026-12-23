@@ -26,6 +26,18 @@ work is defined, the environment is prepared, implementation is supervised, resu
 accepted changes are moved toward release — recording what happened and knowing when something
 failed.
 
+Three follow-up points from the source:
+
+- The gap is not just "code is slow" — **generating code is not the hard part; managing everything
+  that happens *after* is.** Software still needs requirements, architecture, tests, integration,
+  security review, deployment controls and feedback from production. Making code generation faster
+  does not automatically make those faster, and can make them *worse*.
+- The idea **predates modern AI**: software engineering has long used build systems, automated
+  testing, release pipelines and production monitoring to make development repeatable. Coding agents
+  are a new kind of worker; the factory is what connects them to that existing delivery system.
+- The factory has two boundaries: it **begins with an accepted requirement** and **ends with a
+  verified outcome**; in between it coordinates the work.
+
 ## The production line
 
 ```
@@ -45,6 +57,33 @@ replaced by a sentence in a prompt when the decision requires real authorization
 - Do not confuse an agent finishing its conversation with the engineering task being complete
 - Record what happened and know when something failed
 - Build gradually: start with one repo and one agent, then add specs, tests, isolation, review, release and measurements
+
+## Suggestions distilled from the source (¶1–30)
+
+The intro (paragraphs 1–30) and section 1 of the source article, plus the overlapping principles from
+the different published implementations (specification writing, autonomous coding, continuous
+integration, recurring maintenance), combine into these concrete suggestions. Use them to design a
+practical factory a developer or small team can build gradually.
+
+1. **Build a system around the whole job, not an issue-throw.** Don't hand the agent an issue and
+   hope; define the work, prepare the environment, supervise implementation, check the results and
+   move accepted changes toward release.
+2. **Cover the full delivery scope, not just code.** Requirements, architecture, tests, integration,
+   security review, deployment controls and production feedback — all of it, or the faster code
+   generation just shifts the bottleneck (and can make it worse).
+3. **Watch the delivery metric, not just activity.** Track feature-branch activity vs mainline
+   throughput; a team can get more active without delivering better (CircleCI 2026: +15% branch
+   activity, −7% mainline throughput).
+4. **Never conflate "the agent finished talking" with "the task is complete."** The engineering task
+   is done only when the outcome is verified: tests green, reviewed, merged under the team's controls.
+5. **Record what happened and detect failures.** The factory logs outcomes and knows when something
+   failed, so failures are routed back for correction instead of shipping.
+6. **Build gradually, in this order.** Start with one repository and one coding agent, then add the
+   missing pieces: specifications → automated tests → work isolation → code review → automation/CI →
+   recovery/rollback → measurements.
+7. **Pick the right tool per stage.** Some stages run several agents; others use ordinary software
+   (a test runner, a branch-protection rule, a release control). Reserve LLMs for stages that truly
+   need judgment, and keep authorization checkpoints human rather than a sentence in a prompt.
 
 ## Stage by stage
 
