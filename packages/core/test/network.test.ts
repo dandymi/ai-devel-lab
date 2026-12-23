@@ -60,7 +60,7 @@ describe("network module — reverse proxy choice and exposure modes", () => {
     expect(change).toBeDefined();
     const render = change?.steps.find((step) => step.type === "render");
     expect(render, "render step").toBeDefined();
-    if (!render || render.type !== "render") return;
+    if (render?.type !== "render") return;
     expect(render.dest).toMatch(
       toolId === "nginx" ? /infra\/nginx\/nginx\.conf$/ : /infra\/ingress\/traefik\.yml$/,
     );

@@ -87,7 +87,11 @@ describe("resolveBlueprint", () => {
 
     const unknownTool = resolveBlueprint(
       catalog,
-      blueprintOf({ "init-host": { tool: "baseline" }, stack: { tool: "compose" }, network: { tool: "nginx" } }),
+      blueprintOf({
+        "init-host": { tool: "baseline" },
+        stack: { tool: "compose" },
+        network: { tool: "nginx" },
+      }),
     );
     expect(unknownTool.errors.some((e) => e.includes('Unknown tool "nginx"'))).toBe(true);
   });
