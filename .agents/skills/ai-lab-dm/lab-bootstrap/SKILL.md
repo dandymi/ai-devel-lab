@@ -72,6 +72,37 @@ tailscale serve --bg --tcp=443 tcp://127.0.0.1:4430   # tailscaled owns :443
   ports only loopback/tailnet; a service that talks to another group is added to both networks
   with `<other>: { external: true }`.
 
+### Git registry access (host + workstation)
+
+Set up so that pushes work in all four directions (details/matrix in `lab-agent-development`,
+"Git push access"):
+
+- **Gitea (origin)** — the VPS host pushes over loopback `http://127.0.0.1:8082` using
+  `secrets/gitea_token` (one-off in the URL, never in `git remote`, masked). Agent containers use the
+  shared gitconfig `insteadOf` → `http://gitea:3000`. The **desktop** pushes to Gitea over git-SSH on the
+  Tailscale IP (`git@<TAILNET_IP>:admin/<repo>.git`, port 2221) using a desktop Gitea key
+  (`ed25519.lab-gitea`) exposed as the `gitea-lab:` SSH alias; the desktop clone's `origin` points at
+  `gitea-lab:admin/<repo>.git` (not the loopback URL, which the desktop can't reach).
+- **GitHub (secondary `github` remote)** — register a **dedicated SSH key on the VPS host**:
+  ```bash
+  # on the VPS host user agent
+  ssh-keygen -t ed25519 -N "" -C "vps-lab agent (<repo>)" -f ~/.ssh/github_vps
+  cat ~/.ssh/github_vps.pub          # register from the workstation: gh ssh-key add <file> --title "vps-lab (agent) — <repo>"
+  cat > ~/.ssh/config <<'EOF'
+  Host github.com
+      HostName github.com
+      User git
+      IdentityFile ~/.ssh/github_vps
+      IdentitiesOnly yes
+  EOF
+  git remote set-url github git@github.com:dandymi/<repo>.git   # colon form, not slash
+  ```
+  `git push github main` then works with no token. Fallback (flaky, 401 under rapid-fire):
+  `git push https://dandymi:$(cat /opt/arch/secrets/github_token)@github.com/dandymi/<repo>.git main`.
+- **Desktop** — `~/.ssh/config` aliases `gitea-lab` (tailnet Gitea) and `github.com` (`ed25519.github`);
+  clone remotes `origin`=gitea-lab, `github`=GitHub SSH. On a different VPS, redo the `github_vps` key +
+  register it on GitHub; the tailnet IP in the `gitea-lab`/Gitea SSH hosts must match the new machine's IP.
+
 ## 4. Stack build order
 
 Mandatory order: `common → infra → devel → agents → gateway → ade` (shared networks must exist).

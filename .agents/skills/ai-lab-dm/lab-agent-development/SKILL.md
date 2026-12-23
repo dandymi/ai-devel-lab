@@ -25,20 +25,54 @@ description: "Agent development service: shared workspace, Gitea/GitHub, gh, dev
   `url.http://gitea:3000.insteadOf` (not in a credential helper: the mount is read-only). No setup for a new repo.
 - No secrets in repos: credentials outside (`/opt/arch/secrets`, `/opt/arch/agents/git`).
 
-## Push from the host (vps-agent)
+## Git push access (VPS host vs workstation)
 
-The host user `agent` has no SSH keys for Gitea/GitHub and no `~/.ssh/config`: the `gitea-lab:` and
-`git@github.com:` remotes fail with "Permission denied". To push **from the host**
-(external SSH sessions only arrive as vps-agent):
+The two registries are reached differently from the VPS host user `agent` and from the desktop
+workstation. Keep this matrix straight when setting up a new VPS (the per-VPS steps live in
+`lab-bootstrap` §3, "Git registry access"):
 
-- Gitea: `git push http://$(cat /opt/arch/secrets/gitea_token)@127.0.0.1:8082/admin/<repo>.git main`
-  (the host port of Gitea is 8082->3000; one-off token in the URL, NEVER saved in `git remote`;
-  mask the output with `sed` so the token isn't printed).
-- GitHub: `git push https://dandymi:$(cat /opt/arch/secrets/github_token)@github.com/<owner>/<repo>.git main`
-  (same rule: use-and-discard URL, masked output).
+| From → To | Gitea (`origin`) | GitHub (`github`) |
+|---|---|---|
+| VPS host `agent` | loopback HTTP `http://127.0.0.1:8082` + `gitea_token` (one-off, masked) | SSH key `~/.ssh/github_vps` (preferred); `github_token` in URL (flaky fallback) |
+| Agent containers | shared gitconfig `insteadOf` → `http://gitea:3000` (token baked in, read-only mount) | not used directly |
+| Desktop / workstation | SSH alias `gitea-lab:` → `git@100.89.99.65:admin/<repo>.git` (port 2221, key `ed25519.lab-gitea`) | SSH `git@github.com:dandymi/<repo>.git` (key `ed25519.github`, in `~/.ssh/config`) |
+
+### Gitea reachability
+- Gitea HTTP (container :3000) is published **only** on VPS loopback `127.0.0.1:8082`; Caddy (host net)
+  is its only client. The desktop can't use `127.0.0.1:8082` (that is the desktop's own localhost).
+- Gitea git-SSH is published on the Tailscale IP `100.89.99.65:2221→22`. That is how the desktop pushes
+  to Gitea: the `gitea-lab:` SSH alias (remote `gitea-lab:admin/<repo>.git`).
+
+### VPS host `agent` user (external SSH sessions arrive as vps-agent)
+- **Gitea** — no Gitea SSH key on the host; push over loopback HTTP with the token, one-off in the URL,
+  never saved in `git remote`, mask the output so the token isn't printed:
+  `git push http://$(cat /opt/arch/secrets/gitea_token)@127.0.0.1:8082/admin/<repo>.git main`.
+- **GitHub — preferred: dedicated SSH key.** The host has `/home/agent/.ssh/github_vps` (registered on
+  GitHub, e.g. titled "vps-lab (agent) — <repo>"), wired via `/home/agent/.ssh/config`:
+  ```
+  Host github.com
+      HostName github.com
+      User git
+      IdentityFile ~/.ssh/github_vps
+      IdentitiesOnly yes
+  ```
+  and the repo remote in colon form: `git remote set-url github git@github.com:dandymi/<repo>.git`.
+  Then `git push github main` works with no token. (Register the public key from the workstation with
+  `gh ssh-key add /path/to/github_vps.pub --title "vps-lab (agent) — <repo>"`.)
+- **GitHub — fallback (flaky):** `git push https://dandymi:$(cat /opt/arch/secrets/github_token)@github.com/dandymi/<repo>.git main`.
+  The PAT is valid (API `GET /user` → 200, login `dandymi`) but its git-HTTPS auth intermittently returns
+  `401 "Invalid username or token"` under rapid-fire; prefer SSH, or add a few-seconds backoff between pushes.
+
+### Desktop / workstation
+- `~/.ssh/config` aliases: `Host gitea-lab` (HostName 100.89.99.65, Port 2221, User git,
+  `IdentityFile ~/.ssh/ed25519.lab-gitea`, IdentitiesOnly) and `Host github.com` (`IdentityFile ~/.ssh/ed25519.github`,
+  IdentitiesOnly). Desktop clone remotes: `origin` → `gitea-lab:admin/<repo>.git`,
+  `github` → `git@github.com:dandymi/<repo>.git` (colon form). Both `git push origin main` and
+  `git push github main` then work with no extra flags.
+
 - Verify post-push via API: Gitea `GET /api/v1/repos/admin/<repo>/commits?limit=1` with
-  `Authorization: token ***` GitHub `GET /repos/<owner>/<repo>/commits/main` with `Authorization: Bearer ***`
-- Agent containers don't need it: they use the gitconfig with `insteadOf` already set.
+  `Authorization: token <gitea_token>`; GitHub `GET /repos/dandymi/<repo>/commits/main` with `Authorization: Bearer <github_token>`.
+- Agent containers don't need any of this: they use the shared gitconfig with `insteadOf` already set.
 
 ## GitHub CLI: `gh` and `gh-nexi`
 
