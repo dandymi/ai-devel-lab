@@ -23,8 +23,8 @@ target = "vps-1"
 lab_root = "/opt/arch"
 domain = "lab.example.test"
 
-[blueprints.lab.modules.host]
-tool = "base"
+[blueprints.lab.modules."init-host"]
+tool = "baseline"
 
 [blueprints.lab.modules.stack]
 tool = "compose"
@@ -86,8 +86,8 @@ workdir = "/opt/arch"
 
 [blueprints.first]
 target = "vps-1"
-[blueprints.first.modules.host]
-tool = "base"
+[blueprints.first.modules."init-host"]
+tool = "baseline"
 [blueprints.first.modules.stack]
 tool = "compose"
 [blueprints.first.modules.network]
@@ -95,8 +95,8 @@ tool = "caddy"
 
 [blueprints.second]
 target = "vps-1"
-[blueprints.second.modules.host]
-tool = "base"
+[blueprints.second.modules."init-host"]
+tool = "baseline"
 [blueprints.second.modules.stack]
 tool = "compose"
 [blueprints.second.modules.network]
@@ -125,7 +125,7 @@ workdir = "/opt/arch"
 
 [blueprints.broken]
 target = "vps-1"
-[blueprints.broken.modules.host]
+[blueprints.broken.modules."init-host"]
 tool = "does-not-exist"
 
 [blueprints.ghost]
@@ -159,8 +159,8 @@ workdir = "/opt/arch"
 
 [blueprints.a]
 target = "vps-a"
-[blueprints.a.modules.host]
-tool = "base"
+[blueprints.a.modules."init-host"]
+tool = "baseline"
 [blueprints.a.modules.stack]
 tool = "compose"
 [blueprints.a.modules.network]
@@ -168,8 +168,8 @@ tool = "caddy"
 
 [blueprints.b]
 target = "vps-b"
-[blueprints.b.modules.host]
-tool = "base"
+[blueprints.b.modules."init-host"]
+tool = "baseline"
 [blueprints.b.modules.stack]
 tool = "compose"
 `,

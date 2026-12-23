@@ -45,14 +45,14 @@ describe("renderTemplate", () => {
     const context = buildContext({
       blueprint,
       options: {},
-      moduleId: "host",
-      toolId: "base",
+      moduleId: "init-host",
+      toolId: "baseline",
     });
     expect(renderTemplate("{{project_path}}", context)).toBe("/srv/lab/devel/workspace/myrepos/devera");
   });
 
   it("throws a typed error on missing variables", () => {
-    const context = buildContext({ blueprint, options: {}, moduleId: "host", toolId: "base" });
+    const context = buildContext({ blueprint, options: {}, moduleId: "init-host", toolId: "baseline" });
     expect(() => renderTemplate("{{nope}}", context)).toThrowError(LabError);
     try {
       renderTemplate("{{nope}}", context);

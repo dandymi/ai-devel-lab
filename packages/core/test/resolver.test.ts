@@ -15,7 +15,7 @@ const blueprintOf = (modules: Record<string, unknown>, vars: Record<string, stri
 
 const fullBlueprint = () =>
   blueprintOf({
-    host: { tool: "base" },
+    "init-host": { tool: "baseline" },
     stack: { tool: "compose" },
     network: { tool: "caddy" },
     "llm-provider": { tool: ["litellm", "router"] },
@@ -28,14 +28,14 @@ describe("resolveBlueprint", () => {
     expect(resolution.errors).toEqual([]);
     expect(resolution.warnings).toEqual([]);
     expect(resolution.modules.map((mod) => mod.id)).toEqual([
-      "host",
+      "init-host",
       "stack",
       "network",
       "llm-provider",
       "agents",
     ]);
     expect(resolution.tools.map((tool) => `${tool.module}/${tool.id}`)).toEqual([
-      "host/base",
+      "init-host/baseline",
       "stack/compose",
       "network/caddy",
       "llm-provider/litellm",
@@ -51,7 +51,7 @@ describe("resolveBlueprint", () => {
     const ok = resolveBlueprint(
       catalog,
       blueprintOf({
-        host: { tool: "base" },
+        "init-host": { tool: "baseline" },
         stack: { tool: "compose" },
         network: { tool: "caddy", options: { port: "8443", tls: "acme" } },
       }),
@@ -62,7 +62,7 @@ describe("resolveBlueprint", () => {
     const bad = resolveBlueprint(
       catalog,
       blueprintOf({
-        host: { tool: "base" },
+        "init-host": { tool: "baseline" },
         stack: { tool: "compose" },
         network: { tool: "caddy", options: { port: "abc", tls: "bogus", unknown_key: 1 } },
       }),
@@ -76,7 +76,7 @@ describe("resolveBlueprint", () => {
     const resolution = resolveBlueprint(
       catalog,
       blueprintOf({
-        host: { tool: "base" },
+        "init-host": { tool: "baseline" },
         stack: { tool: "compose" },
         network: { tool: ["caddy", "traefik"] },
         ghost: { tool: "x" },
@@ -87,14 +87,14 @@ describe("resolveBlueprint", () => {
 
     const unknownTool = resolveBlueprint(
       catalog,
-      blueprintOf({ host: { tool: "base" }, stack: { tool: "compose" }, network: { tool: "nginx" } }),
+      blueprintOf({ "init-host": { tool: "baseline" }, stack: { tool: "compose" }, network: { tool: "nginx" } }),
     );
     expect(unknownTool.errors.some((e) => e.includes('Unknown tool "nginx"'))).toBe(true);
   });
 
   it("requires mandatory modules", () => {
     const resolution = resolveBlueprint(catalog, blueprintOf({ network: { tool: "caddy" } }));
-    expect(resolution.errors.some((e) => e.includes('Required module "host" is missing'))).toBe(true);
+    expect(resolution.errors.some((e) => e.includes('Required module "init-host" is missing'))).toBe(true);
     expect(resolution.errors.some((e) => e.includes('Required module "stack" is missing'))).toBe(true);
   });
 
@@ -102,7 +102,7 @@ describe("resolveBlueprint", () => {
     const missingCapability = resolveBlueprint(
       catalog,
       blueprintOf({
-        host: { tool: "base" },
+        "init-host": { tool: "baseline" },
         stack: { tool: "compose" },
         network: { tool: "traefik" },
         "llm-provider": { tool: "litellm" },
@@ -114,7 +114,7 @@ describe("resolveBlueprint", () => {
     const noProxy = resolveBlueprint(
       catalog,
       blueprintOf({
-        host: { tool: "base" },
+        "init-host": { tool: "baseline" },
         stack: { tool: "compose" },
         "llm-provider": { tool: "litellm" },
       }),
@@ -124,7 +124,7 @@ describe("resolveBlueprint", () => {
     const optional = resolveBlueprint(
       catalog,
       blueprintOf({
-        host: { tool: "base" },
+        "init-host": { tool: "baseline" },
         stack: { tool: "compose" },
         agents: { tool: "hermes" },
       }),
@@ -139,7 +139,7 @@ describe("resolveBlueprint", () => {
     const resolution = resolveBlueprint(
       catalog,
       blueprintOf({
-        host: { tool: "base" },
+        "init-host": { tool: "baseline" },
         stack: { tool: "compose" },
         network: { tool: "traefik" },
         agents: { tool: "hermes" },
@@ -163,12 +163,12 @@ describe("resolveBlueprint", () => {
     const resolution = resolveBlueprint(
       reordered,
       blueprintOf({
-        host: { tool: "base" },
+        "init-host": { tool: "baseline" },
         stack: { tool: "compose" },
         network: { tool: "caddy" },
       }),
     );
     expect(resolution.errors).toEqual([]);
-    expect(resolution.modules.map((mod) => mod.id)).toEqual(["host", "stack", "network"]);
+    expect(resolution.modules.map((mod) => mod.id)).toEqual(["init-host", "stack", "network"]);
   });
 });

@@ -39,23 +39,23 @@ export async function makeCatalog(fixture: CatalogFixture): Promise<Catalog & { 
 export function baseFixture(): CatalogFixture {
   return {
     modules: {
-      host: {
+      "init-host": {
         module: {
-          id: "host",
-          name: "Host",
-          description: "Host",
+          id: "init-host",
+          name: "Init host",
+          description: "Server prerequisites",
           priority: 10,
           lifecycle: true,
           optional: false,
         },
         tools: [
           {
-            id: "base",
-            module: "host",
-            name: "Base",
+            id: "baseline",
+            module: "init-host",
+            name: "Baseline",
             description: "Host baseline",
             actions: {
-              install: [{ run: "echo host-{{lab_root}}" }],
+              install: [{ run: "echo init-host-{{lab_root}}" }],
               verify: [{ cmd: "true" }],
             },
           },
@@ -69,7 +69,7 @@ export function baseFixture(): CatalogFixture {
           priority: 20,
           lifecycle: true,
           optional: false,
-          requires: ["host"],
+          requires: ["init-host"],
         },
         tools: [
           {
@@ -77,7 +77,7 @@ export function baseFixture(): CatalogFixture {
             module: "stack",
             name: "Compose",
             description: "Compose stack",
-            requires: [{ module: "host", tool: "base" }],
+            requires: [{ module: "init-host", tool: "baseline" }],
             actions: {
               install: [{ run: "echo stack" }],
               verify: [{ cmd: "true" }],
