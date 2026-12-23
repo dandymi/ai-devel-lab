@@ -1,0 +1,27 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: baseline
+module: init-host
+name: Host baseline
+description: 'Host prerequisites: lab directories, Docker engine, UFW/Tailscale when in scope and the agent CLI tool belt (legacy step 01); publishes AGENT-CLI-TOOLS.md to the workspace.'
+tags:
+- host
+- init-host
+- agent-tools
+- legacy-script
+legacyStep: '01'
+provides:
+- init-host.baseline
+resources:
+  ramMb: 0
+  diskGb: 0
+actions:
+  install:
+  - run: cd "{{project_path}}" && . ./.env && bash scripts/01-initial-config.sh
+  - render:
+      template: init-host/agent-cli-tools.md
+      dest: "{{lab_root}}/devel/workspace/AGENT-CLI-TOOLS.md"
+      mode: "644"
+  verify:
+  - cmd: docker info >/dev/null 2>&1
+  - cmd: test -d "{{lab_root}}"
+  - cmd: command -v rg >/dev/null && command -v jq >/dev/null && command -v fd >/dev/null && command -v bat >/dev/null

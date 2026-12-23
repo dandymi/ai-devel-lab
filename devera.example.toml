@@ -23,7 +23,7 @@ target = "vps-1"
 lab_root = "/opt/arch"
 domain = "lab.example.test"
 
-[blueprints.lab.modules.host]
+[blueprints.lab.modules.init-host]
 tool = "baseline"
 
 [blueprints.lab.modules.stack]

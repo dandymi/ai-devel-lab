@@ -92,7 +92,7 @@ describe("importLegacy", () => {
     expect(result.blueprint.target).toBe("srv1619230");
 
     const modules = result.blueprint.modules;
-    expect(modules.host?.tool).toBe("baseline");
+    expect(modules["init-host"]?.tool).toBe("baseline");
     expect(modules.network?.tool).toBe("caddy");
     expect(modules.llm?.tool).toEqual(["litellm", "freellmapi"]);
     expect(modules.agents?.tool).toEqual(["dev", "hermes", "opencode", "pi", "codex", "multica"]);
@@ -105,7 +105,7 @@ describe("importLegacy", () => {
     // state seeded from legacy steps 01, 02, 10, 11
     expect(result.state).toBeDefined();
     const seeded = Object.keys(result.state!.tools).sort();
-    expect(seeded).toContain("host/baseline");
+    expect(seeded).toContain("init-host/baseline");
     expect(seeded).toContain("stack/compose-stack");
     expect(seeded).toContain("network/caddy");
     expect(seeded).toContain("llm/litellm");

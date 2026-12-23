@@ -5,6 +5,21 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
 
 ## [Unreleased]
 
+### Changed — init-host module and agent CLI tool belt
+
+- Catalog module `host` renamed to **`init-host`** (module id, blueprint key, legacy selection,
+  `stack` requirement, example TOML, docs, legacy `modules.conf`/`docs/MODULES.md`).
+- Step 01 (`scripts/01-initial-config.sh`) now installs an **agent CLI tool belt** on the host —
+  `fd-find`, `bat`, `yq`, `shellcheck`, `fzf`, `zoxide`, `direnv`, `git-delta`, `sqlite3`, `just`,
+  `hyperfine`, `gh`, `pipx` (plus `build-essential`/`pkg-config`) — overridable with
+  `AGENT_CLI_PACKAGES` in `.env`; each package is installed individually with a warning if
+  unavailable; `fd`/`bat` symlinks created for Debian's `fdfind`/`batcat`; `uv` installed
+  system-wide in `/usr/local/bin`.
+- New catalog asset `init-host/agent-cli-tools.md`: rendered by `init-host/baseline` and copied by
+  step 01 to `$LAB_ROOT/devel/workspace/AGENT-CLI-TOOLS.md`, so every agent installed later knows
+  which CLI tools exist and when to prefer them (`rg` over `grep`, `fd` over `find`, `jq`/`yq`,
+  `gh`, `uv`, …). `init-host/baseline` verify checks `rg`, `jq`, `fd`, `bat`.
+
 ### Added
 
 - **INSTALL.md**: installation and source-build guide (requirements, pnpm commands, run from source CLI/web/desktop, electron-builder packaging for AppImage/deb/rpm/exe/dmg, release workflow, package install and uninstall, troubleshooting).

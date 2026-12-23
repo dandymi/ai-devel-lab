@@ -157,7 +157,7 @@ Modules are declared in `config/modules.conf` (`name|priority|dependencies|steps
 see [`docs/MODULES.md`](docs/MODULES.md). `apply` walks the modules in priority order,
 respects dependencies and skips what is already in place.
 
-- **Modules**: the architecture is split into conceptual modules (`host`, `stack`, `configure`,
+- **Modules**: the architecture is split into conceptual modules (`init-host`, `stack`, `configure`,
   `network`, `data`, `llm`, `git`, `agents`, `security`, `monitoring`, `knowledge`, `ci`,
   `ide`, `backup`, `updates`), each with priority and dependencies, manageable individually
   (`devera module <name> ...`) or in sequence (`devera apply`).

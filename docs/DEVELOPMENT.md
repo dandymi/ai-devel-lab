@@ -120,6 +120,30 @@ pnpm --filter @devera/desktop start              # desktop edition (Electron)
   electron-updater is CommonJS: loaded via dynamic `import()` and `default.autoUpdater`.
   If the Electron binary is missing: `node apps/desktop/node_modules/electron/install.js`.
 
+### Agent CLI tool belt (module `init-host`, tool `baseline`)
+
+Step 01 (`scripts/01-initial-config.sh`, wrapped by `init-host/baseline`) installs, next to the
+base host packages, a CLI tool belt for the AI agents running on the server:
+
+| Category | Packages (apt) |
+|---|---|
+| Search / navigate | `ripgrep` (`rg`), `fd-find` (`fd` via `/usr/local/bin` symlink), `fzf`, `tree`, `zoxide` |
+| Read / parse | `bat` (`bat` symlink — Debian ships `batcat`), `jq`, `yq`, `sqlite3`, `shellcheck` |
+| Git / GitHub / build | `git`, `git-delta` (`delta`), `gh`, `just`, `hyperfine`, `direnv`, `tmux`, `htop`, `rsync`, `zip`, `unzip`, `curl`, `wget`, `build-essential`, `pkg-config` |
+| Python | `python3`, `python3-venv`, `pipx`, `uv` (system-wide, `UV_INSTALL_DIR=/usr/local/bin`) |
+
+- The list is parameterized in `.env` as `AGENT_CLI_PACKAGES` (space-separated apt packages;
+  default in `config/config.example.env`, schema in `config/config.schema.conf`). Each package is
+  installed on its own, so a package missing from the distribution only logs a warning.
+- **Agents are made aware of the tools** through `AGENT-CLI-TOOLS.md` in the shared workspace
+  (`$LAB_ROOT/devel/workspace/AGENT-CLI-TOOLS.md`, next to `AGENTS.md`): the single source is the
+  catalog asset `packages/catalog/assets/init-host/agent-cli-tools.md`, rendered by the
+  `init-host/baseline` tool (render action) and copied by legacy step 01
+  (`publish_agent_tool_notes`). When setting up a new agent, point its instructions at that file.
+- `init-host/baseline` verify checks: Docker reachable, `$LAB_ROOT` present, `rg`/`jq`/`fd`/`bat`
+  on PATH.
+- The module was renamed from `host` to `init-host` (id and blueprint key); `stack` requires it.
+
 ### Packaging native artifacts (electron-builder)
 
 ```bash
@@ -170,7 +194,7 @@ target = "vps-1"
 lab_root = "/opt/arch"
 domain = "lab.example.test"
 
-[blueprints.lab.modules.host]
+[blueprints.lab.modules.init-host]
 tool = "baseline"
 
 [blueprints.lab.modules.network]

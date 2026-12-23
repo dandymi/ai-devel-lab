@@ -13,6 +13,8 @@
 # - Prepares directory structure
 # - Configures UFW firewall
 # - Checks Tailscale (only if NETWORK_MODE=tailscale; direct network supported)
+# - Installs the agent CLI tool belt (rg, fd, bat, jq, yq, gh, fzf, zoxide, delta, ...)
+# - Publishes AGENT-CLI-TOOLS.md to the shared workspace (agents read it)
 # ============================================================================
 
 set -euo pipefail
@@ -111,12 +113,16 @@ setup_docker_user() {
     fi
 }
 
-# Install system dependencies
+# Agent CLI tool belt installed on the host for the AI agents (apt packages).
+# Override with AGENT_CLI_PACKAGES in .env (space-separated list).
+DEFAULT_AGENT_CLI_PACKAGES="fd-find bat yq shellcheck fzf zoxide direnv git-delta sqlite3 just hyperfine gh pipx"
+
+# Install system dependencies (host base + agent CLI tool belt)
 install_dependencies() {
     log_info "Updating packages and installing dependencies..."
-    
+
     apt-get update -qq
-    
+
     local packages=(
         "curl"
         "wget"
@@ -137,27 +143,71 @@ install_dependencies() {
         "ca-certificates"
         "apt-transport-https"
         "software-properties-common"
+        "build-essential"
+        "pkg-config"
     )
-    
-    # Install UV for Python
-    if ! command -v uv &> /dev/null; then
-        log_info "Installing UV..."
-        curl -LsSf https://astral.sh/uv/install.sh | sh
-        echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+
+    # Install uv for Python, system-wide so every user/agent finds it
+    if ! command -v uv >/dev/null 2>&1; then
+        log_info "Installing uv into /usr/local/bin..."
+        curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh ||
+            log_warn "uv installation failed; retry: curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh"
     fi
-    
+
     # Install JDK for Java
-    if ! command -v java &> /dev/null; then
+    if ! command -v java >/dev/null 2>&1; then
         log_info "Installing OpenJDK 17..."
         apt-get install -y -qq openjdk-17-jdk
     fi
-    
-    # Install the packages
+
+    # Install the base packages
     apt-get install -y -qq "${packages[@]}" 2>/dev/null || {
-        log_warn "Some packages may not have been installed"
+        log_warn "Some base packages may not have been installed"
     }
-    
+
+    # Agent CLI tool belt: install each package on its own so a package missing from
+    # this distribution only produces a warning instead of failing the whole step.
+    local agent_packages=()
+    read -r -a agent_packages <<< "${AGENT_CLI_PACKAGES:-$DEFAULT_AGENT_CLI_PACKAGES}"
+    local missing=()
+    local pkg
+    for pkg in "${agent_packages[@]}"; do
+        if dpkg -s "$pkg" >/dev/null 2>&1; then
+            continue
+        fi
+        if ! apt-get install -y -qq "$pkg" >/dev/null 2>&1; then
+            missing+=("$pkg")
+        fi
+    done
+    if [ "${#missing[@]}" -gt 0 ]; then
+        log_warn "Not available on this distribution: ${missing[*]}"
+    else
+        log_info "Agent CLI tools installed (${agent_packages[*]})"
+    fi
+
+    # Debian renames two binaries: expose the names agents expect
+    if command -v fdfind >/dev/null 2>&1 && ! command -v fd >/dev/null 2>&1; then
+        ln -sf "$(command -v fdfind)" /usr/local/bin/fd
+    fi
+    if command -v batcat >/dev/null 2>&1 && ! command -v bat >/dev/null 2>&1; then
+        ln -sf "$(command -v batcat)" /usr/local/bin/bat
+    fi
+
     log_info "Dependencies installed"
+}
+
+# Publish the agent CLI tools reference into the shared workspace so every agent
+# working there knows which tools are available (single source: the catalog asset).
+publish_agent_tool_notes() {
+    local source="$PROJECT_PATH/packages/catalog/assets/init-host/agent-cli-tools.md"
+    local workspace="${WORKSPACE_PATH:-$LAB_ROOT/devel/workspace}"
+    if [ -f "$source" ]; then
+        mkdir -p "$workspace"
+        install -m 644 "$source" "$workspace/AGENT-CLI-TOOLS.md"
+        log_info "Agent CLI tools reference published: $workspace/AGENT-CLI-TOOLS.md"
+    else
+        log_warn "Agent CLI tools reference not found at $source (skipped)"
+    fi
 }
 
 # Prepare directory structure
@@ -274,6 +324,7 @@ main() {
     setup_docker_user
     install_dependencies
     setup_directories
+    publish_agent_tool_notes
     setup_firewall
     check_tailscale
     setup_desec

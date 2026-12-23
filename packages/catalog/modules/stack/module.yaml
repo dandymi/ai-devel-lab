@@ -5,5 +5,5 @@ priority: 20
 lifecycle: true
 optional: false
 requires:
-- host
+- init-host
 description: 'Project compose stack: networks, bind mounts, deploy.'

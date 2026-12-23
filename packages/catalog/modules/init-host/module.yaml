@@ -1,0 +1,7 @@
+# devera catalog — module manifest (schema: ModuleManifestSchema)
+id: init-host
+name: Init host
+priority: 10
+lifecycle: true
+optional: false
+description: 'Server prerequisites: directories, Docker engine, networking, agent CLI tool belt.'

@@ -16,6 +16,7 @@ describe("reference catalog", () => {
     const catalog = await loadCatalog();
     const toolIds = (moduleId: string) => [...(catalog.modules.get(moduleId)?.tools.keys() ?? [])].sort();
 
+    expect(toolIds("init-host")).toEqual(["baseline"]);
     expect(toolIds("network")).toEqual(["caddy"]);
     expect(toolIds("llm")).toEqual(["freellmapi", "litellm"]);
     expect(toolIds("git")).toEqual(["gitea"]);
@@ -27,7 +28,7 @@ describe("reference catalog", () => {
 
   it("marks lifecycle modules as mandatory and single-tool", async () => {
     const catalog = await loadCatalog();
-    for (const id of ["host", "stack", "configure"]) {
+    for (const id of ["init-host", "stack", "configure"]) {
       const mod = catalog.modules.get(id);
       expect(mod?.lifecycle).toBe(true);
       expect(mod?.optional).toBe(false);

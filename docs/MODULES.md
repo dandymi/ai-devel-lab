@@ -13,8 +13,8 @@ name|priority|dependencies|steps|services|description
 
 | Module | Priority | Depends on | Steps | Services | Description |
 |---|---:|---|---|---|---|
-| `host` | 10 | — | 01 | — | Host: OS prerequisites, docker user, directories, UFW, Tailscale |
-| `stack` | 20 | host | 02 | — | Stack: docker-compose, networks, Caddy/TLS, secrets, deploy |
+| `init-host` | 10 | — | 01 | — | Init host: OS prerequisites, docker user, directories, UFW, Tailscale, agent CLI tool belt |
+| `stack` | 20 | init-host | 02 | — | Stack: docker-compose, networks, secrets, deploy |
 | `configure` | 30 | stack | 03 | — | Post-deploy configuration (git, networks, LLM, Vault, Gitea, Tailscale) |
 | `network` | 40 | configure | — | `caddy` | Web frontdoor and TLS certificates |
 | `data` | 45 | configure | — | `db-postgres`, `multica-db` | Shared databases |
@@ -44,7 +44,7 @@ devera modules
 devera module git status
 
 # runs a module separately (checks dependencies, runs missing steps, starts services)
-devera module host apply
+devera module init-host apply
 devera module llm apply --force     # also re-runs steps already marked done
 
 # separate management of the module's services (docker compose on the server)

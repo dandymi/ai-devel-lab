@@ -106,7 +106,7 @@ export function importLegacy(options: LegacyImportOptions): LegacyImportResult {
 
   // Reference stack of the legacy lab
   const legacySelection: Record<string, string | string[]> = {
-    host: "baseline",
+    "init-host": "baseline",
     stack: "compose-stack",
     configure: "post-setup",
     network: "caddy",
