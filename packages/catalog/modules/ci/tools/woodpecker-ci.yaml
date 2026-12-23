@@ -1,0 +1,62 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: woodpecker-ci
+module: ci
+name: Woodpecker CI
+description: Woodpecker CI (Apache-2.0, community fork of Drone) — lightweight server + agent, every pipeline step runs in a container; connects to GitHub/GitLab/Gitea/Forgejo via OAuth.
+tags:
+- ci
+- ci-server
+- woodpecker
+provides:
+- ci.server
+- ci.pipelines
+- ci.runner
+services:
+- woodpecker-server
+- woodpecker-agent
+requires:
+- module: git
+  optional: true
+  reason: pipelines are triggered from the forge (Gitea/Forgejo/GitLab/GitHub)
+resources:
+  ramMb: 256
+  diskGb: 1
+  imageGb: 0.2
+options:
+- key: port
+  type: int
+  default: 8010
+  description: Host port (127.0.0.1) mapped to the Woodpecker server UI/API
+actions:
+  install:
+  - run: |
+      mkdir -p "{{lab_root}}/ci/woodpecker"
+      if [ ! -f "{{lab_root}}/ci/woodpecker/woodpecker.env" ]; then
+        printf '%s\n' \
+          "WOODPECKER_AGENT_SECRET=$(openssl rand -hex 16)" \
+          "WOODPECKER_HOST=http://localhost:{{port}}" \
+          "WOODPECKER_OPEN=false" \
+          "# Fill your forge OAuth app and restart the server:" \
+          "# WOODPECKER_GITEA=true" \
+          "# WOODPECKER_GITEA_URL=http://gitea:3000" \
+          "# WOODPECKER_GITEA_CLIENT=<client-id>" \
+          "# WOODPECKER_GITEA_SECRET=<client-secret>" > "{{lab_root}}/ci/woodpecker/woodpecker.env"
+        chmod 600 "{{lab_root}}/ci/woodpecker/woodpecker.env"
+      fi
+  - render:
+      template: ci/woodpecker-compose.yml.tpl
+      dest: "{{lab_root}}/ci/woodpecker/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/ci/woodpecker/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/ci/woodpecker/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/ci/woodpecker/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect woodpecker-server | grep -q '\"Running\": true'"
+  - cmd: "docker inspect woodpecker-agent | grep -q '\"Running\": true'"
+  - http:
+      url: "http://127.0.0.1:{{port}}/"
+      expect: 200
+      timeoutSec: 60
+  remove:
+  - run: docker compose -f "{{lab_root}}/ci/woodpecker/docker-compose.yml" down

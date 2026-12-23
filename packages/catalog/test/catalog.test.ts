@@ -7,7 +7,7 @@ import { CatalogError, loadCatalog, validateCatalog } from "../src/index.js";
 describe("reference catalog", () => {
   it("loads and validates without errors", async () => {
     const catalog = await loadCatalog();
-    expect(catalog.modules.size).toBeGreaterThanOrEqual(17);
+    expect(catalog.modules.size).toBeGreaterThanOrEqual(16);
     const errors = validateCatalog(catalog);
     expect(errors).toEqual([]);
   });
@@ -53,6 +53,16 @@ describe("reference catalog", () => {
       "vaultwarden",
     ]);
     expect(toolIds("ide")).toEqual(["openchamber", "paseo", "vscode-remote"]);
+    expect(toolIds("ci")).toEqual([
+      "act-runner",
+      "forgejo-runner",
+      "gitea-actions",
+      "github-actions-runner",
+      "gitlab-ci",
+      "jenkins",
+      "woodpecker-ci",
+    ]);
+    expect(catalog.modules.has("ci-runner")).toBe(false);
     expect(toolIds("backup")).toEqual(["restic-backup"]);
     expect(toolIds("updates")).toEqual(["builtin-updates"]);
   });
@@ -192,5 +202,30 @@ describe("catalog loading errors", () => {
     expect(swarm?.provides).toContain("security.swarm-secrets");
     expect(swarm?.options.find((option) => option.key === "advertise_addr")).toBeDefined();
     expect(swarm?.actions.install.some((action) => "render" in action)).toBe(true);
+  });
+
+  it("unifies pipelines, runners and CI servers in the single ci module", async () => {
+    const catalog = await loadCatalog();
+    const ci = catalog.modules.get("ci");
+    expect(ci?.multiple).toBe(true);
+    for (const toolId of [
+      "gitea-actions",
+      "act-runner",
+      "forgejo-runner",
+      "gitlab-ci",
+      "github-actions-runner",
+    ]) {
+      const tool = ci?.tools.get(toolId);
+      expect(tool, `ci/${toolId}`).toBeDefined();
+      expect(tool?.provides.length).toBeGreaterThan(0);
+      expect(tool?.provides.some((cap) => ["ci.pipelines", "ci.runner", "ci.server"].includes(cap))).toBe(
+        true,
+      );
+    }
+    expect(ci?.tools.get("jenkins")?.provides).toContain("ci.server");
+    expect(ci?.tools.get("gitlab-ci")?.provides).toContain("ci.runner");
+    expect(ci?.tools.get("woodpecker-ci")?.provides).toEqual(
+      expect.arrayContaining(["ci.server", "ci.pipelines", "ci.runner"]),
+    );
   });
 });

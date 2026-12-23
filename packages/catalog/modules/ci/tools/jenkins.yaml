@@ -1,0 +1,45 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: jenkins
+module: ci
+name: Jenkins
+description: Jenkins LTS controller (MIT, Jenkinsfile pipelines, huge plugin ecosystem) with docker.sock for container agents; setup wizard on first login (initialAdminPassword in jenkins_home/secrets).
+tags:
+- ci
+- ci-server
+- jenkins
+provides:
+- ci.server
+- ci.pipelines
+services:
+- jenkins
+resources:
+  ramMb: 1024
+  diskGb: 5
+  imageGb: 0.6
+options:
+- key: port
+  type: int
+  default: 8088
+  description: Host port (127.0.0.1) mapped to the Jenkins UI
+- key: agent_port
+  type: int
+  default: 50000
+  description: Host port (127.0.0.1) mapped to Jenkins inbound agents
+actions:
+  install:
+  - render:
+      template: ci/jenkins-compose.yml.tpl
+      dest: "{{lab_root}}/ci/jenkins/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/ci/jenkins/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/ci/jenkins/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/ci/jenkins/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect jenkins | grep -q '\"Running\": true'"
+  - http:
+      url: "http://127.0.0.1:{{port}}/login"
+      expect: 200
+      timeoutSec: 120
+  remove:
+  - run: docker compose -f "{{lab_root}}/ci/jenkins/docker-compose.yml" down

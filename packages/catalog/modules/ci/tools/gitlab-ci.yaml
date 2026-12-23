@@ -1,0 +1,47 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: gitlab-ci
+module: ci
+name: GitLab CI runner
+description: GitLab Runner (MIT) with docker executor for .gitlab-ci.yml pipelines; registers against a GitLab instance with a runner authentication token, then runs jobs in fresh containers.
+tags:
+- ci
+- ci-runner
+- gitlab
+provides:
+- ci.runner
+services:
+- gitlab-runner
+requires:
+- module: git
+  tool: gitlab
+  optional: true
+  reason: executes the CI jobs of a GitLab instance (self-hosted CE or gitlab.com)
+resources:
+  ramMb: 150
+  diskGb: 0.5
+  imageGb: 0.1
+options:
+- key: gitlab_url
+  type: string
+  default: http://gitlab
+  description: Reachable GitLab URL (http://gitlab on the same lab network, or https://gitlab.com)
+- key: runner_token
+  type: string
+  default: REPLACE_ME
+  description: Runner authentication token (GitLab > Settings > CI/CD > Runners > New runner); do not commit it — keep devera.toml private
+actions:
+  install:
+  - render:
+      template: ci/gitlab-runner-compose.yml.tpl
+      dest: "{{lab_root}}/ci/gitlab-runner/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/ci/gitlab-runner/docker-compose.yml" run --rm --entrypoint gitlab-runner gitlab-runner register --non-interactive --url "{{gitlab_url}}" --token "{{runner_token}}" --executor docker --docker-image "docker:27" --docker-volumes /var/run/docker.sock:/var/run/docker.sock --description devera-runner
+  - run: docker compose -f "{{lab_root}}/ci/gitlab-runner/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/ci/gitlab-runner/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/ci/gitlab-runner/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect gitlab-runner | grep -q '\"Running\": true'"
+  - cmd: test -f "{{lab_root}}/ci/gitlab-runner/config/config.toml"
+  remove:
+  - run: docker compose -f "{{lab_root}}/ci/gitlab-runner/docker-compose.yml" down

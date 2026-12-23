@@ -25,8 +25,7 @@ name|priority|dependencies|steps|services|description
 | `monitoring` | 90 | configure | — | `portainer` | Container monitoring (Portainer) |
 | `observability` | 95 | configure | 10 | — | Prometheus, Grafana, Loki, Alloy, node-exporter, cAdvisor |
 | `knowledge` | 100 | git, agents | 06 | — | Shared knowledge between agents |
-| `ci` | 110 | git | 07 | — | CI/CD pipelines (workflows) |
-| `ci-runner` | 115 | ci | 11 | — | Gitea Actions runner (act_runner) |
+| `ci` | 110 | git | 07,11 | `act-runner` | CI/CD: pipelines, runners and CI servers (v2 multi-tool) |
 | `ide` | 120 | agents | 09 | — | Remote IDE/ADE access |
 | `backup` | 130 | configure | 05 | — | Backup and restore |
 | `updates` | 140 | configure | 04 | — | Stack and tool updates |

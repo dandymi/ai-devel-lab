@@ -4,4 +4,5 @@ name: CI/CD
 priority: 110
 requires:
 - git
-description: CI/CD pipeline definition and workflows.
+multiple: true
+description: 'CI/CD: pipeline definitions, runners and CI servers (Gitea/Forgejo Actions, GitLab CI runner, GitHub Actions runner, Jenkins, Woodpecker). Multi-tool: every tool must be selected explicitly.'

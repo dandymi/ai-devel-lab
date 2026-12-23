@@ -23,7 +23,7 @@ with tenants/roles; the tool manages your own servers.
 
 | Concept | Meaning |
 |---|---|
-| **Module (slot)** | A capability of the architecture. Same modules as today: lifecycle (`host`, `stack`, `configure`) + services (`network`, `data`, `llm-provider`, `git`, `agents`, `security`, `observability`, `monitoring`, `knowledge`, `ci`, `ci-runner`, `ide`, `backup`, `updates`). |
+| **Module (slot)** | A capability of the architecture. Same modules as today: lifecycle (`host`, `stack`, `configure`) + services (`network`, `data`, `llm-provider`, `git`, `agents`, `security`, `observability`, `monitoring`, `knowledge`, `ci`, `ide`, `backup`, `updates`). |
 | **Tool** | A concrete implementation that fills a module (e.g. module `network` → tools `caddy`, `traefik`, `nginx-proxy-manager`). Defined by a declarative manifest. |
 | **Catalog** | Versioned library of modules + tools (YAML manifests + assets: compose fragments, templates, scripts) shipped with the app. Users may add local catalog entries. |
 | **Blueprint** | Per-server selection: which tool (with options) for each module. A small YAML file, the single source of truth; committable to git. |
@@ -152,7 +152,7 @@ devera/
 1. **Targets** — add a server (SSH key, host, port, optionally tailnet), test connection, list all servers.
 2. **Architecture composer** — one card per module; a selector lists the module's tools with
    description, requirements, alternatives; preset templates (Minimal, Full AI lab, Custom);
-   live dependency validation (e.g. `ci-runner/gitea-actions` requires `git/gitea`) and
+   live dependency validation (e.g. `ci/act-runner` requires `git/gitea`) and
    resource estimate (RAM/disk) from the manifests.
 3. **Plan** — diff of what will change on the target (create/update/remove steps), dry-run.
 4. **Apply** — progress per step with streamed logs; post-checks; report of what changed.
@@ -175,7 +175,7 @@ candidates are added over time. The user picks among tools they know.
 | `observability` | Prometheus + Grafana + Loki + Alloy | Netdata, Uptime Kuma, none |
 | `monitoring` | Portainer | Dockge, Komodo, none |
 | `knowledge` | shared knowledge sync (Hindsight) | Obsidian-git, Wiki.js, none |
-| `ci` / `ci-runner` | Gitea Actions + act_runner | GitHub Actions (external), none |
+| `ci` | Gitea Actions + act_runner (unified ci + ci-runner) | implemented: Forgejo Runner, GitLab Runner, GitHub Actions runner, Jenkins, Woodpecker CI |
 | `backup` | restic → pCloud | restic → S3, rsync → NAS, none |
 | `updates` | update-check + update-tools | built-in only |
 | `host` | UFW, Docker, Tailscale | direct SSH (no Tailscale) |

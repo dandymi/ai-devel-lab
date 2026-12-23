@@ -1,0 +1,45 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: github-actions-runner
+module: ci
+name: GitHub Actions runner
+description: GitHub Actions self-hosted runner (MIT) executing workflows of a GitHub repository/organisation; registration token expires (~1h), re-apply with a fresh token to re-register.
+tags:
+- ci
+- ci-runner
+- github-actions
+provides:
+- ci.runner
+services:
+- github-runner
+requires:
+- module: git
+  tool: external
+  optional: true
+  reason: runs GitHub Actions workflows for a repository hosted on GitHub
+resources:
+  ramMb: 200
+  diskGb: 1
+  imageGb: 0.7
+options:
+- key: repo_url
+  type: string
+  default: https://github.com/OWNER/REPO
+  description: Repository or organisation URL on GitHub
+- key: runner_token
+  type: string
+  default: REPLACE_ME
+  description: Runner registration token (repo/org Settings > Actions > Runners); short-lived — keep devera.toml private
+actions:
+  install:
+  - render:
+      template: ci/github-runner-compose.yml.tpl
+      dest: "{{lab_root}}/ci/github-runner/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/ci/github-runner/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/ci/github-runner/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/ci/github-runner/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect github-runner | grep -q '\"Running\": true'"
+  remove:
+  - run: docker compose -f "{{lab_root}}/ci/github-runner/docker-compose.yml" down

@@ -1,7 +1,0 @@
-# devera catalog — module manifest (schema: ModuleManifestSchema)
-id: ci-runner
-name: CI runner
-priority: 115
-requires:
-- ci
-description: Self-hosted CI runner.

@@ -110,7 +110,7 @@ describe("importLegacy", () => {
     expect(seeded).toContain("network/caddy");
     expect(seeded).toContain("llm-provider/litellm");
     expect(seeded).toContain("observability/observability-stack");
-    expect(seeded).toContain("ci-runner/act-runner");
+    expect(seeded).toContain("ci/act-runner");
     expect(seeded).not.toContain("backup/restic-backup");
     expect(result.state!.tools["network/caddy"]).toMatchObject({
       module: "network",

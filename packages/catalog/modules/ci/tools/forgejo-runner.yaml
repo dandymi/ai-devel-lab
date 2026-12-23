@@ -1,0 +1,47 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: forgejo-runner
+module: ci
+name: Forgejo Actions runner
+description: Forgejo Runner (act-based, Docker jobs) for Forgejo Actions workflows; registers with an instance registration token and runs the daemon container.
+tags:
+- ci
+- ci-runner
+- forgejo
+provides:
+- ci.runner
+services:
+- forgejo-runner
+requires:
+- module: git
+  tool: forgejo
+  optional: true
+  reason: executes Forgejo Actions workflows of a Forgejo instance
+resources:
+  ramMb: 200
+  diskGb: 0.5
+  imageGb: 0.15
+options:
+- key: instance_url
+  type: string
+  default: http://forgejo:3000
+  description: Reachable Forgejo URL (for Gitea use act-runner)
+- key: registration_token
+  type: string
+  default: REPLACE_ME
+  description: Forgejo runner registration token (Site administration > Actions > Runners); keep devera.toml private
+actions:
+  install:
+  - render:
+      template: ci/forgejo-runner-compose.yml.tpl
+      dest: "{{lab_root}}/ci/forgejo-runner/docker-compose.yml"
+      mode: "644"
+  - run: docker run --rm -w /data -v "{{lab_root}}/ci/forgejo-runner:/data" code.forgejo.org/forgejo/runner:9 forgejo-runner register --no-interactive --instance "{{instance_url}}" --token "{{registration_token}}" --name devera-runner
+  - run: docker compose -f "{{lab_root}}/ci/forgejo-runner/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/ci/forgejo-runner/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/ci/forgejo-runner/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect forgejo-runner | grep -q '\"Running\": true'"
+  - cmd: test -f "{{lab_root}}/ci/forgejo-runner/config.yml"
+  remove:
+  - run: docker compose -f "{{lab_root}}/ci/forgejo-runner/docker-compose.yml" down

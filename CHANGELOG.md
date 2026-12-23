@@ -38,6 +38,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
   the user, adds it to `docker` and `sudo` groups) and reports passwordless-sudo status;
   `init-host/baseline` verify checks Docker, Compose, sudo access, `rg`/`jq`/`fd`/`bat`.
 
+### Changed — unified `ci` module (ci + ci-runner) with CI servers and runners
+
+- **Merged modules**: `ci-runner` is gone; `ci` (priority 110, requires `git`, multi-tool) now holds
+  pipeline definitions, runners and CI servers. `import-legacy` maps to
+  `ci: ["gitea-actions", "act-runner"]`; legacy `config/modules.conf` mirrors the merge (steps 07,11).
+- **New CI tools**: `jenkins` (LTS controller, port 8088/50000), `gitlab-ci` (GitLab Runner with
+  docker executor), `forgejo-runner`, `github-actions-runner`, `woodpecker-ci` (server + agent) next
+  to `gitea-actions` and `act-runner` (7 tools). Compose fragments under `assets/ci/*.tpl`; tokens
+  (`runner_token`, `registration_token`) are options; Woodpecker generates `woodpecker.env` with a
+  random agent secret and OAuth placeholders.
+- Catalog: 16 modules, 54 tools; tests 71 (catalog 12, shared 14, core 39, server 6).
+
 ### Changed — explicit agent selection, wider agent and secrets libraries
 
 - **`agents`**: multi-tool module with explicit per-agent selection — no implicit default; schema

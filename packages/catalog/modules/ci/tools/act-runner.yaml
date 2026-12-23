@@ -1,10 +1,13 @@
 # devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
 id: act-runner
-module: ci-runner
+module: ci
 name: Gitea Actions runner
-description: Self-hosted Gitea Actions runner (act_runner) in the ci stack (legacy step 11).
+description: Self-hosted Actions runner (act_runner) for Gitea and Forgejo running in the ci stack (legacy step 11).
 tags:
+- ci
 - ci-runner
+- gitea
+- forgejo
 legacyStep: '11'
 provides:
 - ci.runner

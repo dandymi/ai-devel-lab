@@ -231,6 +231,29 @@ Verify checks the container plus API endpoints (`/v1/sys/health` initialized, `/
 `/api/status`). `docker-swarm-secrets` verify uses `docker info --format '{{.Swarm.LocalNodeState}}'`
 — the Go template braces are safe because Devera placeholders must start with a letter/underscore.
 
+### CI/CD — unified `ci` module: pipelines, runners and servers
+
+`ci` and `ci-runner` are now a **single multi-tool module** (`ci`, priority 110, requires `git`):
+pipeline definitions, runners and standalone CI servers belong to the same capability and are
+selected explicitly (multi-tool rule: no implicit default). `ci-runner` no longer exists in the
+catalog; `import-legacy` maps the legacy stack to `ci: ["gitea-actions", "act-runner"]`.
+
+| Tool | Provides | Notes |
+|---|---|---|
+| `gitea-actions` | `ci.pipelines` | reference workflow definitions, legacy step 07 |
+| `act-runner` | `ci.runner` | reference act_runner for Gitea **and** Forgejo, legacy step 11 (ci stack) |
+| `forgejo-runner` | `ci.runner` | Forgejo Runner (`code.forgejo.org/forgejo/runner:9`), options `instance_url`, `registration_token` |
+| `gitlab-ci` | `ci.runner` | GitLab Runner with docker executor, options `gitlab_url`, `runner_token`; registers then runs |
+| `github-actions-runner` | `ci.runner` | `ghcr.io/actions/actions-runner`, options `repo_url`, `runner_token` (short-lived registration token — re-apply to re-register) |
+| `jenkins` | `ci.server`, `ci.pipelines` | LTS controller (`jenkins/jenkins:lts-jdk21`), `port` 8088, `agent_port` 50000, docker.sock mounted; setup wizard at first login |
+| `woodpecker-ci` | `ci.server`, `ci.pipelines`, `ci.runner` | Apache-2.0 server + agent, `port` 8010; install generates `woodpecker.env` (agent secret, OAuth placeholders, chmod 600) |
+
+Docker-based tools render their compose fragment under `packages/catalog/assets/ci/*.tpl` into
+`{{lab_root}}/ci/<tool>/docker-compose.yml`; runner tokens are options stored in `devera.toml`
+(keep the file 600 and out of git); Jenkins and Woodpecker verify via `docker inspect` plus an HTTP
+check (`/login`, `/`). Legacy CLI `config/modules.conf` mirrors the merge (module `ci` with steps
+`07,11`, service `act-runner`).
+
 ### Settings window (shared by web PWA and Electron desktop)
 
 The Settings window maps the whole `devera.toml`; it is the same React component in both editions

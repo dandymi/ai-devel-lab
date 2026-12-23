@@ -77,10 +77,10 @@ tool = "portainer"
 tool = "shared-knowledge"
 
 [blueprints.lab.modules.ci]
-tool = "gitea-actions"
-
-[blueprints.lab.modules.ci-runner]
-tool = "act-runner"
+# Multi-tool module (ci + ci-runner unified): pick pipelines/runners/servers explicitly.
+# Runners: "act-runner" (Gitea/Forgejo), "forgejo-runner", "gitlab-ci", "github-actions-runner".
+# CI servers: "jenkins", "woodpecker-ci".
+tool = ["gitea-actions", "act-runner"]
 
 [blueprints.lab.modules.ide]
 tool = ["vscode-remote", "openchamber", "paseo"]
