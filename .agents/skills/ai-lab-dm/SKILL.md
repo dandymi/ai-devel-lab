@@ -35,6 +35,7 @@ they follow the lab lifecycle, from boot on a new machine to current management 
 | `lab-agent-development/SKILL.md` | Agent development environment: shared workspace, Gitea/GitHub. |
 | `lab-agent-workbench/SKILL.md` | Human interfaces: Multica, ADE, VS Code/ACP, Orca. |
 | `lab-llm-access/SKILL.md` | Model access: LiteLLM, FreeLLMAPI, virtual keys. |
+| `software-factory/SKILL.md` | Software factory: pipeline REQUEST → RELEASE con agenti AI, specifiche, test, isolamento, review e rilascio. |
 
 ### 4. Support services
 
