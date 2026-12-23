@@ -1,0 +1,39 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: copilot-cli
+module: agents
+name: GitHub Copilot CLI
+description: GitHub Copilot CLI terminal agent in an isolated container (needs a Copilot plan or token).
+tags:
+- agents
+- coding-agent
+- copilot-cli
+- github
+provides:
+- agents.runtime
+- agent.copilot-cli
+services:
+- copilot-cli
+requires:
+- module: llm-provider
+  capabilities:
+  - llm.openai-compatible
+  optional: true
+  reason: uses an OpenAI-compatible model endpoint (gateway or local runtime)
+resources:
+  ramMb: 300
+  diskGb: 1
+  imageGb: 0.9
+actions:
+  install:
+  - render:
+      template: agents/copilot-cli-compose.yml.tpl
+      dest: "{{lab_root}}/agents/copilot-cli/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/agents/copilot-cli/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/agents/copilot-cli/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/agents/copilot-cli/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect agent-copilot-cli | grep -q '\"Running\": true'"
+  remove:
+  - run: docker compose -f "{{lab_root}}/agents/copilot-cli/docker-compose.yml" down

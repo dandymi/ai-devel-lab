@@ -28,7 +28,30 @@ describe("reference catalog", () => {
       "vllm",
     ]);
     expect(toolIds("git")).toEqual(["external", "forgejo", "gitea", "gitlab"]);
-    expect(toolIds("agents")).toEqual(["codex", "dev", "hermes", "multica", "opencode", "pi"]);
+    expect(toolIds("agents")).toEqual([
+      "aider",
+      "claude-code",
+      "codex",
+      "copilot-cli",
+      "crush",
+      "dev",
+      "gemini-cli",
+      "goose",
+      "hermes",
+      "multica",
+      "opencode",
+      "pi",
+      "qwen-code",
+    ]);
+    expect(toolIds("security")).toEqual([
+      "consul-kv",
+      "docker-swarm-secrets",
+      "hashicorp-vault",
+      "infisical",
+      "openbao",
+      "sops-age",
+      "vaultwarden",
+    ]);
     expect(toolIds("ide")).toEqual(["openchamber", "paseo", "vscode-remote"]);
     expect(toolIds("backup")).toEqual(["restic-backup"]);
     expect(toolIds("updates")).toEqual(["builtin-updates"]);
@@ -133,5 +156,41 @@ describe("catalog loading errors", () => {
     }
     expect(git?.tools.get("external")?.resources).toEqual({});
     expect(git?.tools.get("gitlab")?.resources.ramMb).toBeGreaterThanOrEqual(4096);
+  });
+
+  it("keeps agents multi-tool with explicit per-agent selection and a broad agent library", async () => {
+    const catalog = await loadCatalog();
+    const agents = catalog.modules.get("agents");
+    expect(agents?.multiple).toBe(true);
+    for (const toolId of [
+      "claude-code",
+      "gemini-cli",
+      "qwen-code",
+      "copilot-cli",
+      "aider",
+      "goose",
+      "crush",
+    ]) {
+      const tool = agents?.tools.get(toolId);
+      expect(tool, `agents/${toolId}`).toBeDefined();
+      expect(tool?.provides).toContain("agents.runtime");
+      expect(tool?.requires.some((req) => req.module === "llm-provider")).toBe(true);
+      expect(tool?.actions.install.some((action) => "render" in action)).toBe(true);
+    }
+  });
+
+  it("offers vaults, secret stores, GitOps encryption and Swarm secrets in security", async () => {
+    const catalog = await loadCatalog();
+    const security = catalog.modules.get("security");
+    expect(security?.multiple).toBe(true);
+    for (const toolId of ["hashicorp-vault", "openbao", "infisical"]) {
+      expect(security?.tools.get(toolId)?.provides).toContain("security.vault");
+    }
+    expect(security?.tools.get("consul-kv")?.provides).toContain("security.secrets-kv");
+    expect(security?.tools.get("sops-age")?.provides).toContain("security.gitops-secrets");
+    const swarm = security?.tools.get("docker-swarm-secrets");
+    expect(swarm?.provides).toContain("security.swarm-secrets");
+    expect(swarm?.options.find((option) => option.key === "advertise_addr")).toBeDefined();
+    expect(swarm?.actions.install.some((action) => "render" in action)).toBe(true);
   });
 });

@@ -1,0 +1,39 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: gemini-cli
+module: agents
+name: Gemini CLI
+description: Google Gemini CLI coding agent in an isolated container (1M-token context, MCP, headless -p mode).
+tags:
+- agents
+- coding-agent
+- gemini-cli
+- google
+provides:
+- agents.runtime
+- agent.gemini-cli
+services:
+- gemini-cli
+requires:
+- module: llm-provider
+  capabilities:
+  - llm.openai-compatible
+  optional: true
+  reason: uses an OpenAI-compatible model endpoint (gateway or local runtime)
+resources:
+  ramMb: 300
+  diskGb: 1
+  imageGb: 0.9
+actions:
+  install:
+  - render:
+      template: agents/gemini-cli-compose.yml.tpl
+      dest: "{{lab_root}}/agents/gemini-cli/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/agents/gemini-cli/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/agents/gemini-cli/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/agents/gemini-cli/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect agent-gemini-cli | grep -q '\"Running\": true'"
+  remove:
+  - run: docker compose -f "{{lab_root}}/agents/gemini-cli/docker-compose.yml" down

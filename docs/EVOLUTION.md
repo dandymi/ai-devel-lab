@@ -168,9 +168,9 @@ candidates are added over time. The user picks among tools they know.
 | `network` | Caddy + Tailscale | Traefik, Nginx Proxy Manager, Cloudflare Tunnel, none (IP:port) |
 | `llm-provider` | LiteLLM + FreeLLMAPI | implemented local runtimes: Ollama, LM Studio (llmster), llama.cpp server, vLLM, LocalAI; candidate: OpenRouter proxy |
 | `git` | Gitea | implemented: Forgejo, GitLab CE, hosted-only (GitHub / GitLab.com / Codeberg); candidate: Gogs |
-| `agents` | Hermes, OpenCode, Pi, Codex, Multica | Aider, Claude Code, none |
+| `agents` | Hermes, OpenCode, Pi, Codex, Multica | implemented CLI agents: Claude Code, Gemini CLI, Qwen Code, Copilot CLI, Crush, Aider, Goose; every agent selected explicitly |
 | `ide` | VS Code Remote-SSH, OpenChamber, Orca | code-server, Orca server, none |
-| `security` | Vaultwarden | Infisical, none |
+| `security` | Vaultwarden | implemented: HashiCorp Vault, OpenBao, Consul KV, Infisical, SOPS + age, Docker Swarm secrets |
 | `data` | PostgreSQL 18, MySQL 8.4 | pgvector, SQLite (per-tool), none |
 | `observability` | Prometheus + Grafana + Loki + Alloy | Netdata, Uptime Kuma, none |
 | `monitoring` | Portainer | Dockge, Komodo, none |

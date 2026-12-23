@@ -182,6 +182,55 @@ Single-choice module (priority 60): pick the forge that fits the server. All pro
 | `gitlab` | GitLab CE omnibus (full DevOps: built-in CI, registry); heavy — `external_url`, `git_host`, `git_port` 3080, `ssh_port` 2222 | 4 GB / 15 GB / 4.5 GB |
 | `external` | hosted-only: no self-hosted server (GitHub / GitLab.com / Codeberg / Bitbucket); `provider` + `default_remote` options | none |
 
+### Agents — explicit per-agent selection and the agent library (`agents`)
+
+`agents` is multi-tool (priority 70) and has **no implicit default**: in a blueprint every agent
+must be listed explicitly (an empty `tool = []` is rejected by the schema; in the Settings UI
+multi-tool modules show per-tool checkboxes with no module-level toggle — checking the first tool
+enables the module, unchecking the last removes it). Same rule for other multi-tool modules
+(`llm-provider`, `security`).
+
+The library mixes long-running runtimes from the reference stack with CLI coding agents shipped as
+self-contained containers (compose fragment rendered from `packages/catalog/assets/agents/*.tpl` into
+`{{lab_root}}/agents/<tool>/docker-compose.yml`; the shared workspace is mounted at `/workspace`,
+the agent's home and npm prefix are bind-mounted so logins and CLI installs survive restarts):
+
+| Tool | Kind | Notes |
+|---|---|---|
+| `hermes`, `opencode`, `pi`, `codex` | reference containers | `agents/docker-compose.yml` (legacy step 02) |
+| `dev`, `multica` | dev box / orchestration | reference containers |
+| `claude-code` | CLI container (`@anthropic-ai/claude-code`) | Anthropic Claude Code |
+| `gemini-cli` | CLI container (`@google/gemini-cli`) | 1M context, MCP, `-p` headless |
+| `qwen-code` | CLI container (`@qwen-code/qwen-code`) | Qwen models, OpenAI-compatible/local |
+| `copilot-cli` | CLI container (`@github/copilot`) | GitHub Copilot CLI |
+| `crush` | CLI container (`@charmland/crush`) | Charm Crush TUI |
+| `aider` | Python container (`aider-install`) | git-native pair programmer, any model |
+| `goose` | container (official `download_cli.sh`) | MCP-first agent (AAIF, Block) |
+
+All new CLI agents declare `agents.runtime` + `agent.<id>` and an optional requirement on
+`llm-provider` capability `llm.openai-compatible`. Run them with e.g.
+`docker exec -it agent-claude-code claude` (workspace = `/workspace`).
+
+### Secrets management (`security`)
+
+Multi-tool module (priority 80) so a vault for people and a machine-secrets store can coexist.
+
+| Tool | What it is | Notes |
+|---|---|---|
+| `vaultwarden` | reference vault (legacy infra compose) | Bitwarden-compatible, for humans |
+| `hashicorp-vault` | Vault Community, file storage | dynamic secrets, leases, PKI, KV; BSL 1.1; init/unseal manual; `port` 8200 |
+| `openbao` | MPL-2.0 fork of Vault (Linux Foundation) | same API/engines, open governance; `port` 8201 to avoid clash with Vault |
+| `consul-kv` | Consul single server agent + KV | ACL-protected config/secrets, UI, service discovery; `port` 8500 |
+| `infisical` | self-hosted secrets platform (MIT core, bundled Postgres) | web UI, envs, CLI/SDK; install generates `infisical.env` (DB password, `ENCRYPTION_KEY`, `AUTH_SECRET`, `SITE_URL`) once, chmod 600 |
+| `sops-age` | CLI (SOPS + age), no server | GitOps: encrypt values in YAML/JSON/ENV files committed to git |
+| `docker-swarm-secrets` | Docker Swarm native secrets | brings up Swarm on the node (`advertise_addr`, default 127.0.0.1) and installs `{{lab_root}}/security/swarm/secret.sh` (subcommands `create <name> <file>`, `ls`, `rm <name>`); for multi-VPS clusters: init the manager with the reachable IP, workers run `docker swarm join --token <token> <advertise_addr>:2377` |
+
+Docker-based tools render their own compose fragment under `packages/catalog/assets/security/`
+(Vault/OpenBao also render `vault.hcl`), with data bind mounts under `{{lab_root}}/security/<tool>/`.
+Verify checks the container plus API endpoints (`/v1/sys/health` initialized, `/v1/agent/self`,
+`/api/status`). `docker-swarm-secrets` verify uses `docker info --format '{{.Swarm.LocalNodeState}}'`
+— the Go template braces are safe because Devera placeholders must start with a letter/underscore.
+
 ### Settings window (shared by web PWA and Electron desktop)
 
 The Settings window maps the whole `devera.toml`; it is the same React component in both editions

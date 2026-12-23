@@ -4,4 +4,5 @@ name: Security
 priority: 80
 requires:
 - configure
-description: Secrets and credential vault.
+multiple: true
+description: 'Secrets and credential management: vaults, secret stores, GitOps encryption and multi-server Docker Swarm secrets.'

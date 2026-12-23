@@ -1,0 +1,39 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: goose
+module: agents
+name: Goose
+description: Goose — open-source MCP-first coding and automation agent (AAIF, originally Block) in an isolated container.
+tags:
+- agents
+- coding-agent
+- goose
+- mcp
+provides:
+- agents.runtime
+- agent.goose
+services:
+- goose
+requires:
+- module: llm-provider
+  capabilities:
+  - llm.openai-compatible
+  optional: true
+  reason: uses an OpenAI-compatible model endpoint (gateway or local runtime)
+resources:
+  ramMb: 300
+  diskGb: 1
+  imageGb: 0.15
+actions:
+  install:
+  - render:
+      template: agents/goose-compose.yml.tpl
+      dest: "{{lab_root}}/agents/goose/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/agents/goose/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/agents/goose/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/agents/goose/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect agent-goose | grep -q '\"Running\": true'"
+  remove:
+  - run: docker compose -f "{{lab_root}}/agents/goose/docker-compose.yml" down

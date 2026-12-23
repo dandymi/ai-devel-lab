@@ -1,0 +1,39 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: claude-code
+module: agents
+name: Claude Code
+description: Anthropic Claude Code CLI/TUI in an isolated container with the shared workspace (login or API key kept in the mounted home).
+tags:
+- agents
+- coding-agent
+- claude-code
+- anthropic
+provides:
+- agents.runtime
+- agent.claude-code
+services:
+- claude-code
+requires:
+- module: llm-provider
+  capabilities:
+  - llm.openai-compatible
+  optional: true
+  reason: uses an OpenAI-compatible model endpoint (gateway or local runtime)
+resources:
+  ramMb: 300
+  diskGb: 1
+  imageGb: 0.9
+actions:
+  install:
+  - render:
+      template: agents/claude-code-compose.yml.tpl
+      dest: "{{lab_root}}/agents/claude-code/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/agents/claude-code/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/agents/claude-code/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/agents/claude-code/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect agent-claude-code | grep -q '\"Running\": true'"
+  remove:
+  - run: docker compose -f "{{lab_root}}/agents/claude-code/docker-compose.yml" down

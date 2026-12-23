@@ -1,0 +1,38 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: aider
+module: agents
+name: Aider
+description: Aider git-native AI pair programmer (automatic commits, repo map, any provider or local model) in an isolated container.
+tags:
+- agents
+- coding-agent
+- aider
+provides:
+- agents.runtime
+- agent.aider
+services:
+- aider
+requires:
+- module: llm-provider
+  capabilities:
+  - llm.openai-compatible
+  optional: true
+  reason: uses an OpenAI-compatible model endpoint (gateway or local runtime)
+resources:
+  ramMb: 300
+  diskGb: 1
+  imageGb: 0.3
+actions:
+  install:
+  - render:
+      template: agents/aider-compose.yml.tpl
+      dest: "{{lab_root}}/agents/aider/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/agents/aider/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/agents/aider/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/agents/aider/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect agent-aider | grep -q '\"Running\": true'"
+  remove:
+  - run: docker compose -f "{{lab_root}}/agents/aider/docker-compose.yml" down

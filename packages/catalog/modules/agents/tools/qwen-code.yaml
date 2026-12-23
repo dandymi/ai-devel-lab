@@ -1,0 +1,39 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: qwen-code
+module: agents
+name: Qwen Code
+description: Alibaba Qwen Code CLI coding agent in an isolated container (OpenAI-compatible endpoints, local models supported).
+tags:
+- agents
+- coding-agent
+- qwen-code
+- qwen
+provides:
+- agents.runtime
+- agent.qwen-code
+services:
+- qwen-code
+requires:
+- module: llm-provider
+  capabilities:
+  - llm.openai-compatible
+  optional: true
+  reason: uses an OpenAI-compatible model endpoint (gateway or local runtime)
+resources:
+  ramMb: 300
+  diskGb: 1
+  imageGb: 0.9
+actions:
+  install:
+  - render:
+      template: agents/qwen-code-compose.yml.tpl
+      dest: "{{lab_root}}/agents/qwen-code/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/agents/qwen-code/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/agents/qwen-code/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/agents/qwen-code/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect agent-qwen-code | grep -q '\"Running\": true'"
+  remove:
+  - run: docker compose -f "{{lab_root}}/agents/qwen-code/docker-compose.yml" down

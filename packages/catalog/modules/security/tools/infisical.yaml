@@ -1,0 +1,61 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: infisical
+module: security
+name: Infisical (self-hosted)
+description: Infisical self-hosted secrets platform (MIT core, web UI, environments, CLI/SDK, OIDC/CI integration); bundled Postgres, keys generated on first install.
+tags:
+- security
+- infisical
+- secrets
+provides:
+- security.vault
+- security.secrets-api
+services:
+- infisical
+- infisical-db
+requires:
+- module: data
+  tool: postgres
+  optional: true
+  reason: Infisical ships its own bundled Postgres next to the app
+resources:
+  ramMb: 512
+  diskGb: 2
+  imageGb: 0.7
+options:
+- key: port
+  type: int
+  default: 8080
+  description: Host port (127.0.0.1) mapped to the Infisical web UI/API
+actions:
+  install:
+  - run: |
+      mkdir -p "{{lab_root}}/security/infisical"
+      if [ ! -f "{{lab_root}}/security/infisical/infisical.env" ]; then
+        PW=$(openssl rand -hex 16)
+        printf '%s\n' \
+          "POSTGRES_USER=infisical" \
+          "POSTGRES_PASSWORD=$PW" \
+          "POSTGRES_DB=infisical" \
+          "DB_CONNECTION_URI=postgres://infisical:$PW@infisical-db:5432/infisical" \
+          "ENCRYPTION_KEY=$(openssl rand -hex 16)" \
+          "AUTH_SECRET=$(openssl rand -base64 32)" \
+          "SITE_URL=http://localhost:{{port}}" > "{{lab_root}}/security/infisical/infisical.env"
+        chmod 600 "{{lab_root}}/security/infisical/infisical.env"
+      fi
+  - render:
+      template: security/infisical-compose.yml.tpl
+      dest: "{{lab_root}}/security/infisical/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/security/infisical/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/security/infisical/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/security/infisical/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect infisical | grep -q '\"Running\": true'"
+  - http:
+      url: "http://127.0.0.1:{{port}}/api/status"
+      expect: 200
+      timeoutSec: 60
+  remove:
+  - run: docker compose -f "{{lab_root}}/security/infisical/docker-compose.yml" down

@@ -1,0 +1,30 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: sops-age
+module: security
+name: SOPS + age
+description: GitOps secrets — SOPS encrypts values inside YAML/JSON/ENV files with age keys, so secrets can live encrypted in git; no server to run.
+tags:
+- security
+- sops
+- age
+- gitops
+provides:
+- security.gitops-secrets
+- security.encryption
+resources: {}
+actions:
+  install:
+  - run: apt-get install -y age
+    sudo: true
+  - run: |
+      if ! command -v sops >/dev/null 2>&1; then
+        TAG=$(curl -fsSL https://api.github.com/repos/getsops/sops/releases/latest | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p')
+        curl -fsSL -o /tmp/sops "https://github.com/getsops/sops/releases/download/v${TAG}/sops-v${TAG}.linux.amd64"
+        install -m 0755 /tmp/sops /usr/local/bin/sops
+      fi
+    sudo: true
+  verify:
+  - cmd: sops --version >/dev/null && age --version >/dev/null
+  remove:
+  - run: rm -f /usr/local/bin/sops
+    sudo: true

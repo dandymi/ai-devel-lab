@@ -1,0 +1,43 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: openbao
+module: security
+name: OpenBao
+description: OpenBao — Linux Foundation open-source fork of Vault (MPL-2.0, same API/engines, namespaces in core); file storage, manually initialized.
+tags:
+- security
+- vault
+- openbao
+- secrets
+provides:
+- security.vault
+- security.secrets-api
+services:
+- openbao
+resources:
+  ramMb: 256
+  diskGb: 2
+  imageGb: 0.25
+options:
+- key: port
+  type: int
+  default: 8201
+  description: Host port (127.0.0.1) mapped to OpenBao API/UI (8201 avoids clashing with Vault)
+actions:
+  install:
+  - render:
+      template: security/vault.hcl.tpl
+      dest: "{{lab_root}}/security/openbao/config/vault.hcl"
+      mode: "644"
+  - render:
+      template: security/openbao-compose.yml.tpl
+      dest: "{{lab_root}}/security/openbao/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/security/openbao/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/security/openbao/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/security/openbao/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect openbao | grep -q '\"Running\": true'"
+  - cmd: "curl -s http://127.0.0.1:{{port}}/v1/sys/health | grep -q initialized"
+  remove:
+  - run: docker compose -f "{{lab_root}}/security/openbao/docker-compose.yml" down

@@ -1,0 +1,42 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: hashicorp-vault
+module: security
+name: HashiCorp Vault
+description: HashiCorp Vault Community (file storage, initialized/unsealed manually) — dynamic secrets, leases, PKI, KV; BSL 1.1 licence from 1.15.
+tags:
+- security
+- vault
+- secrets
+provides:
+- security.vault
+- security.secrets-api
+services:
+- vault
+resources:
+  ramMb: 256
+  diskGb: 2
+  imageGb: 0.2
+options:
+- key: port
+  type: int
+  default: 8200
+  description: Host port (127.0.0.1) mapped to Vault API/UI
+actions:
+  install:
+  - render:
+      template: security/vault.hcl.tpl
+      dest: "{{lab_root}}/security/vault/config/vault.hcl"
+      mode: "644"
+  - render:
+      template: security/vault-compose.yml.tpl
+      dest: "{{lab_root}}/security/vault/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/security/vault/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/security/vault/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/security/vault/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect vault | grep -q '\"Running\": true'"
+  - cmd: "curl -s http://127.0.0.1:{{port}}/v1/sys/health | grep -q initialized"
+  remove:
+  - run: docker compose -f "{{lab_root}}/security/vault/docker-compose.yml" down

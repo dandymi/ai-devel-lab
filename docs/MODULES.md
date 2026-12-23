@@ -20,8 +20,8 @@ name|priority|dependencies|steps|services|description
 | `data` | 45 | configure | — | `db-postgres`, `multica-db` | Shared databases |
 | `llm-provider` | 50 | configure | — | `litellm`, `freellmapi` | LLM providers: gateway, routers and local runtimes |
 | `git` | 60 | configure | — | `gitea` | Git registry |
-| `agents` | 70 | configure | — | `dev`, `multica-backend` | Dev box and agent orchestration |
-| `security` | 80 | configure | — | `vaultwarden` | Secrets and vault |
+| `agents` | 70 | configure | — | `dev`, `multica-backend` | Agent runtimes (explicit per-agent selection), dev box, orchestration |
+| `security` | 80 | configure | — | `vaultwarden` | Secrets: vault, secret stores, Swarm secrets (v2 multi-tool) |
 | `monitoring` | 90 | configure | — | `portainer` | Container monitoring (Portainer) |
 | `observability` | 95 | configure | 10 | — | Prometheus, Grafana, Loki, Alloy, node-exporter, cAdvisor |
 | `knowledge` | 100 | git, agents | 06 | — | Shared knowledge between agents |

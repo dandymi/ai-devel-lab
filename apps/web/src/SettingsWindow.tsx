@@ -453,8 +453,8 @@ function BlueprintModuleEditor({
   selection: ModuleSelection | undefined;
   onChange: (next: ModuleSelection | undefined) => void;
 }) {
-  const enabled = Boolean(selection);
   const selected = selectedToolIds(selection);
+  const enabled = mod.multiple ? selected.length > 0 : Boolean(selection);
   const options = selection?.options ?? {};
   const optionDefs = mod.tools
     .filter((tool: ToolInfo) => selected.includes(tool.id))
@@ -462,23 +462,27 @@ function BlueprintModuleEditor({
   const uniqueOptions = [...new Map(optionDefs.map((option) => [option.key, option])).values()];
 
   const toggle = (on: boolean) => {
+    if (mod.multiple) return;
     if (!on) {
       onChange(undefined);
       return;
     }
-    const initialTool = mod.multiple ? [] : (mod.tools[0]?.id ?? "");
-    onChange({ tool: initialTool, options: {} });
+    onChange({ tool: mod.tools[0]?.id ?? "", options: {} });
   };
 
   const toggleTool = (toolId: string) => {
-    if (!selection) return;
     if (mod.multiple) {
       const next = selected.includes(toolId)
         ? selected.filter((item) => item !== toolId)
         : [...selected, toolId];
-      onChange({ ...selection, tool: next });
+      if (next.length === 0) {
+        // Multi-tool modules never store an empty tool array: removing the last tool disables the module.
+        onChange(undefined);
+        return;
+      }
+      onChange({ ...(selection ?? { tool: [], options: {} }), tool: next });
     } else {
-      onChange({ ...selection, tool: toolId });
+      onChange({ ...(selection ?? { options: {} }), tool: toolId });
     }
   };
 
@@ -493,16 +497,27 @@ function BlueprintModuleEditor({
   return (
     <div className={`mod-row ${enabled ? "enabled" : ""}`}>
       <div className="mod-head">
-        <label className="check-row">
-          <input type="checkbox" checked={enabled} onChange={(event) => toggle(event.target.checked)} />
-          <span>
+        {mod.multiple ? (
+          <span className="check-row">
             <strong>{mod.id}</strong> <span className="muted">— {mod.name}</span>
             {mod.optional ? null : <span className="pill mini">required</span>}
+            <span className="pill mini">explicit</span>
           </span>
-        </label>
-        <span className="muted small">{mod.description}</span>
+        ) : (
+          <label className="check-row">
+            <input type="checkbox" checked={enabled} onChange={(event) => toggle(event.target.checked)} />
+            <span>
+              <strong>{mod.id}</strong> <span className="muted">— {mod.name}</span>
+              {mod.optional ? null : <span className="pill mini">required</span>}
+            </span>
+          </label>
+        )}
+        <span className="muted small">
+          {mod.description}
+          {mod.multiple ? " — select each tool explicitly." : ""}
+        </span>
       </div>
-      {enabled && selection ? (
+      {mod.multiple || (enabled && selection) ? (
         <div className="mod-body">
           <div className="tool-picker">
             {mod.multiple ? (

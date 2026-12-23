@@ -149,4 +149,9 @@ describe("config schema descriptors (Settings UI metadata)", () => {
     expect(descriptor.targetFields).toBe(TARGET_FIELDS);
     expect(descriptor.settings).toBe(SETTING_DEFINITIONS);
   });
+
+  it("rejects an empty tool list (multi-tool modules require explicit selection)", () => {
+    const result = BlueprintSchema.safeParse({ name: "lab", modules: { agents: { tool: [] } } });
+    expect(result.success).toBe(false);
+  });
 });

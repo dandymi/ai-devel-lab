@@ -5,4 +5,4 @@ priority: 70
 requires:
 - configure
 multiple: true
-description: AI agent runtimes, dev box and orchestration.
+description: 'AI agent runtimes (CLI/TUI coding agents and assistants), dev box and orchestration. Multi-tool: every agent must be selected explicitly.'

@@ -1,0 +1,39 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: crush
+module: agents
+name: Crush (Charm)
+description: Charm Crush terminal coding agent (Bubble Tea TUI, many providers, MCP, LSP) in an isolated container.
+tags:
+- agents
+- coding-agent
+- crush
+- charm
+provides:
+- agents.runtime
+- agent.crush
+services:
+- crush
+requires:
+- module: llm-provider
+  capabilities:
+  - llm.openai-compatible
+  optional: true
+  reason: uses an OpenAI-compatible model endpoint (gateway or local runtime)
+resources:
+  ramMb: 300
+  diskGb: 1
+  imageGb: 0.9
+actions:
+  install:
+  - render:
+      template: agents/crush-compose.yml.tpl
+      dest: "{{lab_root}}/agents/crush/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/agents/crush/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/agents/crush/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/agents/crush/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect agent-crush | grep -q '\"Running\": true'"
+  remove:
+  - run: docker compose -f "{{lab_root}}/agents/crush/docker-compose.yml" down

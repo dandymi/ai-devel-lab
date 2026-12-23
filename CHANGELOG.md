@@ -38,6 +38,21 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
   the user, adds it to `docker` and `sudo` groups) and reports passwordless-sudo status;
   `init-host/baseline` verify checks Docker, Compose, sudo access, `rg`/`jq`/`fd`/`bat`.
 
+### Changed — explicit agent selection, wider agent and secrets libraries
+
+- **`agents`**: multi-tool module with explicit per-agent selection — no implicit default; schema
+  rejects an empty tool list and the Settings UI shows per-tool checkboxes for multi-tool modules
+  (checking enables, unchecking the last tool disables the module, never an invalid `tool = []`).
+- **Agent library** extended with CLI coding agents in self-contained containers (compose fragment in
+  `assets/agents/*.tpl`, shared workspace + persistent home/npm prefix): `claude-code`, `gemini-cli`,
+  `qwen-code`, `copilot-cli`, `crush`, `aider`, `goose` (13 tools total in the module).
+- **`security`** becomes multi-tool and gains: `hashicorp-vault` (Vault Community, file storage),
+  `openbao` (MPL-2.0 Vault fork), `consul-kv` (Consul agent + KV), `infisical` (self-hosted platform
+  with bundled Postgres and generated env), `sops-age` (GitOps encryption CLI), and
+  `docker-swarm-secrets` (Swarm mode init + `secret.sh` helper for multi-VPS clusters) next to
+  `vaultwarden` (7 tools).
+- Catalog: 17 modules, 49 tools; tests 70 (catalog 11, shared 14).
+
 ### Changed — `llm` renamed to `llm-provider`, local inference runtimes, git alternatives
 
 - **Rename** module `llm` → `llm-provider` (catalog dir/id, requires in agents tools, legacy

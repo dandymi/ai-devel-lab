@@ -1,0 +1,41 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: consul-kv
+module: security
+name: Consul KV
+description: HashiCorp Consul single-server agent with KV store (ACL-protected config/secrets), UI and service discovery.
+tags:
+- security
+- consul
+- kv
+- secrets
+provides:
+- security.kv
+- security.secrets-kv
+services:
+- consul
+resources:
+  ramMb: 200
+  diskGb: 1
+  imageGb: 0.15
+options:
+- key: port
+  type: int
+  default: 8500
+  description: Host port (127.0.0.1) mapped to Consul HTTP API and UI
+actions:
+  install:
+  - render:
+      template: security/consul-compose.yml.tpl
+      dest: "{{lab_root}}/security/consul/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/security/consul/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/security/consul/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/security/consul/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect consul | grep -q '\"Running\": true'"
+  - http:
+      url: "http://127.0.0.1:{{port}}/v1/agent/self"
+      expect: 200
+  remove:
+  - run: docker compose -f "{{lab_root}}/security/consul/docker-compose.yml" down

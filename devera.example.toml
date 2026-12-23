@@ -59,7 +59,13 @@ tool = ["litellm", "freellmapi"]  # or local runtimes: "ollama", "lmstudio", "ll
 tool = "gitea"  # or "forgejo", "gitlab" (CE, heavy), "external" (hosted GitHub/GitLab.com)
 
 [blueprints.lab.modules.agents]
+# Multi-tool module: every agent must be listed explicitly (no implicit default).
+# More CLI agents: "claude-code", "gemini-cli", "qwen-code", "copilot-cli", "crush", "aider", "goose".
 tool = ["dev", "hermes", "opencode", "pi", "codex", "multica"]
+
+[blueprints.lab.modules.security]
+# or "hashicorp-vault", "openbao", "consul-kv", "infisical", "sops-age", "docker-swarm-secrets"
+tool = "vaultwarden"
 
 [blueprints.lab.modules.observability]
 tool = "observability-stack"
