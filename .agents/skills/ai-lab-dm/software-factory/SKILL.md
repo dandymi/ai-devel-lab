@@ -58,32 +58,45 @@ replaced by a sentence in a prompt when the decision requires real authorization
 - Record what happened and know when something failed
 - Build gradually: start with one repo and one agent, then add specs, tests, isolation, review, release and measurements
 
-## Suggestions distilled from the source (¶1–30)
+## Suggestions distilled from the source (Sections 1–30)
 
-The intro (paragraphs 1–30) and section 1 of the source article, plus the overlapping principles from
-the different published implementations (specification writing, autonomous coding, continuous
-integration, recurring maintenance), combine into these concrete suggestions. Use them to design a
-practical factory a developer or small team can build gradually.
+The core principles and practical steps from the source article (Sections 1–30), combined into
+actionable guidelines for building and operating the factory.
 
-1. **Build a system around the whole job, not an issue-throw.** Don't hand the agent an issue and
-   hope; define the work, prepare the environment, supervise implementation, check the results and
-   move accepted changes toward release.
-2. **Cover the full delivery scope, not just code.** Requirements, architecture, tests, integration,
-   security review, deployment controls and production feedback — all of it, or the faster code
-   generation just shifts the bottleneck (and can make it worse).
-3. **Watch the delivery metric, not just activity.** Track feature-branch activity vs mainline
-   throughput; a team can get more active without delivering better (CircleCI 2026: +15% branch
-   activity, −7% mainline throughput).
-4. **Never conflate "the agent finished talking" with "the task is complete."** The engineering task
-   is done only when the outcome is verified: tests green, reviewed, merged under the team's controls.
-5. **Record what happened and detect failures.** The factory logs outcomes and knows when something
-   failed, so failures are routed back for correction instead of shipping.
-6. **Build gradually, in this order.** Start with one repository and one coding agent, then add the
-   missing pieces: specifications → automated tests → work isolation → code review → automation/CI →
-   recovery/rollback → measurements.
-7. **Pick the right tool per stage.** Some stages run several agents; others use ordinary software
-   (a test runner, a branch-protection rule, a release control). Reserve LLMs for stages that truly
-   need judgment, and keep authorization checkpoints human rather than a sentence in a prompt.
+### Foundation & Setup
+1. **Predictability over model power.** A predictable repository (standard layout, clear entry
+   points, automated tests, setup scripts) is more important than the "smartest" model. If a human
+   struggles to find where to start, an agent will fail.
+2. **One workspace per task.** Provide agents with an isolated development environment (container
+   or workspace) per task to prevent file collisions and side effects between parallel runs.
+3. **Local verification loops.** The agent should have a fast, local feedback loop (linting, unit
+   tests) within its isolated workspace before the code ever reaches the central CI.
+4. **Maintenance first.** Start the factory with low-risk, high-volume maintenance work
+   (dependency updates, documentation, simple bug fixes) before delegating complex product
+   decisions.
+
+### Operation & Verification
+5. **Connect Code to Requirement.** Every pull request must be explicitly linked to the
+   specification/issue it implements. The factory should reject changes that don't have a
+   traceable origin.
+6. **Classify Failures.** Distinguish between **logical failures** (code is wrong), **flaky tests**,
+   and **environment failures** (network down). Route logical failures back to the agent; route
+   environment failures to the human operator.
+7. **Runtime visibility.** Give agents the ability to see the application *run* (logs, console
+   output, status codes). An agent that only sees static text is "blind" to runtime bugs.
+8. **Risk-based automation.** Determine automation depth by risk:
+   - *Low risk* (typos, CSS): Fully automated path to merge.
+   - *Medium risk* (new feature): Human code review required.
+   - *High risk* (DB migrations, auth, security): Manual gates and human approval.
+
+### Reliability & Measurement
+9. **Dependable Recovery.** A factory is only as good as its rollback. The system must be able to
+   automatically undo a change if production monitoring detects a regression.
+10. **Measure finished work, not output.** Track **Lead Time** (Request → Release) and **Mainline
+    Throughput**. Do not measure lines of code or agent "activity"; a high volume of unmerged
+    code is a failure, not a success.
+11. **Ownership rules.** When running parallel agents, define clear ownership boundaries
+    (e.g., by directory or service) to prevent conflicting changes to the same files.
 
 ## Stage by stage
 
