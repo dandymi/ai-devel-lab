@@ -1,117 +1,124 @@
 ---
 name: software-factory
-description: "Gestire una software factory: pipeline REQUEST→RELEASE con agenti AI, specifiche strutturate, ambienti isolati, test, review, rilascio e metriche di delivery."
+description: "Manage a software factory: REQUEST→RELEASE pipeline with AI agents, structured specs, isolated environments, tests, review, release and delivery metrics."
 ---
 
-# Software Factory - Guida operativa
+# Software Factory - Operational Guide
 
-## Premessa: perché serve una factory
+## Why a factory is needed
 
-Un coding agent può finire una feature prima che tu abbia finito di rivedere la PR precedente.
-Alla fine ti ritrovi con:
+A coding agent can finish a feature before you've finished reviewing the previous one. In the end
+you find:
 
-- dodici PR in attesa di attenzione
-- tre con test che falliscono
-- due che toccano gli stessi file
-- una che introduce una dipendenza non approvata
-- una che sembra completa ma non implementa il comportamento richiesto dall'utente
+- twelve PRs waiting for attention
+- three with failing tests
+- two touching the same files
+- one introducing a dependency nobody approved
+- one that looks complete but does not implement the requested behavior
 
-Ogni agent dichiara di aver finito. Quasi nulla è pronto per il rilascio.
+Every agent reports its task as done. Almost nothing is ready to ship.
 
-CircleCI (settembre 2026) riportava un +15% di attività sui feature branch e un -7% di throughput su mainline: **il team è più attivo ma non meglio a consegnare software.**
+CircleCI (September 2026) reported a +15% rise in feature-branch activity alongside an almost 7%
+decline in mainline throughput: **the team is more active but not better at delivering software.**
 
-La software factory è il sistema che collega i lavoratori AI al resto della delivery, così da definire il lavoro, preparare l'ambiente, supervisionare l'implementazione, verificare i risultati e spostare le modifiche accettate verso il rilascio — registrando cosa è successo e sapendo quando qualcosa è fallito.
+A software factory is the system that connects AI workers to the rest of the delivery, so that the
+work is defined, the environment is prepared, implementation is supervised, results are verified and
+accepted changes are moved toward release — recording what happened and knowing when something
+failed.
 
-## La linea di produzione
+## The production line
 
 ```
 REQUEST → SPECIFICATION → HUMAN APPROVAL → IMPLEMENTATION → TEST & VALIDATE → CODE REVIEW → MERGE → RELEASE → MONITOR & LEARN
 ```
 
-Ogni stadio può contenere uno o più agenti o strumenti ordinari. Non tutti gli stadi necessitano un LLM: un test runner non ha bisogno di un modello per stabilire se un'asserzione è passata, una branch-protection rule non ha bisogno di un modello per controllare se lo stato CI è verde, un checkpoint di approvazione umana non va sostituito da una frase in un prompt quando la decisione richiede autorizzazione reale.
+Each stage may contain one or more agents or ordinary tools. Not every stage needs an LLM: a test
+runner does not need a model to know whether an assertion passed, a branch-protection rule does not
+need a model to check whether CI status is green, and a human-approval checkpoint must not be
+replaced by a sentence in a prompt when the decision requires real authorization.
 
-## Principi chiave
+## Key principles
 
-- Definire il lavoro prima di implementare (specifiche, non "un problema e speriamo")
-- Preparare ambienti di sviluppo isolati per ogni implementazione
-- Usare test automatizzati per validare i risultati
-- Non confondere un agente che termina la conversazione con il completamento del lavoro ingegneristico
-- Registrare cosa è successo e sapere quando qualcosa è fallito
-- Costruire gradualmente: iniziare con un repository e un singolo agente, poi aggiungere specifiche, test, isolamento, review, release, misurazioni
+- Define the work before implementing (specs, not "an issue and hope")
+- Prepare an isolated development environment for each implementation
+- Use automated tests to verify results
+- Do not confuse an agent finishing its conversation with the engineering task being complete
+- Record what happened and know when something failed
+- Build gradually: start with one repo and one agent, then add specs, tests, isolation, review, release and measurements
 
-## Stadio per stadio
+## Stage by stage
 
-### REQUEST — la richiesta viene accettata
-- L'utente o il product manager richiede una modifica all'applicazione.
-- Un piano stabilisce cosa la modifica significa concretamente.
-- Output: requisito accettato e tracciabile (issue su Gitea).
+### REQUEST — the requirement is accepted
+- A user or product manager requests a change to the application.
+- A planning step decides what the change actually means.
+- Output: an accepted and trackable requirement (issue on Gitea).
 
-### SPECIFICATION — specifica strutturata
-- Scrivi specifiche strutturate per i requisiti.
-- L'agente legge le specifiche e le usa come contratto di implementazione.
-- Output: documento di specifica che descrive comportamento, input, output, casi limite.
+### SPECIFICATION — structured spec
+- Write structured specifications for the requirements.
+- The agent reads the specs and uses them as the implementation contract.
+- Output: a specification document describing behavior, inputs, outputs and edge cases.
 
-### HUMAN APPROVAL — controllo umano prima del lavoro
-- Un umano approva la specifica (o la rifiuta chiedendo modifiche).
-- Questo non va sostituito da una frase in un prompt quando serve autorizzazione reale.
-- Output: via libera documentato per implementare.
+### HUMAN APPROVAL — human checkpoint before the work
+- A human approves (or rejects) the spec, asking for changes when needed.
+- This must not be replaced by a sentence in a prompt when real authorization is required.
+- Output: documented go-ahead to implement.
 
-### IMPLEMENTATION — l'agente scrive il codice
-- L'agente di coding esamina il repository, prepara il codice e implementa secondo la specifica.
-- Lavora in un ambiente isolato (container o workspace dedicato).
-- Output: codice implementato in un branch separato.
+### IMPLEMENTATION — the agent writes the code
+- The coding agent inspects the repo, prepares the code and implements according to the spec.
+- It works in an isolated environment (container or dedicated workspace).
+- Output: implemented code on a separate branch.
 
-### TEST & VALIDATE — test automatizzati
-- Test automatizzati validano il comportamento dell'implementazione.
-- I test girano in ambienti controllati e riproducibili.
-- Output: esito test (pass/fail), report di copertura.
+### TEST & VALIDATE — automated tests
+- Automated tests verify the behavior of the implementation.
+- Tests run in controlled, reproducible environments.
+- Output: test results (pass/fail), coverage report.
 
-### CODE REVIEW — revisione umana o strumentale
-- Un revisore umano o strumenti verificano la qualità, l'aderenza alla specifica, le dipendenze.
-- Output: approvazione, richiesta modifiche o rifiuto.
+### CODE REVIEW — human or tool review
+- A human reviewer or tools check quality, adherence to the spec and dependencies.
+- Output: approval, change request or rejection.
 
-### MERGE — approdo su mainline
-- Branch-protection: il merge avviene solo se CI è verde e i test passano.
-- Il factory verifica che i criteri di rilascio siano soddisfatti.
-- Output: modifica mergeata su main.
+### MERGE — landing on mainline
+- Branch protection: the merge happens only when CI is green and tests pass.
+- The factory verifies that release criteria are met.
+- Output: change merged on main.
 
-### RELEASE — rilascio sotto controlli stabiliti
-- Il codice approvato viene rilasciato secondo i controlli del team.
-- Output: versione rilasciata in produzione o staging.
+### RELEASE — release under established controls
+- Approved code is released following the team's controls.
+- Output: version released to production or staging.
 
-### MONITOR & LEARN — feedback dalla produzione
-- Monitoraggio in produzione; il factory registra il comportamento e fornisce feedback.
-- Le informazioni alimentano il ciclo di miglioramento continuo.
-- Output: metriche di produzione, feedback per iterazioni successive.
+### MONITOR & LEARN — feedback from production
+- Production monitoring; the factory records behavior and provides feedback.
+- The information feeds the continuous-improvement loop.
+- Output: production metrics, feedback for the next iteration.
 
-## Come misurare se la factory funziona
+## How to measure whether the factory works
 
-- Registra il tempo tra REQUEST e RELEASE (lead time).
-- Misura il tasso di successi vs fallimenti nei test.
-- Monitora il numero di PR in attesa di revisione (backlog).
-- Traccia il tempo medio per completare ogni stadio.
-- Verifica che i test passino prima del merge.
-- Confronta attività sui feature branch vs throughput su mainline (il segnale di CircleCI).
+- Record the time between REQUEST and RELEASE (lead time).
+- Measure the pass/fail rate of tests.
+- Monitor the number of PRs waiting for review (backlog).
+- Track the average time to complete each stage.
+- Verify that tests pass before merge.
+- Compare feature-branch activity vs mainline throughput (the CircleCI signal).
 
-## Mapping con il tuo lab (VPS srv1619230, /opt/arch)
+## Mapping to the lab (VPS srv1619230, /opt/arch)
 
-| Componente factory | Strumento/luogo nel lab |
+| Factory component | Tool / location in the lab |
 |---|---|
-| Requisito / issue tracker | Gitea (`/opt/arch/devel/gitea`, rete devel+common+agents) |
-| Agenti di coding | hermes, opencode, pi, codex (stack `agents`, workspace condiviso `/workspace`) |
-| Ambiente isolato | dev-box container (`/opt/arch/devel/dev`), SSH su `100.89.99.65:2222` |
-| CI / test | act_runner stack `ci` (`/opt/arch/scripts/11-ci-runner.sh`) |
-| Git host | Gitea (registry di origine), GitHub `dandymi` come sorgente/vetrina |
-| Accesso LLM | LiteLLM (`/opt/arch/gateway`), FreeLLMAPI (`/opt/arch/agents/freellmapi`) |
-| Segreti | `/opt/arch/secrets` (600) e `.env` (600); mai in chat o log |
-| Osservabilità | Prometheus/Grafana/Loki/Alloy/cAdvisor (`/opt/arch/scripts/10-observability.sh`) |
-| Workspace condiviso | `/workspace` montato in tutti i container agent |
+| Requirement / issue tracker | Gitea (`/opt/arch/devel/gitea`, devel+common+agents networks) |
+| Coding agents | hermes, opencode, pi, codex (stack `agents`, shared workspace `/workspace`) |
+| Isolated environment | dev-box container (`/opt/arch/devel/dev`), SSH on `100.89.99.65:2222` |
+| CI / tests | act_runner stack `ci` (`/opt/arch/scripts/11-ci-runner.sh`) |
+| Git host | Gitea (source of truth), GitHub `dandymi` as source/showcase |
+| LLM access | LiteLLM (`/opt/arch/gateway`), FreeLLMAPI (`/opt/arch/agents/freellmapi`) |
+| Secrets | `/opt/arch/secrets` (600) and `.env` (600); never in chat or logs |
+| Observability | Prometheus/Grafana/Loki/Alloy/cAdvisor (`/opt/arch/scripts/10-observability.sh`) |
+| Shared workspace | `/workspace` mounted in all agent containers |
 
-## Note operative
+## Operating notes
 
-- Tutto sotto `/opt/arch`, uno stack per gruppo; dati solo in bind mount (volumi nominati solo `portainer_data`).
-- Porte solo su `127.0.0.1` o IP tailnet `100.89.99.65`; mai `0.0.0.0`.
-- Segreti in `/opt/arch/secrets` (600) e `.env` (600); Vaultwarden come cassaforte (signup chiuso).
-- Un network Docker per gruppo (`infra`, `common`, `devel`, `agents`, `gateway`, `ade`).
-- Dopo ogni modifica alla struttura: aggiornare lab page, ARCHITETTURA.md, INVENTARIO-VPS.md e questa skill.
-- La factory non è pronta finché non è misurabile.
+- Everything under `/opt/arch`, one stack per group; data only in bind mounts (only named volume `portainer_data`).
+- Ports only on `127.0.0.1` or tailnet IP `100.89.99.65`; never `0.0.0.0`.
+- Secrets in `/opt/arch/secrets` (600) and `.env` (600); Vaultwarden as the vault (signup closed).
+- One Docker network per group (`infra`, `common`, `devel`, `agents`, `gateway`, `ade`).
+- After any structural change: update the lab page, ARCHITECTURE.md, INVENTORY-VPS.md and this skill.
+- The factory is not ready until it is measurable.
