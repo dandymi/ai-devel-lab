@@ -1,0 +1,45 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: qdrant
+module: data
+name: Qdrant
+description: 'Qdrant vector database (Apache-2.0, Rust) — dense/sparse vectors, payload filtering, quantization; HTTP 6333 and gRPC 6334 bound to 127.0.0.1.'
+tags:
+- data
+- vector
+- qdrant
+provides:
+- data.vector
+- data.qdrant
+services:
+- qdrant
+resources:
+  ramMb: 512
+  diskGb: 2
+  imageGb: 0.3
+options:
+- key: http_port
+  type: int
+  default: 6333
+  description: Host port (127.0.0.1) mapped to the Qdrant REST API and dashboard
+- key: grpc_port
+  type: int
+  default: 6334
+  description: Host port (127.0.0.1) mapped to Qdrant gRPC
+actions:
+  install:
+  - render:
+      template: data/qdrant-compose.yml.tpl
+      dest: "{{lab_root}}/data/qdrant/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/data/qdrant/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/data/qdrant/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/data/qdrant/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect qdrant | grep -q '\"Running\": true'"
+  - http:
+      url: "http://127.0.0.1:{{http_port}}/readyz"
+      expect: 200
+      timeoutSec: 60
+  remove:
+  - run: docker compose -f "{{lab_root}}/data/qdrant/docker-compose.yml" down

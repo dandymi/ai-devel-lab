@@ -5,4 +5,4 @@ priority: 45
 requires:
 - configure
 multiple: true
-description: Shared databases used by lab services.
+description: 'Databases: relational (PostgreSQL, MySQL, MariaDB, Oracle, SQL Server), non-relational (MongoDB, Redis, Neo4j) and vector databases (Qdrant, Chroma, pgvector). Multi-tool: every database must be selected explicitly.'

@@ -1,0 +1,48 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: mongo
+module: data
+name: MongoDB
+description: MongoDB 8 document database with root user; random credentials generated once in a 600 env file.
+tags:
+- data
+- nosql
+- document
+- mongo
+provides:
+- data.mongo
+- data.document
+- data.nosql
+services:
+- mongodb
+resources:
+  ramMb: 512
+  diskGb: 3
+  imageGb: 0.85
+options:
+- key: port
+  type: int
+  default: 27017
+  description: Host port (127.0.0.1) mapped to MongoDB
+actions:
+  install:
+  - run: |
+      mkdir -p "{{lab_root}}/data/mongo"
+      if [ ! -f "{{lab_root}}/data/mongo/.env" ]; then
+        printf '%s\n' \
+          "MONGO_INITDB_ROOT_USERNAME=root" \
+          "MONGO_INITDB_ROOT_PASSWORD=$(openssl rand -hex 16)" > "{{lab_root}}/data/mongo/.env"
+        chmod 600 "{{lab_root}}/data/mongo/.env"
+      fi
+  - render:
+      template: data/mongo-compose.yml.tpl
+      dest: "{{lab_root}}/data/mongo/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/data/mongo/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/data/mongo/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/data/mongo/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect mongodb | grep -q '\"Running\": true'"
+  - cmd: "docker exec mongodb sh -c 'mongosh --quiet -u \"$MONGO_INITDB_ROOT_USERNAME\" -p \"$MONGO_INITDB_ROOT_PASSWORD\" --authenticationDatabase admin --eval \"db.runCommand({ping:1}).ok\"' | grep -q 1"
+  remove:
+  - run: docker compose -f "{{lab_root}}/data/mongo/docker-compose.yml" down

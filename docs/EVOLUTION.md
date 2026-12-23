@@ -171,7 +171,7 @@ candidates are added over time. The user picks among tools they know.
 | `agents` | Hermes, OpenCode, Pi, Codex, Multica | implemented CLI agents: Claude Code, Gemini CLI, Qwen Code, Copilot CLI, Crush, Aider, Goose; every agent selected explicitly |
 | `ide` | VS Code Remote-SSH, OpenChamber, Orca | code-server, Orca server, none |
 | `security` | Vaultwarden | implemented: HashiCorp Vault, OpenBao, Consul KV, Infisical, SOPS + age, Docker Swarm secrets |
-| `data` | PostgreSQL 18, MySQL 8.4 | pgvector, SQLite (per-tool), none |
+| `data` | PostgreSQL 18, MySQL 8.4 | implemented: MariaDB, Oracle Free, SQL Server Express, MongoDB, Redis, Neo4j, Qdrant, Chroma, pgvector |
 | `monitoring` | Portainer + Prometheus/Grafana/Loki stack (unified monitoring + observability) | implemented: Grafana standalone, ELK (Elasticsearch + Logstash + Kibana), Netdata, Uptime Kuma; candidates: Dockge, Komodo, Zabbix |
 | `knowledge` | shared knowledge sync (Hindsight) | Obsidian-git, Wiki.js, none |
 | `ci` | Gitea Actions + act_runner (unified ci + ci-runner) | implemented: Forgejo Runner, GitLab Runner, GitHub Actions runner, Jenkins, Woodpecker CI |

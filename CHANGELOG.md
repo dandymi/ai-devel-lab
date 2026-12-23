@@ -38,6 +38,17 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
   the user, adds it to `docker` and `sudo` groups) and reports passwordless-sudo status;
   `init-host/baseline` verify checks Docker, Compose, sudo access, `rg`/`jq`/`fd`/`bat`.
 
+### Added — database library for the data module
+
+- Relational: `mariadb`, `oracle` (23ai Free slim image, heavy), `mssql` (SQL Server 2022 Express);
+  `mysql` now also provides `data.sql`.
+- Non-relational: `mongo` (MongoDB 8), `redis` (Redis 8, AOF + password), `neo4j` (5 Community graph).
+- Vector: `qdrant`, `chroma`, `pgvector` (PostgreSQL 17 + extension, also `data.sql`/`data.postgres`).
+- Self-contained compose fragments under `assets/data/*.tpl` with data bind mounts; passwords
+  generated once with `openssl rand` into 600 `.env` files injected via `env_file` (never in
+  `devera.toml`); dedicated host ports avoid clashing with the reference stack (mariadb 3307,
+  pgvector 5433, chroma 8001). Data module: 11 tools; catalog 15 modules, 67 tools; tests 73.
+
 ### Changed — unified `monitoring` module (monitoring + observability) with ELK, Grafana, Netdata, Uptime Kuma
 
 - **Merged modules**: `observability` is gone; `monitoring` (priority 90, multi-tool) now holds

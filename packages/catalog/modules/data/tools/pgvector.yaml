@@ -1,0 +1,51 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: pgvector
+module: data
+name: PostgreSQL + pgvector
+description: 'PostgreSQL 17 with the pgvector extension preinstalled — vectors beside relational data (SQL joins, HNSW/IVFFlat indexes); credentials generated once in a 600 env file.'
+tags:
+- data
+- relational
+- sql
+- vector
+- pgvector
+provides:
+- data.postgres
+- data.sql
+- data.vector
+- data.pgvector
+services:
+- pgvector
+resources:
+  ramMb: 300
+  diskGb: 2
+  imageGb: 0.4
+options:
+- key: port
+  type: int
+  default: 5433
+  description: Host port (127.0.0.1) mapped to PostgreSQL (5433 avoids clashing with the shared Postgres 5432)
+actions:
+  install:
+  - run: |
+      mkdir -p "{{lab_root}}/data/pgvector"
+      if [ ! -f "{{lab_root}}/data/pgvector/.env" ]; then
+        printf '%s\n' \
+          "POSTGRES_USER=devera" \
+          "POSTGRES_PASSWORD=$(openssl rand -hex 16)" \
+          "POSTGRES_DB=vectors" > "{{lab_root}}/data/pgvector/.env"
+        chmod 600 "{{lab_root}}/data/pgvector/.env"
+      fi
+  - render:
+      template: data/pgvector-compose.yml.tpl
+      dest: "{{lab_root}}/data/pgvector/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/data/pgvector/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/data/pgvector/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/data/pgvector/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect pgvector | grep -q '\"Running\": true'"
+  - cmd: "docker exec pgvector sh -c 'pg_isready -U \"$POSTGRES_USER\"'"
+  remove:
+  - run: docker compose -f "{{lab_root}}/data/pgvector/docker-compose.yml" down

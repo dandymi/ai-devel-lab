@@ -8,6 +8,7 @@ tags:
 legacyStep: '02'
 provides:
 - data.mysql
+- data.sql
 services:
 - dbmysql
 resources:

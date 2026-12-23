@@ -1,0 +1,54 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: neo4j
+module: data
+name: Neo4j
+description: 'Neo4j 5 Community graph database (Cypher, Browser UI on 7474, Bolt on 7687); password generated once in a 600 env file.'
+tags:
+- data
+- nosql
+- graph
+- neo4j
+provides:
+- data.neo4j
+- data.graph
+- data.nosql
+services:
+- neo4j
+resources:
+  ramMb: 512
+  diskGb: 2
+  imageGb: 0.6
+options:
+- key: http_port
+  type: int
+  default: 7474
+  description: Host port (127.0.0.1) mapped to Neo4j Browser/HTTP
+- key: bolt_port
+  type: int
+  default: 7687
+  description: Host port (127.0.0.1) mapped to Neo4j Bolt
+actions:
+  install:
+  - run: |
+      mkdir -p "{{lab_root}}/data/neo4j/data" "{{lab_root}}/data/neo4j/logs"
+      if [ ! -f "{{lab_root}}/data/neo4j/.env" ]; then
+        printf '%s\n' "NEO4J_AUTH=neo4j/$(openssl rand -hex 16)" > "{{lab_root}}/data/neo4j/.env"
+        chmod 600 "{{lab_root}}/data/neo4j/.env"
+      fi
+      docker run --rm -v "{{lab_root}}/data/neo4j/data:/data" -v "{{lab_root}}/data/neo4j/logs:/logs" busybox sh -c "chown -R 7474:7474 /data /logs"
+  - render:
+      template: data/neo4j-compose.yml.tpl
+      dest: "{{lab_root}}/data/neo4j/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/data/neo4j/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/data/neo4j/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/data/neo4j/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect neo4j | grep -q '\"Running\": true'"
+  - http:
+      url: "http://127.0.0.1:{{http_port}}/"
+      expect: 200
+      timeoutSec: 90
+  remove:
+  - run: docker compose -f "{{lab_root}}/data/neo4j/docker-compose.yml" down

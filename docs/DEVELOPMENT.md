@@ -276,6 +276,33 @@ into `{{lab_root}}/monitoring/<tool>/docker-compose.yml` with data bind mounts u
 `{{lab_root}}/monitoring/<tool>/`. Conflicts are declared in tool manifests
 (`conflicts: [monitoring/observability-stack]`) and enforced by the resolver.
 
+### Data — relational, non-relational and vector databases (`data`)
+
+Multi-tool module (priority 45, requires `configure`): every database must be selected explicitly.
+Reference tools (`postgres`/`dbpgsql`, `mysql`/`dbmysql`) stay on the legacy `common` compose; new
+tools are self-contained: compose fragment rendered from `packages/catalog/assets/data/*.tpl` into
+`{{lab_root}}/data/<tool>/docker-compose.yml`, data bind-mounted under `{{lab_root}}/data/<tool>/`,
+and credentials generated once at install time into a 600 env file `{{lab_root}}/data/<tool>/.env`
+(`openssl rand`, injected with `env_file:`), never stored in `devera.toml`.
+
+| Tool | Family | Endpoint 127.0.0.1 | Notes |
+|---|---|---|---|
+| `postgres` | relational | legacy dbpgsql | reference, `data.postgres`, `data.sql` |
+| `mysql` | relational | legacy dbmysql | reference, `data.mysql`, `data.sql` |
+| `mariadb` | relational | `port` 3307 | MariaDB 11, random `MARIADB_ROOT_PASSWORD`, verify `SELECT 1` |
+| `oracle` | relational | `port` 1521 | Oracle 23ai Free (`gvenzl/oracle-free:23-slim`), heavy 2 GB RAM / 8 GB disk, data dir chowned to 54321 via busybox one-shot; slow first start |
+| `mssql` | relational | `port` 1433 | SQL Server 2022 Express, 2 GB RAM, complexity-compliant SA password |
+| `mongo` | document | `port` 27017 | MongoDB 8, root credentials in env file, verify ping via mongosh |
+| `redis` | cache / KV | `port` 6379 | Redis 8 (AGPL), AOF on, `--requirepass` from env file; verify `PING` = PONG |
+| `neo4j` | graph | `http_port` 7474, `bolt_port` 7687 | Neo4j 5 Community, `NEO4J_AUTH`, heap 512m, HTTP verify 200 |
+| `qdrant` | vector | `http_port` 6333, `grpc_port` 6334 | Apache-2.0 Rust, payload filtering + quantization, `/readyz` |
+| `chroma` | vector | `port` 8001 | single-node prototype server, `/api/v2/heartbeat` |
+| `pgvector` | relational + vector | `port` 5433 | PostgreSQL 17 with pgvector preinstalled (`data.postgres`, `data.sql`, `data.vector`) |
+
+Not included (by design / size): SQLite (embedded, no server), Milvus and Weaviate (distributed /
+heavy, Weaviate 1.40 moves features behind a commercial key), Cassandra/ScyllaDB (heavy JVM),
+time-series engines (InfluxDB, TimescaleDB) and CockroachDB — can be added as tools of this module.
+
 ### Settings window (shared by web PWA and Electron desktop)
 
 The Settings window maps the whole `devera.toml`; it is the same React component in both editions

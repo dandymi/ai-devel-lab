@@ -50,6 +50,7 @@ options = { ingress_mode = "subdomains", caddy_port = 4430, tls = "tailscale", d
 # free wildcard DNS for an IP: domain = "203.0.113.10.nip.io", dns_provider = "nipio"
 
 [blueprints.lab.modules.data]
+# Relational: "mariadb", "oracle", "mssql", "pgvector"; non-relational: "mongo", "redis", "neo4j"; vector: "qdrant", "chroma".
 tool = ["postgres", "mysql"]
 
 [blueprints.lab.modules.llm-provider]

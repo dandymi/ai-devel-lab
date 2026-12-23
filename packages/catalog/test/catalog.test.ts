@@ -12,6 +12,24 @@ describe("reference catalog", () => {
     expect(errors).toEqual([]);
   });
 
+  it("covers relational, non-relational and vector databases in the data module", async () => {
+    const catalog = await loadCatalog();
+    const data = catalog.modules.get("data");
+    expect(data?.multiple).toBe(true);
+    for (const toolId of ["postgres", "mysql", "mariadb", "oracle", "mssql", "pgvector"]) {
+      expect(data?.tools.get(toolId), `data/${toolId}`).toBeDefined();
+      expect(data?.tools.get(toolId)?.provides).toContain("data.sql");
+    }
+    for (const toolId of ["mongo", "redis", "neo4j"]) {
+      expect(data?.tools.get(toolId)?.provides).toContain("data.nosql");
+    }
+    for (const toolId of ["qdrant", "chroma", "pgvector"]) {
+      expect(data?.tools.get(toolId)?.provides).toContain("data.vector");
+    }
+    expect(data?.tools.get("oracle")?.resources.ramMb).toBeGreaterThanOrEqual(2048);
+    expect(data?.tools.get("pgvector")?.services).toEqual(["pgvector"]);
+  });
+
   it("exposes the reference tools of the current stack", async () => {
     const catalog = await loadCatalog();
     const toolIds = (moduleId: string) => [...(catalog.modules.get(moduleId)?.tools.keys() ?? [])].sort();
@@ -53,6 +71,19 @@ describe("reference catalog", () => {
       "vaultwarden",
     ]);
     expect(toolIds("ide")).toEqual(["openchamber", "paseo", "vscode-remote"]);
+    expect(toolIds("data")).toEqual([
+      "chroma",
+      "mariadb",
+      "mongo",
+      "mssql",
+      "mysql",
+      "neo4j",
+      "oracle",
+      "pgvector",
+      "postgres",
+      "qdrant",
+      "redis",
+    ]);
     expect(toolIds("monitoring")).toEqual([
       "elk",
       "grafana",

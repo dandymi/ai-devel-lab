@@ -1,0 +1,46 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: redis
+module: data
+name: Redis
+description: 'Redis 8 in-memory data store (AGPL) with AOF persistence and password auth generated once in a 600 env file.'
+tags:
+- data
+- nosql
+- cache
+- redis
+provides:
+- data.redis
+- data.cache
+- data.nosql
+services:
+- redis
+resources:
+  ramMb: 128
+  diskGb: 1
+  imageGb: 0.1
+options:
+- key: port
+  type: int
+  default: 6379
+  description: Host port (127.0.0.1) mapped to Redis
+actions:
+  install:
+  - run: |
+      mkdir -p "{{lab_root}}/data/redis"
+      if [ ! -f "{{lab_root}}/data/redis/.env" ]; then
+        printf '%s\n' "REDIS_PASSWORD=$(openssl rand -hex 16)" > "{{lab_root}}/data/redis/.env"
+        chmod 600 "{{lab_root}}/data/redis/.env"
+      fi
+  - render:
+      template: data/redis-compose.yml.tpl
+      dest: "{{lab_root}}/data/redis/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/data/redis/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/data/redis/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/data/redis/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect redis | grep -q '\"Running\": true'"
+  - cmd: "docker exec redis sh -c 'redis-cli --no-auth-warning -a \"$REDIS_PASSWORD\" ping' | grep -q PONG"
+  remove:
+  - run: docker compose -f "{{lab_root}}/data/redis/docker-compose.yml" down

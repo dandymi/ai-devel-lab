@@ -1,0 +1,41 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: chroma
+module: data
+name: Chroma
+description: 'Chroma vector database single-node server (Apache-2.0) — quick prototyping and small RAG collections, persistent storage under the bind mount.'
+tags:
+- data
+- vector
+- chroma
+provides:
+- data.vector
+- data.chroma
+services:
+- chroma
+resources:
+  ramMb: 256
+  diskGb: 1
+  imageGb: 0.3
+options:
+- key: port
+  type: int
+  default: 8001
+  description: Host port (127.0.0.1) mapped to the Chroma server API (8001 avoids vLLM 8000)
+actions:
+  install:
+  - render:
+      template: data/chroma-compose.yml.tpl
+      dest: "{{lab_root}}/data/chroma/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/data/chroma/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/data/chroma/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/data/chroma/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect chroma | grep -q '\"Running\": true'"
+  - http:
+      url: "http://127.0.0.1:{{port}}/api/v2/heartbeat"
+      expect: 200
+      timeoutSec: 60
+  remove:
+  - run: docker compose -f "{{lab_root}}/data/chroma/docker-compose.yml" down

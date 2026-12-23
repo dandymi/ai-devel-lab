@@ -1,0 +1,47 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: mariadb
+module: data
+name: MariaDB
+description: MariaDB 11 relational database (MySQL-compatible, GPL); random root password generated once in a 600 env file.
+tags:
+- data
+- relational
+- sql
+- mariadb
+provides:
+- data.mariadb
+- data.sql
+services:
+- mariadb
+resources:
+  ramMb: 300
+  diskGb: 2
+  imageGb: 0.45
+options:
+- key: port
+  type: int
+  default: 3307
+  description: Host port (127.0.0.1) mapped to MariaDB (3307 avoids clashing with MySQL 3306)
+actions:
+  install:
+  - run: |
+      mkdir -p "{{lab_root}}/data/mariadb"
+      if [ ! -f "{{lab_root}}/data/mariadb/.env" ]; then
+        printf '%s\n' \
+          "MARIADB_ROOT_PASSWORD=$(openssl rand -hex 16)" \
+          "MARIADB_DATABASE=devera" > "{{lab_root}}/data/mariadb/.env"
+        chmod 600 "{{lab_root}}/data/mariadb/.env"
+      fi
+  - render:
+      template: data/mariadb-compose.yml.tpl
+      dest: "{{lab_root}}/data/mariadb/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/data/mariadb/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/data/mariadb/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/data/mariadb/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect mariadb | grep -q '\"Running\": true'"
+  - cmd: "docker exec mariadb sh -c 'mariadb -uroot -p\"$MARIADB_ROOT_PASSWORD\" -e \"SELECT 1\"'"
+  remove:
+  - run: docker compose -f "{{lab_root}}/data/mariadb/docker-compose.yml" down

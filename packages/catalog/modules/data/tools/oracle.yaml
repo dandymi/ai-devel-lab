@@ -1,0 +1,45 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: oracle
+module: data
+name: Oracle Database Free
+description: 'Oracle Database 23ai Free (community gvenzl/oracle-free slim image) — heavy (>=2 GB RAM, ~8 GB disk); first start takes minutes, password generated once in a 600 env file.'
+tags:
+- data
+- relational
+- sql
+- oracle
+provides:
+- data.oracle
+- data.sql
+services:
+- oracle
+resources:
+  ramMb: 2048
+  diskGb: 8
+  imageGb: 2.3
+options:
+- key: port
+  type: int
+  default: 1521
+  description: Host port (127.0.0.1) mapped to Oracle listener
+actions:
+  install:
+  - run: |
+      mkdir -p "{{lab_root}}/data/oracle/data"
+      if [ ! -f "{{lab_root}}/data/oracle/.env" ]; then
+        printf '%s\n' "ORACLE_PASSWORD=$(openssl rand -hex 16)" > "{{lab_root}}/data/oracle/.env"
+        chmod 600 "{{lab_root}}/data/oracle/.env"
+      fi
+      docker run --rm -v "{{lab_root}}/data/oracle/data:/data" busybox sh -c "chown -R 54321:54321 /data"
+  - render:
+      template: data/oracle-compose.yml.tpl
+      dest: "{{lab_root}}/data/oracle/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/data/oracle/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/data/oracle/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/data/oracle/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect oracle | grep -q '\"Running\": true'"
+  remove:
+  - run: docker compose -f "{{lab_root}}/data/oracle/docker-compose.yml" down
