@@ -1,6 +1,6 @@
 # devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
 id: litellm
-module: llm
+module: llm-provider
 name: LiteLLM
 description: 'LLM governance gateway: virtual keys, budgets, fallbacks, spend logs.'
 tags:

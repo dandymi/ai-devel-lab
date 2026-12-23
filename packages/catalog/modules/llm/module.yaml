@@ -1,8 +1,0 @@
-# devera catalog — module manifest (schema: ModuleManifestSchema)
-id: llm
-name: LLM access
-priority: 50
-requires:
-- configure
-multiple: true
-description: 'LLM access: governance gateway and provider router.'

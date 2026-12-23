@@ -1,0 +1,43 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: forgejo
+module: git
+name: Forgejo
+description: Lightweight self-hosted git forge (community fork of Gitea) with issues, pull requests and Actions — drop-in alternative to Gitea.
+tags:
+- git
+- forgejo
+provides:
+- git.registry
+services:
+- forgejo
+resources:
+  ramMb: 300
+  diskGb: 3
+  imageGb: 0.35
+options:
+- key: git_port
+  type: int
+  default: 3000
+  description: Host port (127.0.0.1) mapped to the Forgejo web UI
+- key: git_ssh_port
+  type: int
+  default: 2222
+  description: Host port (127.0.0.1) mapped to Forgejo SSH
+actions:
+  install:
+  - render:
+      template: git/forgejo-compose.yml.tpl
+      dest: "{{lab_root}}/git/forgejo/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/git/forgejo/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/git/forgejo/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/git/forgejo/docker-compose.yml" up -d
+  verify:
+  - cmd: 'docker inspect forgejo | grep -q ''"Running": true'''
+  - http:
+      url: "http://127.0.0.1:{{git_port}}/"
+      expect: 200
+      timeoutSec: 20
+  remove:
+  - run: docker compose -f "{{lab_root}}/git/forgejo/docker-compose.yml" down

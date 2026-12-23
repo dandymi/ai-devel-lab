@@ -35,7 +35,7 @@ describe("renderTemplate", () => {
     const context = buildContext({
       blueprint,
       options: { aliases: ["auto", "fusion"] },
-      moduleId: "llm",
+      moduleId: "llm-provider",
       toolId: "litellm",
     });
     expect(renderTemplate("{{aliases}}", context)).toBe("auto,fusion");

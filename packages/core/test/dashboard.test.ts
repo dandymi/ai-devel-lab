@@ -32,7 +32,7 @@ tool = "compose"
 [blueprints.lab.modules.network]
 tool = "caddy"
 
-[blueprints.lab.modules.llm]
+[blueprints.lab.modules.llm-provider]
 tool = "litellm"
 
 [blueprints.lab.modules.agents]

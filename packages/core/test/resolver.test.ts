@@ -18,7 +18,7 @@ const fullBlueprint = () =>
     host: { tool: "base" },
     stack: { tool: "compose" },
     network: { tool: "caddy" },
-    llm: { tool: ["litellm", "router"] },
+    "llm-provider": { tool: ["litellm", "router"] },
     agents: { tool: "hermes" },
   });
 
@@ -27,13 +27,19 @@ describe("resolveBlueprint", () => {
     const resolution = resolveBlueprint(catalog, fullBlueprint());
     expect(resolution.errors).toEqual([]);
     expect(resolution.warnings).toEqual([]);
-    expect(resolution.modules.map((mod) => mod.id)).toEqual(["host", "stack", "network", "llm", "agents"]);
+    expect(resolution.modules.map((mod) => mod.id)).toEqual([
+      "host",
+      "stack",
+      "network",
+      "llm-provider",
+      "agents",
+    ]);
     expect(resolution.tools.map((tool) => `${tool.module}/${tool.id}`)).toEqual([
       "host/base",
       "stack/compose",
       "network/caddy",
-      "llm/litellm",
-      "llm/router",
+      "llm-provider/litellm",
+      "llm-provider/router",
       "agents/hermes",
     ]);
     const caddy = resolution.tools.find((tool) => tool.id === "caddy")!;
@@ -99,7 +105,7 @@ describe("resolveBlueprint", () => {
         host: { tool: "base" },
         stack: { tool: "compose" },
         network: { tool: "traefik" },
-        llm: { tool: "litellm" },
+        "llm-provider": { tool: "litellm" },
       }),
     );
     // traefik does not provide network.proxy? it does; but litellm needs network.proxy — satisfied.
@@ -110,7 +116,7 @@ describe("resolveBlueprint", () => {
       blueprintOf({
         host: { tool: "base" },
         stack: { tool: "compose" },
-        llm: { tool: "litellm" },
+        "llm-provider": { tool: "litellm" },
       }),
     );
     expect(noProxy.errors.some((e) => e.includes("network.proxy"))).toBe(true);

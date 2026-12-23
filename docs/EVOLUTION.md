@@ -23,7 +23,7 @@ with tenants/roles; the tool manages your own servers.
 
 | Concept | Meaning |
 |---|---|
-| **Module (slot)** | A capability of the architecture. Same modules as today: lifecycle (`host`, `stack`, `configure`) + services (`network`, `data`, `llm`, `git`, `agents`, `security`, `observability`, `monitoring`, `knowledge`, `ci`, `ci-runner`, `ide`, `backup`, `updates`). |
+| **Module (slot)** | A capability of the architecture. Same modules as today: lifecycle (`host`, `stack`, `configure`) + services (`network`, `data`, `llm-provider`, `git`, `agents`, `security`, `observability`, `monitoring`, `knowledge`, `ci`, `ci-runner`, `ide`, `backup`, `updates`). |
 | **Tool** | A concrete implementation that fills a module (e.g. module `network` → tools `caddy`, `traefik`, `nginx-proxy-manager`). Defined by a declarative manifest. |
 | **Catalog** | Versioned library of modules + tools (YAML manifests + assets: compose fragments, templates, scripts) shipped with the app. Users may add local catalog entries. |
 | **Blueprint** | Per-server selection: which tool (with options) for each module. A small YAML file, the single source of truth; committable to git. |
@@ -34,9 +34,9 @@ with tenants/roles; the tool manages your own servers.
 ### Tool manifest (example)
 
 ```yaml
-# packages/catalog/modules/llm/tools/litellm.yaml
+# packages/catalog/modules/llm-provider/tools/litellm.yaml
 id: litellm
-module: llm                      # slot it fills
+module: llm-provider            # slot it fills
 name: LiteLLM
 description: LLM governance gateway: virtual keys, budgets, fallbacks, spend logs.
 tags: [gateway, openai-compatible]
@@ -81,7 +81,7 @@ target: vps-1
 modules:
   network:  { tool: caddy,   options: { domain: lab.danielemaraschi.it, tls: tailscale } }
   data:     { tool: postgres }
-  llm:      { tool: litellm, options: { fallback: freellmapi } }
+  llm-provider: { tool: [litellm, freellmapi] }
   git:      { tool: gitea }
   agents:   { tool: [hermes, opencode, pi, codex] }
   ide:      { tool: vscode-remote }
@@ -166,8 +166,8 @@ candidates are added over time. The user picks among tools they know.
 | Module | Reference (today) | Candidate tools to add |
 |---|---|---|
 | `network` | Caddy + Tailscale | Traefik, Nginx Proxy Manager, Cloudflare Tunnel, none (IP:port) |
-| `llm` | LiteLLM + FreeLLMAPI | LiteLLM only, OpenRouter proxy, none |
-| `git` | Gitea | Forgejo, GitHub only, GitLab CE |
+| `llm-provider` | LiteLLM + FreeLLMAPI | implemented local runtimes: Ollama, LM Studio (llmster), llama.cpp server, vLLM, LocalAI; candidate: OpenRouter proxy |
+| `git` | Gitea | implemented: Forgejo, GitLab CE, hosted-only (GitHub / GitLab.com / Codeberg); candidate: Gogs |
 | `agents` | Hermes, OpenCode, Pi, Codex, Multica | Aider, Claude Code, none |
 | `ide` | VS Code Remote-SSH, OpenChamber, Orca | code-server, Orca server, none |
 | `security` | Vaultwarden | Infisical, none |
@@ -219,7 +219,7 @@ Auto-update via electron-updater (GitHub Releases or generic feed).
 | **1 — Core + CLI parity** | Catalog with the current stack as reference tools (caddy, litellm, freellmapi, gitea, hermes/opencode/pi/codex, postgres/mysql, vaultwarden, observability, portainer, knowledge, ci, backup, updates, ide); resolver + planner; SSH executor; `targets`, `plan`, `apply`, `status`; `import-legacy` (reads existing `.env` + `lab-state.json`) | `plan` against a fresh Ubuntu 24.04 target matches the legacy output; dry-run on the existing lab reports only expected diffs |
 | **2 — Web UI** | Server inventory, composer with per-module tool picker + dependency validation + resource estimate, plan preview, apply with streamed logs, status dashboard | Full flow usable from a browser against a disposable VPS |
 | **3 — Desktop** | Electron shell embedding core + shared SPA; electron-builder targets (AppImage/deb, NSIS, dmg); auto-update | Installable artifacts for Linux/Windows/macOS from CI |
-| **4 — Library growth** | Additional tools per module (second/third options), presets (Minimal / Full / Custom), contribution guide | At least 2 tools for `network`, `llm`, `git`, `ide`, `backup`, `observability` |
+| **4 — Library growth** | Additional tools per module (second/third options), presets (Minimal / Full / Custom), contribution guide | At least 2 tools for `network`, `llm-provider`, `git`, `ide`, `backup`, `observability` |
 
 Migration rules: legacy mode stays usable during phases 1–3 (`legacy/` folder); state format change
 is additive (`.env` + `lab-state.json` → `blueprint.yaml` + `state.json`, import one-way).

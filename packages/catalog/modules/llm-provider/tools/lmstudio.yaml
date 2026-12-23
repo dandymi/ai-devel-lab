@@ -1,0 +1,37 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: lmstudio
+module: llm-provider
+name: LM Studio (llmster headless)
+description: LM Studio headless daemon (llmster, controlled by lms) installed on the host; OpenAI-compatible API on 127.0.0.1.
+tags:
+- llm
+- local
+- lmstudio
+provides:
+- llm.openai-compatible
+- llm.local-inference
+resources:
+  ramMb: 2048
+  diskGb: 10
+options:
+- key: port
+  type: int
+  default: 1234
+  description: API port on 127.0.0.1 (lms server start --port)
+actions:
+  install:
+  - run: apt-get install -y libatomic1
+    sudo: true
+  - run: command -v lms >/dev/null 2>&1 || (curl -fsSL https://lmstudio.ai/install.sh | bash)
+  - run: '"$HOME/.lmstudio/bin/lms" daemon up || lms daemon up'
+  - run: '"$HOME/.lmstudio/bin/lms" server start --port {{port}} --bind 127.0.0.1 || lms server start --port {{port}}'
+  update:
+  - run: curl -fsSL https://lmstudio.ai/install.sh | bash
+  verify:
+  - cmd: test -x "$HOME/.lmstudio/bin/lms" || command -v lms
+  - http:
+      url: "http://127.0.0.1:{{port}}/v1/models"
+      expect: 200
+      timeoutSec: 20
+  remove:
+  - run: '"$HOME/.lmstudio/bin/lms" server stop || lms server stop || true'

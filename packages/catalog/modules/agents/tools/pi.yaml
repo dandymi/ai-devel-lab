@@ -12,7 +12,7 @@ provides:
 services:
 - pi
 requires:
-- module: llm
+- module: llm-provider
   capabilities:
   - llm.openai-compatible
   optional: true

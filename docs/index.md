@@ -101,7 +101,7 @@ nano .env
 # Conceptual modules with priority and dependencies:
 devera modules
 devera plan
-devera apply --only llm,git
+devera apply --only llm-provider,git
 
 # Non-interactive:
 devera status

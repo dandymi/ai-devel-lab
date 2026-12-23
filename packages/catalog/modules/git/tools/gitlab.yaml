@@ -1,0 +1,51 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: gitlab
+module: git
+name: GitLab CE
+description: Self-hosted GitLab Community Edition (repos, merge requests, built-in CI/CD and registry); heavy — plan >= 4 GB RAM (8 GB recommended) and ~15 GB disk.
+tags:
+- git
+- gitlab
+provides:
+- git.registry
+services:
+- gitlab
+resources:
+  ramMb: 4096
+  diskGb: 15
+  imageGb: 4.5
+options:
+- key: git_port
+  type: int
+  default: 3080
+  description: Host port mapped to GitLab HTTP (container port 80)
+- key: ssh_port
+  type: int
+  default: 2222
+  description: Host port mapped to GitLab SSH
+- key: git_host
+  type: string
+  default: gitlab.local
+  description: Hostname set on the container
+- key: external_url
+  type: string
+  default: http://localhost:3080
+  description: Public URL written to GitLab external_url (keep it aligned with git_port/domain)
+actions:
+  install:
+  - render:
+      template: git/gitlab-compose.yml.tpl
+      dest: "{{lab_root}}/git/gitlab/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/git/gitlab/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/git/gitlab/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/git/gitlab/docker-compose.yml" up -d
+  verify:
+  - cmd: 'docker inspect gitlab | grep -q ''"Running": true'''
+  - http:
+      url: "http://127.0.0.1:{{git_port}}/users/sign_in"
+      expect: 200
+      timeoutSec: 60
+  remove:
+  - run: docker compose -f "{{lab_root}}/git/gitlab/docker-compose.yml" down

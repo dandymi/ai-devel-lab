@@ -1,0 +1,8 @@
+# devera catalog — module manifest (schema: ModuleManifestSchema)
+id: llm-provider
+name: LLM providers
+priority: 50
+requires:
+- configure
+multiple: true
+description: 'LLM access: governance gateway, provider routers and local inference runtimes (Ollama, LM Studio, llama.cpp, vLLM, LocalAI).'

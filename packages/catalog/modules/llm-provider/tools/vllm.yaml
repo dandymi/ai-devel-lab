@@ -1,0 +1,46 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: vllm
+module: llm-provider
+name: vLLM
+description: High-throughput GPU inference server (vllm-openai) with an OpenAI-compatible API; needs an NVIDIA GPU.
+tags:
+- llm
+- local
+- gpu
+- vllm
+provides:
+- llm.openai-compatible
+- llm.local-inference
+services:
+- vllm
+resources:
+  ramMb: 8192
+  diskGb: 20
+  imageGb: 8
+options:
+- key: port
+  type: int
+  default: 8000
+  description: Host port (127.0.0.1) mapped to vLLM
+- key: model
+  type: string
+  default: Qwen/Qwen2.5-Coder-7B-Instruct
+  description: Hugging Face model id served by vLLM
+actions:
+  install:
+  - render:
+      template: llm/vllm-compose.yml.tpl
+      dest: "{{lab_root}}/llm/vllm/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/llm/vllm/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/llm/vllm/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/llm/vllm/docker-compose.yml" up -d
+  verify:
+  - cmd: 'docker inspect vllm | grep -q ''"Running": true'''
+  - http:
+      url: "http://127.0.0.1:{{port}}/health"
+      expect: 200
+      timeoutSec: 30
+  remove:
+  - run: docker compose -f "{{lab_root}}/llm/vllm/docker-compose.yml" down

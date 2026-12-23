@@ -129,12 +129,18 @@ export function baseFixture(): CatalogFixture {
           },
         ],
       },
-      llm: {
-        module: { id: "llm", name: "LLM", description: "LLM", priority: 50, multiple: true },
+      "llm-provider": {
+        module: {
+          id: "llm-provider",
+          name: "LLM providers",
+          description: "LLM providers",
+          priority: 50,
+          multiple: true,
+        },
         tools: [
           {
             id: "litellm",
-            module: "llm",
+            module: "llm-provider",
             name: "LiteLLM",
             description: "Gateway",
             provides: ["llm.gateway", "llm.openai-compatible"],
@@ -149,11 +155,11 @@ export function baseFixture(): CatalogFixture {
           },
           {
             id: "router",
-            module: "llm",
+            module: "llm-provider",
             name: "Router",
             description: "Provider router",
             provides: ["llm.fallback"],
-            requires: [{ module: "llm", tool: "litellm", optional: true }],
+            requires: [{ module: "llm-provider", tool: "litellm", optional: true }],
             resources: { ramMb: 100, diskGb: 1 },
             actions: { install: [{ run: "start-router" }] },
           },
@@ -170,7 +176,7 @@ export function baseFixture(): CatalogFixture {
             provides: ["agents.runtime"],
             requires: [
               {
-                module: "llm",
+                module: "llm-provider",
                 capabilities: ["llm.openai-compatible"],
                 optional: true,
                 reason: "uses the gateway",

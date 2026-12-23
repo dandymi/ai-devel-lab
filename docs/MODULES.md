@@ -18,7 +18,7 @@ name|priority|dependencies|steps|services|description
 | `configure` | 30 | stack | 03 | — | Post-deploy configuration (git, networks, LLM, Vault, Gitea, Tailscale) |
 | `network` | 40 | configure | — | `caddy` | Web frontdoor and TLS certificates |
 | `data` | 45 | configure | — | `db-postgres`, `multica-db` | Shared databases |
-| `llm` | 50 | configure | — | `litellm`, `freellmapi` | LLM gateway and provider router |
+| `llm-provider` | 50 | configure | — | `litellm`, `freellmapi` | LLM providers: gateway, routers and local runtimes |
 | `git` | 60 | configure | — | `gitea` | Git registry |
 | `agents` | 70 | configure | — | `dev`, `multica-backend` | Dev box and agent orchestration |
 | `security` | 80 | configure | — | `vaultwarden` | Secrets and vault |
@@ -45,15 +45,15 @@ devera module git status
 
 # runs a module separately (checks dependencies, runs missing steps, starts services)
 devera module init-host apply
-devera module llm apply --force     # also re-runs steps already marked done
+devera module llm-provider apply --force     # also re-runs steps already marked done
 
 # separate management of the module's services (docker compose on the server)
-devera module llm up
-devera module llm stop
-devera module llm restart
-devera module llm ps
-devera module llm logs          # last 100 lines
-devera module llm logs litellm  # one service only
+devera module llm-provider up
+devera module llm-provider stop
+devera module llm-provider restart
+devera module llm-provider ps
+devera module llm-provider logs          # last 100 lines
+devera module llm-provider logs litellm  # one service only
 
 # full plan (dry-run) in priority order, with the actions to be taken
 devera plan
@@ -62,9 +62,9 @@ devera plan
 devera apply
 devera apply --yes                 # non-interactive (mandatory without a TTY)
 devera apply --dry-run             # shows the plan without executing
-devera apply --only network,llm    # only some modules
+devera apply --only network,llm-provider    # only some modules
 devera apply --skip ci,ide         # excludes modules
-devera apply --from llm            # starts from a module (in priority order)
+devera apply --from llm-provider    # starts from a module (in priority order)
 ```
 
 ## Priority
@@ -72,7 +72,7 @@ devera apply --from llm            # starts from a module (in priority order)
 - Default in the file `config/modules.conf` (lower number = runs first).
 - **Persistent override** for a single module:
   `devera module <name> priority <N>` → saved in `config/modules.local.conf` (not versioned).
-- **On-the-fly override** for one execution: `devera apply --priority git=45,llm=55`.
+- **On-the-fly override** for one execution: `devera apply --priority git=45,llm-provider=55`.
 - The CLI always respects the resulting order; a module's dependencies must be
   ready (completed steps and started services) before applying it, otherwise the module
   is skipped with a warning.

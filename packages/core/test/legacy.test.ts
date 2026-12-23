@@ -94,7 +94,7 @@ describe("importLegacy", () => {
     const modules = result.blueprint.modules;
     expect(modules["init-host"]?.tool).toBe("baseline");
     expect(modules.network?.tool).toBe("caddy");
-    expect(modules.llm?.tool).toEqual(["litellm", "freellmapi"]);
+    expect(modules["llm-provider"]?.tool).toEqual(["litellm", "freellmapi"]);
     expect(modules.agents?.tool).toEqual(["dev", "hermes", "opencode", "pi", "codex", "multica"]);
     expect(modules.security).toBeUndefined();
 
@@ -108,7 +108,7 @@ describe("importLegacy", () => {
     expect(seeded).toContain("init-host/baseline");
     expect(seeded).toContain("stack/compose-stack");
     expect(seeded).toContain("network/caddy");
-    expect(seeded).toContain("llm/litellm");
+    expect(seeded).toContain("llm-provider/litellm");
     expect(seeded).toContain("observability/observability-stack");
     expect(seeded).toContain("ci-runner/act-runner");
     expect(seeded).not.toContain("backup/restic-backup");

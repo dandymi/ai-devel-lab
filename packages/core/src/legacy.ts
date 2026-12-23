@@ -111,7 +111,7 @@ export function importLegacy(options: LegacyImportOptions): LegacyImportResult {
     configure: "post-setup",
     network: "caddy",
     data: ["postgres", "mysql"],
-    llm: env.FREEMAPPI_NAME !== undefined ? ["litellm", "freellmapi"] : "litellm",
+    "llm-provider": env.FREEMAPPI_NAME !== undefined ? ["litellm", "freellmapi"] : "litellm",
     git: "gitea",
     agents: ["dev", "hermes", "opencode", "pi", "codex", "multica"],
     observability: "observability-stack",

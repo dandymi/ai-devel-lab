@@ -52,11 +52,11 @@ options = { ingress_mode = "subdomains", caddy_port = 4430, tls = "tailscale", d
 [blueprints.lab.modules.data]
 tool = ["postgres", "mysql"]
 
-[blueprints.lab.modules.llm]
-tool = ["litellm", "freellmapi"]
+[blueprints.lab.modules.llm-provider]
+tool = ["litellm", "freellmapi"]  # or local runtimes: "ollama", "lmstudio", "llamacpp", "vllm", "localai"
 
 [blueprints.lab.modules.git]
-tool = "gitea"
+tool = "gitea"  # or "forgejo", "gitlab" (CE, heavy), "external" (hosted GitHub/GitLab.com)
 
 [blueprints.lab.modules.agents]
 tool = ["dev", "hermes", "opencode", "pi", "codex", "multica"]

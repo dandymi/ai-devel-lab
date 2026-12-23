@@ -1,0 +1,46 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: ollama
+module: llm-provider
+name: Ollama
+description: Local LLM runtime with an OpenAI-compatible API (/v1); serves open models on CPU or GPU.
+tags:
+- llm
+- local
+- ollama
+provides:
+- llm.openai-compatible
+- llm.local-inference
+services:
+- ollama
+resources:
+  ramMb: 2048
+  diskGb: 15
+  imageGb: 2.5
+options:
+- key: port
+  type: int
+  default: 11434
+  description: Host port (127.0.0.1) mapped to Ollama
+- key: model
+  type: string
+  default: qwen2.5-coder:7b
+  description: Model pulled right after install (Ollama tag)
+actions:
+  install:
+  - render:
+      template: llm/ollama-compose.yml.tpl
+      dest: "{{lab_root}}/llm/ollama/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/llm/ollama/docker-compose.yml" up -d
+  - run: docker exec ollama ollama pull {{model}}
+    timeoutSec: 1800
+  update:
+  - run: docker compose -f "{{lab_root}}/llm/ollama/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/llm/ollama/docker-compose.yml" up -d
+  verify:
+  - cmd: 'docker inspect ollama | grep -q ''"Running": true'''
+  - http:
+      url: "http://127.0.0.1:{{port}}/api/tags"
+      expect: 200
+  remove:
+  - run: docker compose -f "{{lab_root}}/llm/ollama/docker-compose.yml" down

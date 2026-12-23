@@ -18,8 +18,16 @@ describe("reference catalog", () => {
 
     expect(toolIds("init-host")).toEqual(["baseline"]);
     expect(toolIds("network")).toEqual(["caddy", "ingress", "nginx"]);
-    expect(toolIds("llm")).toEqual(["freellmapi", "litellm"]);
-    expect(toolIds("git")).toEqual(["gitea"]);
+    expect(toolIds("llm-provider")).toEqual([
+      "freellmapi",
+      "litellm",
+      "llamacpp",
+      "lmstudio",
+      "localai",
+      "ollama",
+      "vllm",
+    ]);
+    expect(toolIds("git")).toEqual(["external", "forgejo", "gitea", "gitlab"]);
     expect(toolIds("agents")).toEqual(["codex", "dev", "hermes", "multica", "opencode", "pi"]);
     expect(toolIds("ide")).toEqual(["openchamber", "paseo", "vscode-remote"]);
     expect(toolIds("backup")).toEqual(["restic-backup"]);
@@ -99,5 +107,31 @@ describe("catalog loading errors", () => {
     expect(errors.some((e) => e.includes('requires unknown module "ghost"'))).toBe(true);
     expect(errors.some((e) => e.includes("has no tools"))).toBe(true);
     expect(errors.some((e) => e.includes('requires unknown module "missing"'))).toBe(true);
+  });
+
+  it("offers local LLM runtimes exposing an OpenAI-compatible API", async () => {
+    const catalog = await loadCatalog();
+    const module = catalog.modules.get("llm-provider");
+    expect(module?.multiple).toBe(true);
+    for (const toolId of ["ollama", "lmstudio", "llamacpp", "vllm", "localai"]) {
+      const tool = module?.tools.get(toolId);
+      expect(tool, `llm-provider/${toolId}`).toBeDefined();
+      expect(tool?.provides).toEqual(
+        expect.arrayContaining(["llm.openai-compatible", "llm.local-inference"]),
+      );
+    }
+    expect(module?.tools.get("ollama")?.actions.install.some((action) => "render" in action)).toBe(true);
+  });
+
+  it("offers self-hosted git alternatives plus a hosted-only option", async () => {
+    const catalog = await loadCatalog();
+    const git = catalog.modules.get("git");
+    for (const toolId of ["gitea", "forgejo", "gitlab", "external"]) {
+      const tool = git?.tools.get(toolId);
+      expect(tool, `git/${toolId}`).toBeDefined();
+      expect(tool?.provides).toContain("git.registry");
+    }
+    expect(git?.tools.get("external")?.resources).toEqual({});
+    expect(git?.tools.get("gitlab")?.resources.ramMb).toBeGreaterThanOrEqual(4096);
   });
 });

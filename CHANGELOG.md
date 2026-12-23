@@ -38,6 +38,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
   the user, adds it to `docker` and `sudo` groups) and reports passwordless-sudo status;
   `init-host/baseline` verify checks Docker, Compose, sudo access, `rg`/`jq`/`fd`/`bat`.
 
+### Changed — `llm` renamed to `llm-provider`, local inference runtimes, git alternatives
+
+- **Rename** module `llm` → `llm-provider` (catalog dir/id, requires in agents tools, legacy
+  `import-legacy` mapping, `config/modules.conf`, example config, tests and docs).
+- **Local LLM providers** added to `llm-provider`: `ollama`, `lmstudio` (llmster headless on the
+  host), `llamacpp` (llama.cpp server), `vllm` (GPU, OpenAI-compatible), `localai` — all provide
+  `llm.openai-compatible` + `llm.local-inference`, each with own compose fragment under
+  `assets/llm/` (except LM Studio: host daemon `lms`), options for port/model/context/GPU layers and
+  declared per-tool resources.
+- **Git alternatives** added to `git`: `forgejo` (lightweight Gitea fork), `gitlab` (GitLab CE
+  omnibus, heavy: >= 4 GB RAM), `external` (hosted GitHub/GitLab.com/Codeberg, zero resources) next
+  to `gitea`.
+- Catalog: 17 modules, 36 tools; tests 67 (catalog 9: local runtimes + git alternatives).
+
 ### Added — Settings window stays in sync with the configuration
 
 - **Schema-driven Settings UI** (web PWA + Electron desktop): new `GET /api/schema` endpoint returns

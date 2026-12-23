@@ -1,0 +1,32 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: external
+module: git
+name: Hosted git (GitHub / GitLab.com / Codeberg)
+description: No self-hosted git server — repositories stay on a hosted provider; zero server resources.
+tags:
+- git
+- hosted
+provides:
+- git.registry
+resources: {}
+options:
+- key: provider
+  type: enum
+  values:
+  - github
+  - gitlab-com
+  - codeberg
+  - bitbucket
+  - other
+  default: github
+  description: Hosted git provider used as origin for the repositories
+- key: default_remote
+  type: string
+  default: github
+  description: Default git remote name for hosted repositories
+actions:
+  install:
+  - run: git --version
+  verify:
+  - cmd: git --version
+  remove: []

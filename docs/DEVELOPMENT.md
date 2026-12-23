@@ -149,6 +149,39 @@ base host packages, a CLI tool belt for the AI agents running on the server:
   that the SSH user can use sudo, `$LAB_ROOT` and `rg`/`jq`/`fd`/`bat` on PATH.
 - The module was renamed from `host` to `init-host` (id and blueprint key); `stack` requires it.
 
+### LLM providers — local runtimes and gateways (`llm-provider`)
+
+The `llm-provider` module (ex `llm`, priority 50, multi-tool) collects every way to serve models
+to the agents. All tools declare `llm.openai-compatible`, so the agents' optional dependency
+(`llm-provider` capabilities `llm.openai-compatible`) is satisfied by any of them.
+
+| Tool | Role | Endpoint (127.0.0.1) | Notes |
+|---|---|---:|---|
+| `litellm` | gateway (reference) | `port` 3050 | virtual keys, budgets, fallbacks, spend |
+| `freellmapi` | free-tier provider router | `port` 3040 | optional, needs `litellm` |
+| `ollama` | local runtime (Docker) | `port` 11434 | pulls `model` (default `qwen2.5-coder:7b`) after install |
+| `llamacpp` | llama.cpp server (Docker) | `port` 8080 | GGUF via `-hf` (`model_hf`), `ctx_size`, `n_gpu_layers` |
+| `vllm` | high-throughput GPU server | `port` 8000 | NVIDIA GPU required (compose device reservation), `model` HF id |
+| `localai` | local OpenAI-compatible server | `port` 8090 | `variant` picks `latest-cpu` / `latest-gpu` / CUDA image |
+| `lmstudio` | LM Studio headless (host) | `port` 1234 | installs `llmster`/`lms` (`lmstudio.ai/install.sh`), `libatomic1`, `lms daemon up` + `lms server start`; no Docker image |
+
+Docker-based local runtimes are self-contained: each tool renders its own compose fragment
+(`packages/catalog/assets/llm/*.tpl`) to `{{lab_root}}/llm/<tool>/docker-compose.yml` with data
+bind mounts under `{{lab_root}}/llm/...`, then runs `docker compose up -d`; verify checks the
+container plus the HTTP endpoint. Resources are declared per tool (local models: 2 GB RAM, 10–20 GB
+disk, 2.5–8 GB image) and add up in the dashboard per-server prerequisites.
+
+### Git registry alternatives (`git`)
+
+Single-choice module (priority 60): pick the forge that fits the server. All provide `git.registry`.
+
+| Tool | Notes | Resources (RAM / disk / image) |
+|---|---|---|
+| `gitea` | reference (legacy step 02 compose on `devel`) | 300 MB / 3 GB / 0.3 GB |
+| `forgejo` | community fork of Gitea, drop-in (Actions, PRs, issues); own compose fragment `assets/git/forgejo-compose.yml.tpl`, SSH on `git_ssh_port` 2222 | 300 MB / 3 GB / 0.35 GB |
+| `gitlab` | GitLab CE omnibus (full DevOps: built-in CI, registry); heavy — `external_url`, `git_host`, `git_port` 3080, `ssh_port` 2222 | 4 GB / 15 GB / 4.5 GB |
+| `external` | hosted-only: no self-hosted server (GitHub / GitLab.com / Codeberg / Bitbucket); `provider` + `default_remote` options | none |
+
 ### Settings window (shared by web PWA and Electron desktop)
 
 The Settings window maps the whole `devera.toml`; it is the same React component in both editions
@@ -320,7 +353,7 @@ D="node packages/cli/dist/index.js"
 $D catalog validate                 # schema + references + template assets
 $D catalog list                     # modules with their tools
 $D catalog show network/caddy       # one tool manifest in detail
-$D catalog show llm                 # module + all its tools
+$D catalog show llm-provider        # module + all its tools
 
 $D targets add vps-1 --host 100.64.0.10 --user agent --port 22 --key ~/.ssh/id_ed25519
 $D targets list

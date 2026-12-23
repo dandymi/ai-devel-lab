@@ -141,12 +141,12 @@ devera init         # creates .env from the template
 
 # Conceptual modules (priority, dependencies, separate management)
 devera modules              # list modules with state
-devera module llm status    # details of a module
-devera module llm apply     # runs/starts a module separately
-devera module llm stop      # up | stop | restart | ps | logs
-devera module llm priority 55   # changes priority (persistent)
+devera module llm-provider status    # details of a module
+devera module llm-provider apply     # runs/starts a module separately
+devera module llm-provider stop      # up | stop | restart | ps | logs
+devera module llm-provider priority 55   # changes priority (persistent)
 devera plan                 # full plan in priority order (dry-run)
-devera apply --only llm,git # applies the architecture (or only some modules)
+devera apply --only llm-provider,git # applies the architecture (or only some modules)
 ```
 
 **CI/CD and observability**: `ci` stack (act_runner) and `monitoring` stack (Prometheus, Grafana, Loki,
@@ -158,7 +158,7 @@ see [`docs/MODULES.md`](docs/MODULES.md). `apply` walks the modules in priority 
 respects dependencies and skips what is already in place.
 
 - **Modules**: the architecture is split into conceptual modules (`init-host`, `stack`, `configure`,
-  `network`, `data`, `llm`, `git`, `agents`, `security`, `monitoring`, `knowledge`, `ci`,
+  `network`, `data`, `llm-provider`, `git`, `agents`, `security`, `monitoring`, `knowledge`, `ci`,
   `ide`, `backup`, `updates`), each with priority and dependencies, manageable individually
   (`devera module <name> ...`) or in sequence (`devera apply`).
 - **State always up to date** in `config/lab-state.json`: at every menu opening

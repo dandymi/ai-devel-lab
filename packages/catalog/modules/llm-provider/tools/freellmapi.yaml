@@ -1,6 +1,6 @@
 # devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
 id: freellmapi
-module: llm
+module: llm-provider
 name: FreeLLMAPI
 description: Provider router and fallback gateway for free-tier LLM providers.
 tags:
@@ -11,7 +11,7 @@ provides:
 services:
 - freellmapi
 requires:
-- module: llm
+- module: llm-provider
   tool: litellm
   optional: true
 resources:

@@ -1,0 +1,49 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: localai
+module: llm-provider
+name: LocalAI
+description: Self-contained OpenAI-compatible inference server (CPU or GPU image) with a model gallery.
+tags:
+- llm
+- local
+- localai
+provides:
+- llm.openai-compatible
+- llm.local-inference
+services:
+- localai
+resources:
+  ramMb: 2048
+  diskGb: 15
+  imageGb: 3
+options:
+- key: port
+  type: int
+  default: 8090
+  description: Host port (127.0.0.1) mapped to LocalAI
+- key: variant
+  type: enum
+  values:
+  - latest-cpu
+  - latest-gpu
+  - latest-gpu-nvidia-cuda-12
+  default: latest-cpu
+  description: LocalAI image tag (CPU or GPU build)
+actions:
+  install:
+  - render:
+      template: llm/localai-compose.yml.tpl
+      dest: "{{lab_root}}/llm/localai/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/llm/localai/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/llm/localai/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/llm/localai/docker-compose.yml" up -d
+  verify:
+  - cmd: 'docker inspect localai | grep -q ''"Running": true'''
+  - http:
+      url: "http://127.0.0.1:{{port}}/v1/models"
+      expect: 200
+      timeoutSec: 30
+  remove:
+  - run: docker compose -f "{{lab_root}}/llm/localai/docker-compose.yml" down
