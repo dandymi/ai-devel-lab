@@ -1,0 +1,42 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: uptime-kuma
+module: monitoring
+name: Uptime Kuma
+description: Self-hosted uptime and status page monitor (HTTP/TCP/ping/DNS/Docker checks, notifications, public status pages).
+tags:
+- monitoring
+- observability
+- uptime
+- status-page
+provides:
+- monitoring.uptime
+- monitoring.status-page
+services:
+- uptime-kuma
+resources:
+  ramMb: 128
+  diskGb: 0.5
+  imageGb: 0.15
+options:
+- key: port
+  type: int
+  default: 3003
+  description: Host port (127.0.0.1) mapped to the Uptime Kuma UI
+actions:
+  install:
+  - render:
+      template: monitoring/uptime-kuma-compose.yml.tpl
+      dest: "{{lab_root}}/monitoring/uptime-kuma/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/monitoring/uptime-kuma/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/monitoring/uptime-kuma/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/monitoring/uptime-kuma/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect uptime-kuma | grep -q '\"Running\": true'"
+  - http:
+      url: "http://127.0.0.1:{{port}}/"
+      expect: 200
+      timeoutSec: 60
+  remove:
+  - run: docker compose -f "{{lab_root}}/monitoring/uptime-kuma/docker-compose.yml" down

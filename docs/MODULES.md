@@ -22,8 +22,7 @@ name|priority|dependencies|steps|services|description
 | `git` | 60 | configure | — | `gitea` | Git registry |
 | `agents` | 70 | configure | — | `dev`, `multica-backend` | Agent runtimes (explicit per-agent selection), dev box, orchestration |
 | `security` | 80 | configure | — | `vaultwarden` | Secrets: vault, secret stores, Swarm secrets (v2 multi-tool) |
-| `monitoring` | 90 | configure | — | `portainer` | Container monitoring (Portainer) |
-| `observability` | 95 | configure | 10 | — | Prometheus, Grafana, Loki, Alloy, node-exporter, cAdvisor |
+| `monitoring` | 90 | configure | 10 | `portainer` | Monitoring and observability: Portainer, Prometheus/Grafana/Loki stack, ELK, Netdata, Uptime Kuma |
 | `knowledge` | 100 | git, agents | 06 | — | Shared knowledge between agents |
 | `ci` | 110 | git | 07,11 | `act-runner` | CI/CD: pipelines, runners and CI servers (v2 multi-tool) |
 | `ide` | 120 | agents | 09 | — | Remote IDE/ADE access |

@@ -1,0 +1,44 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: grafana
+module: monitoring
+name: Grafana (standalone)
+description: Standalone Grafana OSS dashboards and alerting for any data source (Prometheus, Loki, Elasticsearch, InfluxDB…); alternative to the Grafana bundled in observability-stack — do not select both.
+tags:
+- monitoring
+- observability
+- grafana
+- dashboards
+provides:
+- monitoring.dashboards
+- observability.dashboards
+conflicts:
+- monitoring/observability-stack
+services:
+- grafana
+resources:
+  ramMb: 200
+  diskGb: 0.5
+  imageGb: 0.35
+options:
+- key: port
+  type: int
+  default: 3002
+  description: Host port (127.0.0.1) mapped to Grafana (default login admin/admin on first start)
+actions:
+  install:
+  - render:
+      template: monitoring/grafana-compose.yml.tpl
+      dest: "{{lab_root}}/monitoring/grafana/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/monitoring/grafana/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/monitoring/grafana/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/monitoring/grafana/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect grafana | grep -q '\"Running\": true'"
+  - http:
+      url: "http://127.0.0.1:{{port}}/api/health"
+      expect: 200
+      timeoutSec: 60
+  remove:
+  - run: docker compose -f "{{lab_root}}/monitoring/grafana/docker-compose.yml" down

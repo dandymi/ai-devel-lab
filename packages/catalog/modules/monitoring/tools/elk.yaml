@@ -1,0 +1,65 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: elk
+module: monitoring
+name: ELK (Elasticsearch + Logstash + Kibana)
+description: Elastic 8.17 log stack — Elasticsearch single node (security disabled, local only), Logstash beats pipeline into daily indices, Kibana UI. Heavy (>=3 GB RAM, ~10 GB disk).
+tags:
+- monitoring
+- observability
+- logs
+- elk
+- elasticsearch
+- logstash
+- kibana
+provides:
+- monitoring.logs
+- monitoring.log-search
+services:
+- elasticsearch
+- logstash
+- kibana
+resources:
+  ramMb: 3072
+  diskGb: 10
+  imageGb: 3.2
+options:
+- key: es_port
+  type: int
+  default: 9200
+  description: Host port (127.0.0.1) mapped to Elasticsearch HTTP
+- key: kibana_port
+  type: int
+  default: 5601
+  description: Host port (127.0.0.1) mapped to the Kibana UI
+- key: logstash_port
+  type: int
+  default: 5044
+  description: Host port (127.0.0.1) mapped to the Logstash beats input
+actions:
+  install:
+  - render:
+      template: monitoring/logstash.conf.tpl
+      dest: "{{lab_root}}/monitoring/elk/logstash/pipeline/logstash.conf"
+      mode: "644"
+  - render:
+      template: monitoring/elk-compose.yml.tpl
+      dest: "{{lab_root}}/monitoring/elk/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/monitoring/elk/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/monitoring/elk/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/monitoring/elk/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect elasticsearch | grep -q '\"Running\": true'"
+  - cmd: "docker inspect logstash | grep -q '\"Running\": true'"
+  - cmd: "docker inspect kibana | grep -q '\"Running\": true'"
+  - http:
+      url: "http://127.0.0.1:{{es_port}}/"
+      expect: 200
+      timeoutSec: 90
+  - http:
+      url: "http://127.0.0.1:{{kibana_port}}/api/status"
+      expect: 200
+      timeoutSec: 180
+  remove:
+  - run: docker compose -f "{{lab_root}}/monitoring/elk/docker-compose.yml" down

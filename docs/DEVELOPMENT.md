@@ -254,6 +254,28 @@ Docker-based tools render their compose fragment under `packages/catalog/assets/
 check (`/login`, `/`). Legacy CLI `config/modules.conf` mirrors the merge (module `ci` with steps
 `07,11`, service `act-runner`).
 
+### Monitoring and observability — unified `monitoring` module
+
+`monitoring` (priority 90, requires `configure`, multi-tool) now also absorbs the former
+`observability` module: container UI, metrics, logs, dashboards and uptime checks live in one
+place, all selected explicitly. `observability` no longer exists in the catalog; `import-legacy`
+maps the legacy stack to `monitoring: ["portainer", "observability-stack"]` and the legacy
+`config/modules.conf` mirrors the merge (step 10, service `portainer`).
+
+| Tool | Provides | Notes |
+|---|---|---|
+| `portainer` | `monitoring.container-ui` | reference, legacy step 02 (infra compose) |
+| `observability-stack` | `observability.metrics`, `.logs`, `.dashboards` | reference Prometheus + Grafana + Loki + Alloy + node-exporter + cAdvisor, legacy step 10 |
+| `grafana` | `monitoring.dashboards`, `observability.dashboards` | standalone Grafana OSS, `port` 3002, `/api/health`; **conflicts** with `monitoring/observability-stack` (which bundles Grafana) — the resolver errors if both are selected |
+| `elk` | `monitoring.logs`, `monitoring.log-search` | Elastic 8.17 trio: Elasticsearch single node (security off, 127.0.0.1:9200, `es_port`), Logstash beats pipeline (rendered `logstash.conf`, `logstash_port` 5044), Kibana (`kibana_port` 5601); heavy 3 GB RAM / 10 GB disk |
+| `netdata` | `monitoring.metrics`, `.realtime`, `.host` | real-time host+container monitoring, host `/proc`, `/sys` and docker.sock mounted; `port` 19999, `/api/v1/info` |
+| `uptime-kuma` | `monitoring.uptime`, `monitoring.status-page` | uptime/status-page monitor, `port` 3003 |
+
+Docker-based tools render their compose fragment from `packages/catalog/assets/monitoring/*.tpl`
+into `{{lab_root}}/monitoring/<tool>/docker-compose.yml` with data bind mounts under
+`{{lab_root}}/monitoring/<tool>/`. Conflicts are declared in tool manifests
+(`conflicts: [monitoring/observability-stack]`) and enforced by the resolver.
+
 ### Settings window (shared by web PWA and Electron desktop)
 
 The Settings window maps the whole `devera.toml`; it is the same React component in both editions

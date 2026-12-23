@@ -1,0 +1,43 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: netdata
+module: monitoring
+name: Netdata
+description: Real-time per-second host and container monitoring (CPU, memory, disk, network, Docker) with zero-config dashboards; mounted host proc/sys and docker socket.
+tags:
+- monitoring
+- observability
+- metrics
+- netdata
+provides:
+- monitoring.metrics
+- monitoring.realtime
+- monitoring.host
+services:
+- netdata
+resources:
+  ramMb: 150
+  diskGb: 0.5
+  imageGb: 0.25
+options:
+- key: port
+  type: int
+  default: 19999
+  description: Host port (127.0.0.1) mapped to the Netdata dashboard
+actions:
+  install:
+  - render:
+      template: monitoring/netdata-compose.yml.tpl
+      dest: "{{lab_root}}/monitoring/netdata/docker-compose.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/monitoring/netdata/docker-compose.yml" up -d
+  update:
+  - run: docker compose -f "{{lab_root}}/monitoring/netdata/docker-compose.yml" pull
+  - run: docker compose -f "{{lab_root}}/monitoring/netdata/docker-compose.yml" up -d
+  verify:
+  - cmd: "docker inspect netdata | grep -q '\"Running\": true'"
+  - http:
+      url: "http://127.0.0.1:{{port}}/api/v1/info"
+      expect: 200
+      timeoutSec: 60
+  remove:
+  - run: docker compose -f "{{lab_root}}/monitoring/netdata/docker-compose.yml" down

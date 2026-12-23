@@ -67,11 +67,10 @@ tool = ["dev", "hermes", "opencode", "pi", "codex", "multica"]
 # or "hashicorp-vault", "openbao", "consul-kv", "infisical", "sops-age", "docker-swarm-secrets"
 tool = "vaultwarden"
 
-[blueprints.lab.modules.observability]
-tool = "observability-stack"
-
 [blueprints.lab.modules.monitoring]
-tool = "portainer"
+# Multi-tool module (monitoring + observability unified): select tools explicitly.
+# Dashboards/ELK/monitoring: "grafana", "elk", "netdata", "uptime-kuma"; reference stack: "observability-stack".
+tool = ["portainer", "observability-stack"]
 
 [blueprints.lab.modules.knowledge]
 tool = "shared-knowledge"

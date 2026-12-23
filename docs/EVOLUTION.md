@@ -23,7 +23,7 @@ with tenants/roles; the tool manages your own servers.
 
 | Concept | Meaning |
 |---|---|
-| **Module (slot)** | A capability of the architecture. Same modules as today: lifecycle (`host`, `stack`, `configure`) + services (`network`, `data`, `llm-provider`, `git`, `agents`, `security`, `observability`, `monitoring`, `knowledge`, `ci`, `ide`, `backup`, `updates`). |
+| **Module (slot)** | A capability of the architecture. Same modules as today: lifecycle (`host`, `stack`, `configure`) + services (`network`, `data`, `llm-provider`, `git`, `agents`, `security`, `monitoring`, `knowledge`, `ci`, `ide`, `backup`, `updates`). |
 | **Tool** | A concrete implementation that fills a module (e.g. module `network` → tools `caddy`, `traefik`, `nginx-proxy-manager`). Defined by a declarative manifest. |
 | **Catalog** | Versioned library of modules + tools (YAML manifests + assets: compose fragments, templates, scripts) shipped with the app. Users may add local catalog entries. |
 | **Blueprint** | Per-server selection: which tool (with options) for each module. A small YAML file, the single source of truth; committable to git. |
@@ -172,8 +172,7 @@ candidates are added over time. The user picks among tools they know.
 | `ide` | VS Code Remote-SSH, OpenChamber, Orca | code-server, Orca server, none |
 | `security` | Vaultwarden | implemented: HashiCorp Vault, OpenBao, Consul KV, Infisical, SOPS + age, Docker Swarm secrets |
 | `data` | PostgreSQL 18, MySQL 8.4 | pgvector, SQLite (per-tool), none |
-| `observability` | Prometheus + Grafana + Loki + Alloy | Netdata, Uptime Kuma, none |
-| `monitoring` | Portainer | Dockge, Komodo, none |
+| `monitoring` | Portainer + Prometheus/Grafana/Loki stack (unified monitoring + observability) | implemented: Grafana standalone, ELK (Elasticsearch + Logstash + Kibana), Netdata, Uptime Kuma; candidates: Dockge, Komodo, Zabbix |
 | `knowledge` | shared knowledge sync (Hindsight) | Obsidian-git, Wiki.js, none |
 | `ci` | Gitea Actions + act_runner (unified ci + ci-runner) | implemented: Forgejo Runner, GitLab Runner, GitHub Actions runner, Jenkins, Woodpecker CI |
 | `backup` | restic → pCloud | restic → S3, rsync → NAS, none |
@@ -219,7 +218,7 @@ Auto-update via electron-updater (GitHub Releases or generic feed).
 | **1 — Core + CLI parity** | Catalog with the current stack as reference tools (caddy, litellm, freellmapi, gitea, hermes/opencode/pi/codex, postgres/mysql, vaultwarden, observability, portainer, knowledge, ci, backup, updates, ide); resolver + planner; SSH executor; `targets`, `plan`, `apply`, `status`; `import-legacy` (reads existing `.env` + `lab-state.json`) | `plan` against a fresh Ubuntu 24.04 target matches the legacy output; dry-run on the existing lab reports only expected diffs |
 | **2 — Web UI** | Server inventory, composer with per-module tool picker + dependency validation + resource estimate, plan preview, apply with streamed logs, status dashboard | Full flow usable from a browser against a disposable VPS |
 | **3 — Desktop** | Electron shell embedding core + shared SPA; electron-builder targets (AppImage/deb, NSIS, dmg); auto-update | Installable artifacts for Linux/Windows/macOS from CI |
-| **4 — Library growth** | Additional tools per module (second/third options), presets (Minimal / Full / Custom), contribution guide | At least 2 tools for `network`, `llm-provider`, `git`, `ide`, `backup`, `observability` |
+| **4 — Library growth** | Additional tools per module (second/third options), presets (Minimal / Full / Custom), contribution guide | At least 2 tools for `network`, `llm-provider`, `git`, `ide`, `backup`, `monitoring` |
 
 Migration rules: legacy mode stays usable during phases 1–3 (`legacy/` folder); state format change
 is additive (`.env` + `lab-state.json` → `blueprint.yaml` + `state.json`, import one-way).

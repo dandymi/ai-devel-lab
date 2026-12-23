@@ -7,7 +7,7 @@ import { CatalogError, loadCatalog, validateCatalog } from "../src/index.js";
 describe("reference catalog", () => {
   it("loads and validates without errors", async () => {
     const catalog = await loadCatalog();
-    expect(catalog.modules.size).toBeGreaterThanOrEqual(16);
+    expect(catalog.modules.size).toBeGreaterThanOrEqual(15);
     const errors = validateCatalog(catalog);
     expect(errors).toEqual([]);
   });
@@ -53,6 +53,15 @@ describe("reference catalog", () => {
       "vaultwarden",
     ]);
     expect(toolIds("ide")).toEqual(["openchamber", "paseo", "vscode-remote"]);
+    expect(toolIds("monitoring")).toEqual([
+      "elk",
+      "grafana",
+      "netdata",
+      "observability-stack",
+      "portainer",
+      "uptime-kuma",
+    ]);
+    expect(catalog.modules.has("observability")).toBe(false);
     expect(toolIds("ci")).toEqual([
       "act-runner",
       "forgejo-runner",
@@ -227,5 +236,21 @@ describe("catalog loading errors", () => {
     expect(ci?.tools.get("woodpecker-ci")?.provides).toEqual(
       expect.arrayContaining(["ci.server", "ci.pipelines", "ci.runner"]),
     );
+  });
+
+  it("unifies monitoring and observability in one multi-tool module with ELK, Grafana and agents", async () => {
+    const catalog = await loadCatalog();
+    const monitoring = catalog.modules.get("monitoring");
+    expect(monitoring?.multiple).toBe(true);
+    expect(monitoring?.tools.get("observability-stack")?.legacyStep).toBe("10");
+    expect(monitoring?.tools.get("portainer")?.legacyStep).toBe("02");
+    expect(monitoring?.tools.get("grafana")?.provides).toContain("monitoring.dashboards");
+    expect(monitoring?.tools.get("grafana")?.conflicts).toContain("monitoring/observability-stack");
+    expect(monitoring?.tools.get("observability-stack")?.conflicts).toContain("monitoring/grafana");
+    expect(monitoring?.tools.get("elk")?.services).toEqual(["elasticsearch", "logstash", "kibana"]);
+    expect(monitoring?.tools.get("netdata")?.provides).toEqual(
+      expect.arrayContaining(["monitoring.metrics", "monitoring.realtime"]),
+    );
+    expect(monitoring?.tools.get("uptime-kuma")?.provides).toContain("monitoring.uptime");
   });
 });

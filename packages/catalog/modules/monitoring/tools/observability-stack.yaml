@@ -1,15 +1,21 @@
 # devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
 id: observability-stack
-module: observability
+module: monitoring
 name: Observability stack
 description: Prometheus, Grafana, Loki, Alloy, node-exporter, cAdvisor (legacy step 10).
 tags:
+- monitoring
 - observability
+- prometheus
+- grafana
+- loki
 legacyStep: '10'
 provides:
 - observability.metrics
 - observability.logs
 - observability.dashboards
+conflicts:
+- monitoring/grafana
 services:
 - prometheus
 - node-exporter

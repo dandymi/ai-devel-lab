@@ -57,7 +57,7 @@ describe("HTTP API (apps/server)", () => {
     expect(meta.configPath).toBe(configPath);
 
     const catalog = (await (await call("GET", "/api/catalog")).json()) as { modules: unknown[] };
-    expect(catalog.modules.length).toBe(16);
+    expect(catalog.modules.length).toBe(15);
   });
 
   it("exposes the config schema descriptor for the Settings UI", async () => {

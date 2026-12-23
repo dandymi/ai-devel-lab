@@ -4,4 +4,5 @@ name: Monitoring
 priority: 90
 requires:
 - configure
-description: Container management and monitoring UI.
+multiple: true
+description: 'Monitoring and observability: container UI, metrics/logs/dashboards stacks, Grafana, ELK, real-time host monitoring and uptime checks. Multi-tool: every tool must be selected explicitly.'

@@ -38,6 +38,19 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
   the user, adds it to `docker` and `sudo` groups) and reports passwordless-sudo status;
   `init-host/baseline` verify checks Docker, Compose, sudo access, `rg`/`jq`/`fd`/`bat`.
 
+### Changed — unified `monitoring` module (monitoring + observability) with ELK, Grafana, Netdata, Uptime Kuma
+
+- **Merged modules**: `observability` is gone; `monitoring` (priority 90, multi-tool) now holds
+  Portainer, the reference observability stack and new tools. `import-legacy` maps to
+  `monitoring: ["portainer", "observability-stack"]`; legacy `config/modules.conf` mirrors the
+  merge (step 10).
+- **New tools**: `grafana` (standalone Grafana OSS, port 3002; declared `conflicts` with
+  `monitoring/observability-stack` which bundles Grafana — resolver rejects selecting both), `elk`
+  (Elasticsearch 8.17 single node + Logstash beats pipeline + Kibana, 3 ports, heavy), `netdata`
+  (real-time host/container monitoring, port 19999), `uptime-kuma` (uptime/status page, port 3003);
+  6 tools total with `portainer` and `observability-stack`.
+- Catalog: 15 modules, 58 tools; tests 72 (catalog 13, shared 14, core 39, server 6).
+
 ### Changed — unified `ci` module (ci + ci-runner) with CI servers and runners
 
 - **Merged modules**: `ci-runner` is gone; `ci` (priority 110, requires `git`, multi-tool) now holds
