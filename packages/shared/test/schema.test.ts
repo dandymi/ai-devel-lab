@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   BlueprintSchema,
   coerceOptionValue,
+  configSchemaDescriptor,
   ModuleManifestSchema,
   OptionSchema,
+  SETTING_DEFINITIONS,
   slugify,
+  TARGET_FIELDS,
   TargetSchema,
   ToolManifestSchema,
 } from "../src/index.js";
@@ -102,5 +105,48 @@ describe("slugify", () => {
   it("normalizes names", () => {
     expect(slugify("Lab Prod!")).toBe("lab-prod");
     expect(slugify("   ")).toBe("lab");
+  });
+});
+
+describe("config schema descriptors (Settings UI metadata)", () => {
+  it("describes exactly the fields accepted by TargetSchema", () => {
+    const descriptorKeys = TARGET_FIELDS.map((field) => field.key).sort();
+    const defaults: Record<string, unknown> = { id: "vps-1" };
+    for (const field of TARGET_FIELDS) {
+      if (field.default !== undefined) defaults[field.key] = field.default;
+    }
+    const parsed = TargetSchema.parse({ ...defaults, mode: "ssh", host: "203.0.113.10", user: "agent" });
+    // `id` is the table key injected on load, it is not a form field
+    const parsedKeys = Object.keys(parsed).filter((key) => key !== "id");
+    expect(parsedKeys.every((key) => descriptorKeys.includes(key))).toBe(true);
+    const full = TargetSchema.parse({
+      ...defaults,
+      name: "vps-one",
+      mode: "ssh",
+      host: "203.0.113.10",
+      user: "agent",
+      key: "~/.ssh/id_ed25519",
+    });
+    expect(
+      Object.keys(full)
+        .filter((key) => key !== "id")
+        .sort(),
+    ).toEqual(descriptorKeys);
+    expect(descriptorKeys).toContain("workdir");
+    expect(TARGET_FIELDS.find((field) => field.key === "user")?.requiredInSsh).toBe(true);
+    expect(TARGET_FIELDS.find((field) => field.key === "host")?.requiredInSsh).toBe(true);
+  });
+
+  it("documents known settings with unique keys and valid types", () => {
+    const keys = SETTING_DEFINITIONS.map((def) => def.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const def of SETTING_DEFINITIONS) {
+      expect(def.label.length).toBeGreaterThan(0);
+      expect(["string", "int", "bool", "enum", "list", "path"]).toContain(def.type);
+    }
+    const descriptor = configSchemaDescriptor();
+    expect(descriptor.version).toBe(1);
+    expect(descriptor.targetFields).toBe(TARGET_FIELDS);
+    expect(descriptor.settings).toBe(SETTING_DEFINITIONS);
   });
 });

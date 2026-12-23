@@ -12,7 +12,7 @@ import {
   serializeConfig,
 } from "@devera/core";
 import type { Blueprint, DeveraConfig } from "@devera/shared";
-import { ConfigSchema, formatZodIssues } from "@devera/shared";
+import { ConfigSchema, configSchemaDescriptor, formatZodIssues } from "@devera/shared";
 import fastifyStatic from "@fastify/static";
 import type { FastifyInstance } from "fastify";
 import Fastify from "fastify";
@@ -163,6 +163,8 @@ export async function startServer(options: ServerOptions = {}): Promise<StartedS
     staticDir: staticDir ?? null,
     platform: process.platform,
   }));
+
+  app.get("/api/schema", async () => configSchemaDescriptor());
 
   app.get("/api/config", async () => ({
     configPath,

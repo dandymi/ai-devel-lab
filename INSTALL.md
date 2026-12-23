@@ -83,8 +83,8 @@ node packages/cli/dist/index.js serve                 # http://127.0.0.1:4310
 node packages/cli/dist/index.js serve --port 8080 --host 0.0.0.0 --static apps/web/dist
 ```
 
-Endpoints: `GET /api/meta`, `GET|PUT /api/config`, `GET|PUT /api/config/raw`,
-`GET /api/catalog`, `GET /api/dashboard`, `GET /api/updates`,
+Endpoints: `GET /api/meta`, `GET /api/schema` (Settings UI metadata), `GET|PUT /api/config`,
+`GET|PUT /api/config/raw`, `GET /api/catalog`, `GET /api/dashboard`, `GET /api/updates`,
 `POST /api/updates/check`, `POST /api/updates/install`.
 
 The server has **no built-in authentication**: keep it on `127.0.0.1`/tailnet, or put it

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import type { ConfigFile, DashboardData, MetaInfo, ModuleInfo, UpdateStatus } from "./api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ConfigFile, ConfigSchemaInfo, DashboardData, MetaInfo, ModuleInfo, UpdateStatus } from "./api";
 import { api } from "./api";
 import { Dashboard } from "./Dashboard";
 import { AboutModal, HelpModal, UpdatesModal } from "./Modals";
@@ -12,6 +12,8 @@ export function App() {
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [configData, setConfigData] = useState<{ configPath: string; config: ConfigFile } | null>(null);
   const [catalog, setCatalog] = useState<ModuleInfo[]>([]);
+  const [schema, setSchema] = useState<ConfigSchemaInfo | null>(null);
+  const configJsonRef = useRef<string>("");
   const [modal, setModal] = useState<ModalKey>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -20,11 +22,19 @@ export function App() {
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const [m, d, c, cat] = await Promise.all([api.meta(), api.dashboard(), api.config(), api.catalog()]);
+      const [m, d, c, cat, sch] = await Promise.all([
+        api.meta(),
+        api.dashboard(),
+        api.config(),
+        api.catalog(),
+        api.schema(),
+      ]);
       setMeta(m);
       setDashboard(d);
       setConfigData(c);
       setCatalog(cat.modules);
+      setSchema(sch);
+      configJsonRef.current = JSON.stringify(c.config);
       setError(null);
       api
         .updates()
@@ -40,6 +50,39 @@ export function App() {
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  // Live refresh: when devera.toml changes outside this window (CLI, another tab, another client)
+  // reload config, catalog/schema and dashboard so Settings and the dashboard stay current.
+  useEffect(() => {
+    let stopped = false;
+    const refresh = async () => {
+      try {
+        const next = await api.config();
+        if (stopped) return;
+        const snapshot = JSON.stringify(next.config);
+        if (snapshot === configJsonRef.current) return;
+        configJsonRef.current = snapshot;
+        setConfigData(next);
+        const [d, cat, sch] = await Promise.all([api.dashboard(), api.catalog(), api.schema()]);
+        if (stopped) return;
+        setDashboard(d);
+        setCatalog(cat.modules);
+        setSchema(sch);
+      } catch {
+        // transient errors are ignored here; the explicit Reload/Retry surfaces them
+      }
+    };
+    const timer = window.setInterval(() => void refresh(), 5000);
+    const onFocus = () => void refresh();
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, []);
 
   // Desktop (Electron) native menu → open the same in-app modal
   useEffect(() => {
@@ -105,11 +148,12 @@ export function App() {
         <span className="muted">{meta?.configPath}</span>
       </footer>
 
-      {modal === "settings" && configData ? (
+      {modal === "settings" && configData && schema ? (
         <SettingsWindow
           configPath={configData.configPath}
           config={configData.config}
           catalog={catalog}
+          schema={schema}
           onSaved={(saved) => {
             setConfigData({ configPath: saved.configPath, config: saved.config });
             void reload();

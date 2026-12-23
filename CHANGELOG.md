@@ -38,6 +38,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
   the user, adds it to `docker` and `sudo` groups) and reports passwordless-sudo status;
   `init-host/baseline` verify checks Docker, Compose, sudo access, `rg`/`jq`/`fd`/`bat`.
 
+### Added — Settings window stays in sync with the configuration
+
+- **Schema-driven Settings UI** (web PWA + Electron desktop): new `GET /api/schema` endpoint returns
+  `TARGET_FIELDS` and `SETTING_DEFINITIONS` from `packages/shared/src/descriptors.ts`; the Targets tab
+  and the known `[settings]` fields are rendered from descriptors (new fields/settings appear
+  automatically once added to `schema.ts` + descriptor). Blueprint tools/options stay catalog-driven
+  (new `ingress_mode`, `dns_provider`, `service_ports`, `tls` enums rendered as selects).
+- **Live configuration refresh**: the SPA polls `/api/config` (5 s + window focus) and reloads
+  config, dashboard, catalog and schema when `devera.toml` changes on disk; the Settings window
+  adopts external changes silently when clean, or warns "changed on disk — Load the latest version"
+  while a draft has edits; Raw TOML has a "Reload from disk" button.
+- Tests: shared descriptors ↔ TargetSchema consistency (2 tests), server `/api/schema` (1 test);
+  65 tests total.
+
 ### Added
 
 - **INSTALL.md**: installation and source-build guide (requirements, pnpm commands, run from source CLI/web/desktop, electron-builder packaging for AppImage/deb/rpm/exe/dmg, release workflow, package install and uninstall, troubleshooting).

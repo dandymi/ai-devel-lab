@@ -115,6 +115,26 @@ export interface DashboardData {
   generatedAt: string;
 }
 
+export type FieldType = "string" | "int" | "bool" | "enum" | "list" | "path";
+
+export interface FieldDescriptor {
+  key: string;
+  label: string;
+  type: FieldType;
+  default?: unknown;
+  values?: string[];
+  description?: string;
+  requiredInSsh?: boolean;
+  sshOnly?: boolean;
+  placeholder?: string;
+}
+
+export interface ConfigSchemaInfo {
+  version: number;
+  settings: FieldDescriptor[];
+  targetFields: FieldDescriptor[];
+}
+
 export interface MetaInfo {
   name: string;
   description: string;
@@ -157,6 +177,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   meta: () => request<MetaInfo>("/api/meta"),
+  schema: () => request<ConfigSchemaInfo>("/api/schema"),
   dashboard: () => request<DashboardData>("/api/dashboard"),
   config: () => request<{ configPath: string; config: ConfigFile }>("/api/config"),
   saveConfig: (config: ConfigFile) =>

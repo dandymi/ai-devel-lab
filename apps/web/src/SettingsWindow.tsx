@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   BlueprintInfo,
   ConfigFile,
+  ConfigSchemaInfo,
+  FieldDescriptor,
   ModuleInfo,
   ModuleSelection,
   StateInfo,
@@ -21,6 +23,107 @@ function clone<T>(value: T): T {
 function selectedToolIds(selection: ModuleSelection | undefined): string[] {
   if (!selection) return [];
   return Array.isArray(selection.tool) ? selection.tool : selection.tool ? [selection.tool] : [];
+}
+
+/** Generic input driven by a FieldDescriptor coming from GET /api/schema. */
+function FieldInput({
+  def,
+  value,
+  onChange,
+}: {
+  def: FieldDescriptor;
+  value: unknown;
+  onChange: (next: unknown) => void;
+}) {
+  const hint = [def.description, def.requiredInSsh ? "required in ssh mode" : undefined]
+    .filter(Boolean)
+    .join(" · ");
+
+  if (def.type === "enum" && def.values) {
+    const current =
+      value === undefined || value === null || value === "" ? String(def.default ?? "") : String(value);
+    return (
+      <label>
+        {def.label} <span className="muted">({def.key})</span>
+        <select value={current} onChange={(event) => onChange(event.target.value)}>
+          {def.values.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+        {hint ? <span className="field-hint">{hint}</span> : null}
+      </label>
+    );
+  }
+
+  if (def.type === "int") {
+    const current =
+      value === undefined || value === null || value === "" ? String(def.default ?? "") : String(value);
+    return (
+      <label>
+        {def.label} <span className="muted">({def.key}, int)</span>
+        <input
+          type="number"
+          value={current}
+          onChange={(event) => {
+            const raw = event.target.value;
+            if (raw === "") {
+              onChange(undefined);
+              return;
+            }
+            const parsed = Number.parseInt(raw, 10);
+            onChange(Number.isNaN(parsed) ? raw : parsed);
+          }}
+        />
+        {hint ? <span className="field-hint">{hint}</span> : null}
+      </label>
+    );
+  }
+
+  if (def.type === "list") {
+    const current = Array.isArray(value)
+      ? value.join(", ")
+      : value === undefined || value === null
+        ? ""
+        : String(value);
+    return (
+      <label>
+        {def.label} <span className="muted">({def.key}, list — comma separated)</span>
+        <input
+          value={current}
+          placeholder={Array.isArray(def.default) ? def.default.join(", ") : ""}
+          onChange={(event) =>
+            onChange(
+              event.target.value
+                .split(",")
+                .map((item) => item.trim())
+                .filter(Boolean),
+            )
+          }
+        />
+        {hint ? <span className="field-hint">{hint}</span> : null}
+      </label>
+    );
+  }
+
+  const current = value === undefined || value === null ? "" : String(value);
+  return (
+    <label>
+      {def.label}{" "}
+      <span className="muted">
+        ({def.key}
+        {def.type === "path" ? ", path" : ""})
+      </span>
+      <input
+        className={def.type === "path" || def.key === "host" ? "mono" : undefined}
+        value={current}
+        placeholder={def.placeholder ?? (def.default !== undefined ? String(def.default) : "")}
+        onChange={(event) => onChange(event.target.value === "" ? undefined : event.target.value)}
+      />
+      {hint ? <span className="field-hint">{hint}</span> : null}
+    </label>
+  );
 }
 
 function KeyValueEditor({
@@ -105,21 +208,71 @@ function KeyValueEditor({
 function SettingsTab({
   draft,
   setDraft,
+  schema,
 }: {
   draft: ConfigFile;
   setDraft: (updater: (prev: ConfigFile) => ConfigFile) => void;
+  schema: ConfigSchemaInfo;
 }) {
+  const known = schema.settings;
+  const knownKeys = new Set(known.map((def) => def.key));
+  const extra = Object.fromEntries(Object.entries(draft.settings).filter(([key]) => !knownKeys.has(key)));
+
+  const setSetting = (key: string, value: unknown) => {
+    setDraft((prev) => {
+      const settings = { ...prev.settings };
+      if (value === undefined) delete settings[key];
+      else settings[key] = value;
+      return { ...prev, settings };
+    });
+  };
+
+  const setExtra = (next: Record<string, unknown>) => {
+    setDraft((prev) => {
+      const merged: Record<string, unknown> = {};
+      for (const def of known) {
+        if (prev.settings[def.key] !== undefined) merged[def.key] = prev.settings[def.key];
+      }
+      return { ...prev, settings: { ...merged, ...next } };
+    });
+  };
+
   return (
     <div>
       <p className="section-desc">
-        Entries of the <code>[settings]</code> table of <code>devera.toml</code>. Example:{" "}
-        <code>default_blueprint</code>, <code>auto_update_check</code>.
+        Known entries of the <code>[settings]</code> table of <code>devera.toml</code> (driven by the server
+        schema). Unknown keys are preserved and editable below.
       </p>
-      <KeyValueEditor
-        value={draft.settings}
-        typedValues
-        onChange={(next) => setDraft((prev) => ({ ...prev, settings: next }))}
-      />
+      <div className="form-grid two">
+        {known.map((def) =>
+          def.type === "bool" ? (
+            <label className="check-row setting-check" key={def.key}>
+              <input
+                type="checkbox"
+                checked={
+                  draft.settings[def.key] === undefined
+                    ? Boolean(def.default)
+                    : Boolean(draft.settings[def.key])
+                }
+                onChange={(event) => setSetting(def.key, event.target.checked)}
+              />
+              <span>
+                {def.label} <span className="muted mono">({def.key})</span>
+                {def.description ? <span className="field-hint">{def.description}</span> : null}
+              </span>
+            </label>
+          ) : (
+            <FieldInput
+              key={def.key}
+              def={def}
+              value={draft.settings[def.key]}
+              onChange={(next) => setSetting(def.key, next)}
+            />
+          ),
+        )}
+      </div>
+      <h3 className="sub-title">Other settings (free-form)</h3>
+      <KeyValueEditor value={extra} typedValues onChange={setExtra} />
     </div>
   );
 }
@@ -127,9 +280,11 @@ function SettingsTab({
 function TargetsTab({
   draft,
   setDraft,
+  schema,
 }: {
   draft: ConfigFile;
   setDraft: (updater: (prev: ConfigFile) => ConfigFile) => void;
+  schema: ConfigSchemaInfo;
 }) {
   const ids = Object.keys(draft.targets);
   const [selected, setSelected] = useState<string>(ids[0] ?? "");
@@ -140,12 +295,16 @@ function TargetsTab({
     if (selected && !draft.targets[selected] && ids.length > 0) setSelected(ids[0] ?? "");
   }, [draft.targets, ids, selected]);
 
-  const patch = (changes: Partial<TargetInfo>) => {
+  const patch = (changes: Record<string, unknown>) => {
     if (!selected) return;
-    setDraft((prev) => ({
-      ...prev,
-      targets: { ...prev.targets, [selected]: { ...prev.targets[selected]!, ...changes } },
-    }));
+    setDraft((prev) => {
+      const current = prev.targets[selected];
+      if (!current) return prev;
+      return {
+        ...prev,
+        targets: { ...prev.targets, [selected]: { ...current, ...changes } as TargetInfo },
+      };
+    });
   };
 
   const addTarget = () => {
@@ -153,20 +312,20 @@ function TargetsTab({
       .trim()
       .toLowerCase()
       .replace(/[^a-z0-9-]/g, "-")
-      .replace(/^[-0-9]+/, (match) => match.replace(/-/g, ""));
+      .replace(/^[-0-9]+/, "");
     if (!id || draft.targets[id]) return;
-    const created: TargetInfo = {
-      id,
-      name: id,
-      mode: "ssh",
-      host: "",
-      port: 22,
-      user: "",
-      key: "~/.ssh/id_ed25519",
-      workdir: "/opt/arch",
-      tags: [],
-    };
-    setDraft((prev) => ({ ...prev, targets: { ...prev.targets, [id]: created } }));
+    const created: Record<string, unknown> = { id };
+    for (const def of schema.targetFields) {
+      if (def.default !== undefined) created[def.key] = clone(def.default);
+    }
+    if (created.mode === undefined) created.mode = "ssh";
+    if (created.port === undefined) created.port = 22;
+    if (created.workdir === undefined) created.workdir = "/opt/arch";
+    if (created.tags === undefined) created.tags = [];
+    setDraft((prev) => ({
+      ...prev,
+      targets: { ...prev.targets, [id]: created as unknown as TargetInfo },
+    }));
     setSelected(id);
     setNewId("");
   };
@@ -212,77 +371,16 @@ function TargetsTab({
           <p className="muted">No target selected. Add one with the form on the left.</p>
         ) : (
           <div className="form-grid">
-            <label>
-              Name
-              <input value={target.name ?? ""} onChange={(event) => patch({ name: event.target.value })} />
-            </label>
-            <label>
-              Mode
-              <select
-                value={target.mode}
-                onChange={(event) => patch({ mode: event.target.value as TargetInfo["mode"] })}
-              >
-                <option value="ssh">ssh</option>
-                <option value="local">local</option>
-              </select>
-            </label>
-            {target.mode === "ssh" ? (
-              <>
-                <label>
-                  Host
-                  <input
-                    className="mono"
-                    value={target.host ?? ""}
-                    onChange={(event) => patch({ host: event.target.value })}
-                  />
-                </label>
-                <label>
-                  Port
-                  <input
-                    type="number"
-                    value={target.port}
-                    onChange={(event) => patch({ port: Number(event.target.value) || 22 })}
-                  />
-                </label>
-                <label>
-                  User
-                  <input
-                    value={target.user ?? ""}
-                    onChange={(event) => patch({ user: event.target.value })}
-                  />
-                </label>
-                <label>
-                  SSH key
-                  <input
-                    className="mono"
-                    value={target.key ?? ""}
-                    onChange={(event) => patch({ key: event.target.value })}
-                  />
-                </label>
-              </>
-            ) : null}
-            <label>
-              Workdir
-              <input
-                className="mono"
-                value={target.workdir}
-                onChange={(event) => patch({ workdir: event.target.value })}
-              />
-            </label>
-            <label>
-              Tags (comma separated)
-              <input
-                value={target.tags.join(", ")}
-                onChange={(event) =>
-                  patch({
-                    tags: event.target.value
-                      .split(",")
-                      .map((tag) => tag.trim())
-                      .filter(Boolean),
-                  })
-                }
-              />
-            </label>
+            {schema.targetFields
+              .filter((def) => !(def.sshOnly && target.mode !== "ssh"))
+              .map((def) => (
+                <FieldInput
+                  key={def.key}
+                  def={def}
+                  value={(target as unknown as Record<string, unknown>)[def.key]}
+                  onChange={(next) => patch({ [def.key]: next })}
+                />
+              ))}
             <div className="form-actions">
               <button type="button" className="btn danger" onClick={removeTarget}>
                 Remove target
@@ -333,7 +431,8 @@ function OptionInput({
     <label>
       {option.key}{" "}
       <span className="muted">
-        ({option.type}, {defaultLabel})
+        ({option.type}
+        {option.type === "list" ? " — comma separated" : ""}, {defaultLabel})
       </span>
       <input
         value={current}
@@ -559,7 +658,8 @@ function BlueprintsTab({
 
             <h3 className="sub-title">Modules — tool library</h3>
             <p className="section-desc">
-              Pick a tool for each module (modules that allow multiple tools show checkboxes).
+              Pick a tool for each module (modules that allow multiple tools show checkboxes). Options come
+              from the server catalog, so new tools and options appear automatically.
             </p>
             <div className="modules-editor">
               {sortedCatalog.map((mod) => (
@@ -630,12 +730,23 @@ function StateTab({ draft }: { draft: ConfigFile }) {
   );
 }
 
-function RawTab({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+function RawTab({
+  value,
+  onChange,
+  onReload,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  onReload: () => void;
+}) {
   return (
     <div>
       <p className="section-desc">
         Raw text of <code>devera.toml</code>: edit and save to replace the whole file (validated on the
-        server).
+        server).{" "}
+        <button type="button" className="btn small" onClick={onReload}>
+          Reload from disk
+        </button>
       </p>
       <textarea
         className="raw-editor mono"
@@ -651,34 +762,83 @@ export function SettingsWindow({
   configPath,
   config,
   catalog,
+  schema,
   onSaved,
   onClose,
 }: {
   configPath: string;
   config: ConfigFile;
   catalog: ModuleInfo[];
+  schema: ConfigSchemaInfo;
   onSaved: (saved: { configPath: string; config: ConfigFile }) => void;
   onClose: () => void;
 }) {
+  const [base, setBase] = useState<ConfigFile>(() => clone(config));
   const [draft, setDraft] = useState<ConfigFile>(() => clone(config));
+  const baseJsonRef = useRef(JSON.stringify(config));
+  const dirty = JSON.stringify(draft) !== JSON.stringify(base);
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+
   const [tab, setTab] = useState<Tab>("settings");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [externalChange, setExternalChange] = useState(false);
   const [rawToml, setRawToml] = useState("");
   const [rawLoaded, setRawLoaded] = useState(false);
 
+  // Keep in sync with config changes made outside this window (CLI, another browser tab):
+  // adopt them silently when there are no local edits, otherwise offer to load the latest.
   useEffect(() => {
-    if (tab === "raw" && !rawLoaded) {
-      api
-        .rawConfig()
-        .then((result) => {
-          setRawToml(result.toml);
-          setRawLoaded(true);
-        })
-        .catch((caught) => setError(caught instanceof Error ? caught.message : String(caught)));
+    const incoming = JSON.stringify(config);
+    if (incoming === baseJsonRef.current) return;
+    baseJsonRef.current = incoming;
+    setBase(clone(config));
+    if (!dirtyRef.current) {
+      setDraft(clone(config));
+      setRawLoaded(false);
+      setExternalChange(false);
+      setNotice("Configuration reloaded from disk");
+    } else {
+      setExternalChange(true);
     }
-  }, [tab, rawLoaded]);
+  }, [config]);
+
+  const reloadRaw = useCallback(async () => {
+    try {
+      const result = await api.rawConfig();
+      setRawToml(result.toml);
+      setRawLoaded(true);
+      setError(null);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tab === "raw" && !rawLoaded) void reloadRaw();
+  }, [tab, rawLoaded, reloadRaw]);
+
+  function adoptExternal() {
+    const latest = clone(config);
+    baseJsonRef.current = JSON.stringify(config);
+    setBase(latest);
+    setDraft(clone(latest));
+    setExternalChange(false);
+    setRawLoaded(false);
+    setError(null);
+    setNotice("Loaded the latest configuration");
+  }
+
+  function applySaved(saved: { configPath: string; config: ConfigFile }) {
+    const snapshot = JSON.stringify(saved.config);
+    baseJsonRef.current = snapshot;
+    setBase(clone(saved.config));
+    setDraft(clone(saved.config));
+    setExternalChange(false);
+    onSaved(saved);
+  }
 
   async function saveStructured() {
     setSaving(true);
@@ -686,9 +846,8 @@ export function SettingsWindow({
     setNotice(null);
     try {
       const saved = await api.saveConfig(draft);
-      setDraft(clone(saved.config));
+      applySaved(saved);
       setNotice("Configuration saved");
-      onSaved(saved);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -702,10 +861,9 @@ export function SettingsWindow({
     setNotice(null);
     try {
       const saved = await api.saveRawConfig(rawToml);
-      setDraft(clone(saved.config));
+      applySaved(saved);
       setRawLoaded(false);
       setNotice("TOML saved");
-      onSaved(saved);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -731,12 +889,22 @@ export function SettingsWindow({
       </div>
       {error ? <div className="alert">{error}</div> : null}
       {notice ? <div className="notice">{notice}</div> : null}
+      {externalChange ? (
+        <div className="warning">
+          The configuration file changed on disk while you were editing.{" "}
+          <button type="button" className="link-btn" onClick={adoptExternal}>
+            Load the latest version
+          </button>
+        </div>
+      ) : null}
       <div className="tab-body">
-        {tab === "settings" ? <SettingsTab draft={draft} setDraft={setDraft} /> : null}
-        {tab === "targets" ? <TargetsTab draft={draft} setDraft={setDraft} /> : null}
+        {tab === "settings" ? <SettingsTab draft={draft} setDraft={setDraft} schema={schema} /> : null}
+        {tab === "targets" ? <TargetsTab draft={draft} setDraft={setDraft} schema={schema} /> : null}
         {tab === "blueprints" ? <BlueprintsTab draft={draft} setDraft={setDraft} catalog={catalog} /> : null}
         {tab === "state" ? <StateTab draft={draft} /> : null}
-        {tab === "raw" ? <RawTab value={rawToml} onChange={setRawToml} /> : null}
+        {tab === "raw" ? (
+          <RawTab value={rawToml} onChange={setRawToml} onReload={() => void reloadRaw()} />
+        ) : null}
       </div>
       <div className="modal-foot">
         {tab !== "raw" ? (
@@ -744,7 +912,8 @@ export function SettingsWindow({
             type="button"
             className="btn ghost"
             onClick={() => {
-              setDraft(clone(config));
+              setDraft(clone(base));
+              setExternalChange(false);
               setNotice(null);
               setError(null);
             }}

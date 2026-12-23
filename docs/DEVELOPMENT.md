@@ -103,9 +103,10 @@ node packages/cli/dist/index.js serve             # web edition → http://127.0
 pnpm --filter @devera/desktop start              # desktop edition (Electron)
 ```
 
-- **API (`apps/server`)**: `GET /api/meta`, `GET|PUT /api/config`, `GET|PUT /api/config/raw`,
-  `GET /api/catalog`, `GET /api/dashboard` (per-server **resource prerequisites** computed from the
-  blueprint tools), `GET /api/updates`, `POST /api/updates/check`, `POST /api/updates/install`.
+- **API (`apps/server`)**: `GET /api/meta`, `GET /api/schema`, `GET|PUT /api/config`,
+  `GET|PUT /api/config/raw`, `GET /api/catalog`, `GET /api/dashboard` (per-server **resource
+  prerequisites** computed from the blueprint tools), `GET /api/updates`, `POST /api/updates/check`,
+  `POST /api/updates/install`.
   `startServer({ configPath, catalogDir, staticDir, mode, version, updateProvider })`.
 - **Web (`apps/web`)**: dashboard with sections (Servers with RAM/disk/images per configured server;
   Activity, Operations, Agents & tools are placeholders to populate); **Settings** window mapping the
@@ -147,6 +148,26 @@ base host packages, a CLI tool belt for the AI agents running on the server:
   enables the service. `init-host/baseline` verify checks `docker info`, `docker compose version`,
   that the SSH user can use sudo, `$LAB_ROOT` and `rg`/`jq`/`fd`/`bat` on PATH.
 - The module was renamed from `host` to `init-host` (id and blueprint key); `stack` requires it.
+
+### Settings window (shared by web PWA and Electron desktop)
+
+The Settings window maps the whole `devera.toml`; it is the same React component in both editions
+(`apps/web/src/SettingsWindow.tsx`, served by `apps/server` and loaded by Electron).
+
+- **Schema-driven** (config evolution without touching React): `GET /api/schema` returns
+  `packages/shared/src/descriptors.ts` — `TARGET_FIELDS` (used to render the Targets tab) and
+  `SETTING_DEFINITIONS` (typed fields for the known `[settings]` keys; unknown keys stay editable in
+  "Other settings"). Adding a target field or a known setting = add it to `schema.ts` **and** its
+  descriptor; web and desktop pick it up automatically. The shared test checks the descriptors match
+  `TargetSchema`.
+- **Catalog-driven**: every blueprint module shows the tools and option fields declared in the
+  catalog (`GET /api/catalog`), including enums (`ingress_mode`, `dns_provider`, `tls`, …) rendered as
+  selects — new tools/options appear in the UI without front-end changes.
+- **Live refresh**: the app polls `GET /api/config` every 5 s (plus on window focus/visibility) and
+  refreshes dashboard, catalog and schema when the file changes on disk (CLI, another tab, another
+  client). The Settings window adopts external changes silently when there are no local edits;
+  while editing it shows "changed on disk — Load the latest version" and keeps the draft intact.
+  Raw TOML tab has "Reload from disk".
 
 ### Packaging native artifacts (electron-builder)
 

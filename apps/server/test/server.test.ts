@@ -60,6 +60,27 @@ describe("HTTP API (apps/server)", () => {
     expect(catalog.modules.length).toBe(17);
   });
 
+  it("exposes the config schema descriptor for the Settings UI", async () => {
+    const response = await call("GET", "/api/schema");
+    expect(response.status).toBe(200);
+    const schema = (await response.json()) as {
+      version: number;
+      settings: { key: string; type: string }[];
+      targetFields: { key: string; type: string; sshOnly?: boolean; requiredInSsh?: boolean }[];
+    };
+    expect(schema.version).toBe(1);
+    expect(schema.settings.map((item) => item.key)).toEqual(["default_blueprint", "auto_update_check"]);
+    const targetKeys = schema.targetFields.map((item) => item.key);
+    expect(targetKeys).toEqual(
+      expect.arrayContaining(["mode", "host", "port", "user", "key", "workdir", "tags"]),
+    );
+    expect(schema.targetFields.find((item) => item.key === "user")).toMatchObject({
+      type: "string",
+      sshOnly: true,
+      requiredInSsh: true,
+    });
+  });
+
   it("returns the dashboard with per-server resource prerequisites", async () => {
     const response = await call("GET", "/api/dashboard");
     expect(response.status).toBe(200);

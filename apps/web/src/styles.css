@@ -591,6 +591,18 @@ code {
 .form-grid.two {
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
+.form-grid label.check-row {
+  flex-direction: row;
+  align-items: flex-start;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.form-grid label.check-row input {
+  width: auto;
+  margin-top: 3px;
+}
+
 .form-grid label,
 .field-hint {
   display: flex;
