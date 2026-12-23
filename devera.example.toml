@@ -16,6 +16,17 @@ key = "~/.ssh/id_ed25519"
 workdir = "/opt/arch"
 tags = []
 
+# One [targets.<id>] section per VPS; `user` is required in ssh mode.
+# [targets.vps-2]
+# name = "second-vps"
+# mode = "ssh"
+# host = "203.0.113.20"
+# port = 22
+# user = "agent"
+# key = "~/.ssh/id_ed25519"
+# workdir = "/opt/arch"
+# tags = []
+
 [blueprints.lab]
 target = "vps-1"
 
@@ -33,8 +44,10 @@ tool = "compose-stack"
 tool = "post-setup"
 
 [blueprints.lab.modules.network]
-tool = "caddy"
-options = { caddy_port = 4430, tls = "tailscale" }
+tool = "caddy"                       # or "nginx" or "ingress" (Traefik)
+options = { ingress_mode = "subdomains", caddy_port = 4430, tls = "tailscale", dns_provider = "none" }
+# no domain needed: ingress_mode = "ports" publishes each service on its own host port
+# free wildcard DNS for an IP: domain = "203.0.113.10.nip.io", dns_provider = "nipio"
 
 [blueprints.lab.modules.data]
 tool = ["postgres", "mysql"]

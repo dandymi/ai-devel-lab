@@ -2,9 +2,11 @@
 id: caddy
 module: network
 name: Caddy
-description: Reverse proxy and TLS front door (behind Tailscale serve or public ACME).
+description: Reverse proxy and TLS front door (behind Tailscale serve or public ACME); exposes services via subdomains or per-service ports.
 tags:
 - network
+- proxy
+- caddy
 legacyStep: '02'
 provides:
 - network.proxy
@@ -20,6 +22,34 @@ resources:
   diskGb: 1
   imageGb: 0.16
 options:
+- key: ingress_mode
+  type: enum
+  values:
+  - subdomains
+  - ports
+  default: subdomains
+  description: 'Exposure: subdomains = one hostname per service under domain; ports = one host port per service on the same server name (no subdomains or DNS needed)'
+- key: domain
+  type: string
+  description: Base domain for subdomains mode (empty = server name/IP or a free wildcard DNS from dns_provider)
+- key: dns_provider
+  type: enum
+  values:
+  - none
+  - desec
+  - duckdns
+  - cloudflare
+  - nipio
+  - sslipio
+  default: none
+  description: Where domain/IP resolves (none = manual DNS or ports mode; desec/duckdns/cloudflare = free DNS with API; nipio/sslipio = wildcard DNS for any IP, no account)
+- key: service_ports
+  type: list
+  default: gitea=3001,portainer=9000,grafana=3002,hermes=9119
+  description: 'Ports mode: service=hostport pairs published on the same server name'
+- key: subdomains
+  type: list
+  description: 'Subdomains mode: optional service=hostname overrides; default is <service>.<domain>'
 - key: caddy_port
   type: int
   default: 4430
@@ -31,10 +61,7 @@ options:
   - acme
   - 'off'
   default: tailscale
-  description: TLS/ingress mode
-- key: domain
-  type: string
-  description: Main domain served by the proxy
+  description: TLS/ingress mode (off = plain HTTP, e.g. ports mode or behind an external TLS terminator)
 actions:
   install:
   - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" up -d caddy

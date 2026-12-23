@@ -143,6 +143,48 @@ target = "no-such-target"
     expect(dashboard.unassignedBlueprints).toEqual(["ghost"]);
   });
 
+  it("summarises more than one target independently", async () => {
+    const catalog = await makeCatalog(baseFixture());
+    const config = parseConfigText(
+      `
+[targets.vps-a]
+mode = "local"
+workdir = "/opt/arch"
+
+[targets.vps-b]
+mode = "ssh"
+host = "203.0.113.20"
+user = "agent"
+workdir = "/opt/arch"
+
+[blueprints.a]
+target = "vps-a"
+[blueprints.a.modules.host]
+tool = "base"
+[blueprints.a.modules.stack]
+tool = "compose"
+[blueprints.a.modules.network]
+tool = "caddy"
+
+[blueprints.b]
+target = "vps-b"
+[blueprints.b.modules.host]
+tool = "base"
+[blueprints.b.modules.stack]
+tool = "compose"
+`,
+      "multi.toml",
+    );
+
+    const dashboard = buildDashboard(config, catalog);
+    expect(dashboard.servers.map((server) => server.id)).toEqual(["vps-a", "vps-b"]);
+    expect(dashboard.servers[0]!.totals.ramMb).toBe(60);
+    expect(dashboard.servers[1]!.totals.ramMb).toBe(0);
+    expect(dashboard.servers[1]!.host).toBe("203.0.113.20");
+    expect(dashboard.servers[1]!.user).toBe("agent");
+    expect(dashboard.unassignedBlueprints).toEqual([]);
+  });
+
   it("accepts the repository example configuration (devera.example.toml)", async () => {
     const catalog = await makeCatalog(baseFixture());
     const text = await readFile(new URL("../../../devera.example.toml", import.meta.url), "utf8");

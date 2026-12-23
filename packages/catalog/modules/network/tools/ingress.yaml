@@ -1,0 +1,84 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: ingress
+module: network
+name: Ingress (Traefik)
+description: Generic ingress controller (Traefik) — discovers containers and routes by subdomain or host port; alternative to Caddy/NGINX.
+tags:
+- network
+- proxy
+- ingress
+- traefik
+provides:
+- network.proxy
+- network.tls
+- network.ingress
+services:
+- ingress
+requires:
+- module: stack
+  tool: compose-stack
+  optional: true
+resources:
+  ramMb: 80
+  diskGb: 0.5
+  imageGb: 0.3
+options:
+- key: ingress_mode
+  type: enum
+  values:
+  - subdomains
+  - ports
+  default: subdomains
+  description: 'Exposure: subdomains = one hostname per service under domain; ports = one host port per service on the same server name (no subdomains or DNS needed)'
+- key: domain
+  type: string
+  description: Base domain for subdomains mode (empty = server name/IP or a free wildcard DNS from dns_provider)
+- key: dns_provider
+  type: enum
+  values:
+  - none
+  - desec
+  - duckdns
+  - cloudflare
+  - nipio
+  - sslipio
+  default: none
+  description: Where domain/IP resolves (none = manual DNS or ports mode; desec/duckdns/cloudflare = free DNS with API; nipio/sslipio = wildcard DNS for any IP, no account)
+- key: service_ports
+  type: list
+  default: gitea=3001,portainer=9000,grafana=3002,hermes=9119
+  description: 'Ports mode: service=hostport pairs published on the same server name'
+- key: subdomains
+  type: list
+  description: 'Subdomains mode: optional service=hostname overrides; default is <service>.<domain>'
+- key: http_port
+  type: int
+  default: 8080
+  description: Host port for the web entrypoint (plain HTTP)
+- key: https_port
+  type: int
+  default: 4430
+  description: Host port for the websecure entrypoint (HTTPS)
+- key: tls
+  type: enum
+  values:
+  - tailscale
+  - acme
+  - 'off'
+  default: tailscale
+  description: TLS/ingress mode (off = plain HTTP, e.g. ports mode or behind an external TLS terminator)
+actions:
+  install:
+  - render:
+      template: network/ingress.yaml.tpl
+      dest: "{{lab_root}}/infra/ingress/traefik.yml"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" up -d ingress
+  update:
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" pull ingress
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" up -d ingress
+  verify:
+  - cmd: 'docker inspect ingress | grep -q ''"Running": true'''
+  - cmd: test -f "{{lab_root}}/infra/ingress/traefik.yml"
+  remove:
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" stop ingress

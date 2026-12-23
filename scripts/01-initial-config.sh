@@ -95,21 +95,91 @@ check_prerequisites() {
 
 # Configure Docker user
 setup_docker_user() {
-    log_info " Configuring Docker user..."
-    
-    if id "agent" &>/dev/null; then
-        log_info "User 'agent' already exists"
+    log_info "Configuring SSH user and Docker access (user: $SSH_USER)..."
+
+    if id "$SSH_USER" &>/dev/null; then
+        log_info "User '$SSH_USER' already exists"
     else
-        log_info "Creating user 'agent'..."
-        useradd -m -s /bin/bash agent
+        log_info "Creating user '$SSH_USER'..."
+        useradd -m -s /bin/bash "$SSH_USER"
     fi
-    
+
     # Add to docker group
-    if ! id -nG agent | grep -qw docker; then
-        log_info "Adding 'agent' to the docker group..."
-        usermod -aG docker agent
+    if ! id -nG "$SSH_USER" | grep -qw docker; then
+        log_info "Adding '$SSH_USER' to the docker group..."
+        usermod -aG docker "$SSH_USER"
     else
-        log_info "User 'agent' already in the docker group"
+        log_info "User '$SSH_USER' already in the docker group"
+    fi
+}
+
+# Install Docker Engine (and the compose plugin) when missing. Idempotent.
+install_docker() {
+    log_info "Checking Docker Engine..."
+
+    if command -v docker &>/dev/null; then
+        log_info "Docker already installed: $(docker --version)"
+    else
+        log_info "Docker not found — installing Docker Engine (get.docker.com)..."
+        if curl -fsSL https://get.docker.com | sh; then
+            log_info "Docker Engine installed"
+        else
+            log_error "Docker Engine installation failed"
+            exit 1
+        fi
+    fi
+
+    if command -v systemctl &>/dev/null; then
+        systemctl enable --now docker >/dev/null 2>&1 || log_warn "Could not enable/start the docker service"
+    fi
+
+    if ! docker compose version &>/dev/null 2>&1; then
+        log_info "Docker Compose plugin missing — installing docker-compose-plugin..."
+        apt-get install -y -qq docker-compose-plugin >/dev/null 2>&1 ||
+            log_warn "docker-compose-plugin not installed: install it manually (docker compose is required by step 02)"
+    fi
+
+    if ! docker info &>/dev/null 2>&1; then
+        log_warn "Docker daemon is not reachable for the current user (does it need a re-login after group changes?)"
+    fi
+}
+
+# Ensure the SSH user can use sudo and report whether that works passwordless
+# (non-interactive apply over SSH needs NOPASSWD; interactive runs only need membership).
+check_sudo() {
+    log_info "Checking sudo access for user '$SSH_USER'..."
+
+    if ! command -v sudo &>/dev/null; then
+        log_warn "sudo is not installed — installing it..."
+        apt-get install -y -qq sudo || {
+            log_error "sudo could not be installed"
+            exit 1
+        }
+    fi
+
+    if ! id "$SSH_USER" &>/dev/null; then
+        log_error "User '$SSH_USER' does not exist"
+        exit 1
+    fi
+
+    local sudo_group="sudo"
+    if ! getent group sudo >/dev/null 2>&1; then
+        sudo_group="wheel"
+    fi
+
+    if id -nG "$SSH_USER" | grep -qwE 'sudo|wheel|admin'; then
+        log_info "User '$SSH_USER' is a member of the sudo-capable group"
+    else
+        log_warn "User '$SSH_USER' is not in the sudo group — adding it to '$sudo_group'..."
+        usermod -aG "$sudo_group" "$SSH_USER" ||
+            log_warn "Could not add '$SSH_USER' to the '$sudo_group' group"
+    fi
+
+    if su -s /bin/sh -c 'sudo -n true' "$SSH_USER" >/dev/null 2>&1; then
+        log_info "User '$SSH_USER' has passwordless sudo"
+    else
+        log_warn "User '$SSH_USER' needs a password for sudo. For non-interactive apply (devera plan/apply over SSH) add a sudoers rule, e.g.:"
+        log_warn "  echo '$SSH_USER ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/$SSH_USER && chmod 440 /etc/sudoers.d/$SSH_USER"
     fi
 }
 
@@ -227,7 +297,7 @@ setup_directories() {
     mkdir -p "$LAB_ROOT/secrets"
     
     # Set permissions
-    chown -R agent:agent "$PROJECT_PATH"
+    chown -R "$SSH_USER:$SSH_USER" "$PROJECT_PATH"
     chmod 755 "$PROJECT_PATH"
     
     log_info "Directory structure created"
@@ -321,8 +391,10 @@ main() {
     
     check_env
     check_prerequisites
-    setup_docker_user
     install_dependencies
+    install_docker
+    setup_docker_user
+    check_sudo
     setup_directories
     publish_agent_tool_notes
     setup_firewall

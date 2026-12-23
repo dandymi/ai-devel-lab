@@ -2,7 +2,7 @@
 id: baseline
 module: init-host
 name: Host baseline
-description: 'Host prerequisites: lab directories, Docker engine, UFW/Tailscale when in scope and the agent CLI tool belt (legacy step 01); publishes AGENT-CLI-TOOLS.md to the workspace.'
+description: 'Host prerequisites: SSH user with sudo, Docker Engine (installed when missing), lab directories, firewall/Tailscale when in scope and the agent CLI tool belt (legacy step 01); publishes AGENT-CLI-TOOLS.md to the workspace.'
 tags:
 - host
 - init-host
@@ -22,6 +22,8 @@ actions:
       dest: "{{lab_root}}/devel/workspace/AGENT-CLI-TOOLS.md"
       mode: "644"
   verify:
+  - cmd: command -v docker >/dev/null && docker compose version >/dev/null 2>&1
   - cmd: docker info >/dev/null 2>&1
   - cmd: test -d "{{lab_root}}"
+  - cmd: command -v sudo >/dev/null && (sudo -n true 2>/dev/null || id -nG | grep -qwE 'sudo|wheel|admin')
   - cmd: command -v rg >/dev/null && command -v jq >/dev/null && command -v fd >/dev/null && command -v bat >/dev/null

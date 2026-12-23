@@ -411,24 +411,61 @@ targetsCmd
 
 targetsCmd
   .command("test <id>")
-  .description("Test the SSH connection to a target")
+  .description("Test a target: SSH, Docker/Compose, sudo access")
+  .option("--strict", "exit 1 unless Docker, Compose and passwordless sudo are available")
   .action(
-    handle(async (id: string, _options: unknown, command: Command) => {
+    handle(async (id: string, options: { strict?: boolean }, command: Command) => {
       const config = await loadConfigFile(configPathFrom(command));
       const target = getTarget(config, id);
       if (!target) throw new LabError("TARGET_NOT_FOUND", `Target "${id}" not found`);
       const transport = createTransport(target);
       try {
-        const result = await transport.exec(
-          'uname -sr && (docker --version || echo "docker: not available")',
-        );
-        process.stdout.write(result.stdout);
-        if (result.stderr.trim()) console.error(result.stderr.trim());
+        const script = [
+          'echo "os=$(uname -sr)"',
+          'echo "host=$(hostname)"',
+          'echo "user=$(id -un)"',
+          'if command -v docker >/dev/null 2>&1; then echo "docker=$(docker --version)"; else echo "docker=missing"; fi',
+          'if docker compose version >/dev/null 2>&1; then echo "compose=ok"; else echo "compose=missing"; fi',
+          'if command -v sudo >/dev/null 2>&1; then if sudo -n true 2>/dev/null; then echo "sudo=passwordless"; elif id -nG 2>/dev/null | grep -qwE "sudo|wheel|admin"; then echo "sudo=password-required"; else echo "sudo=not-allowed"; fi; else echo "sudo=missing"; fi',
+        ].join("; ");
+        const result = await transport.exec(script);
+        if (result.stderr.trim()) console.error(dim(result.stderr.trim()));
+        const facts = new Map<string, string>();
+        for (const line of result.stdout.split("\n")) {
+          const at = line.indexOf("=");
+          if (at > 0) facts.set(line.slice(0, at).trim(), line.slice(at + 1).trim());
+        }
+        for (const [key, value] of facts) {
+          console.log(`${bold(key.padEnd(8))} ${value}`);
+        }
         if (result.exitCode !== 0) {
           process.exitCode = 1;
           console.error(red(`target "${id}" test failed (exit ${result.exitCode})`));
+          return;
+        }
+        const warnings: string[] = [];
+        if (!facts.get("docker") || facts.get("docker") === "missing") {
+          warnings.push("Docker Engine is missing — step 01 (init-host) installs it");
+        }
+        if (facts.get("compose") !== "ok") {
+          warnings.push("Docker Compose plugin is missing — install docker-compose-plugin");
+        }
+        const sudo = facts.get("sudo");
+        if (sudo === "password-required") {
+          warnings.push(
+            `user "${facts.get("user") ?? target.user}" needs a password for sudo — for non-interactive apply grant NOPASSWD in /etc/sudoers.d/`,
+          );
+        } else if (sudo !== "passwordless") {
+          warnings.push(
+            `user "${facts.get("user") ?? target.user}" cannot use sudo (${sudo ?? "unknown"}) — add it to the sudo group`,
+          );
+        }
+        for (const message of warnings) console.log(yellow(`warning: ${message}`));
+        if (options.strict && warnings.length > 0) {
+          process.exitCode = 1;
+          console.error(red(`target "${id}" is not ready (strict)`));
         } else {
-          console.log(green(`target "${id}" reachable`));
+          console.log(green(`target "${id}" reachable${warnings.length ? " (with warnings)" : ""}`));
         }
       } finally {
         await transport.close();

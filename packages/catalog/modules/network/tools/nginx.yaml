@@ -1,0 +1,82 @@
+# devera catalog — tool manifest (YAML, schema: ToolManifestSchema)
+id: nginx
+module: network
+name: NGINX
+description: NGINX reverse proxy and TLS front door — alternative to Caddy; routes services by subdomain or by host port.
+tags:
+- network
+- proxy
+- nginx
+provides:
+- network.proxy
+- network.tls
+services:
+- nginx
+requires:
+- module: stack
+  tool: compose-stack
+  optional: true
+resources:
+  ramMb: 45
+  diskGb: 0.5
+  imageGb: 0.2
+options:
+- key: ingress_mode
+  type: enum
+  values:
+  - subdomains
+  - ports
+  default: subdomains
+  description: 'Exposure: subdomains = one hostname per service under domain; ports = one host port per service on the same server name (no subdomains or DNS needed)'
+- key: domain
+  type: string
+  description: Base domain for subdomains mode (empty = server name/IP or a free wildcard DNS from dns_provider)
+- key: dns_provider
+  type: enum
+  values:
+  - none
+  - desec
+  - duckdns
+  - cloudflare
+  - nipio
+  - sslipio
+  default: none
+  description: Where domain/IP resolves (none = manual DNS or ports mode; desec/duckdns/cloudflare = free DNS with API; nipio/sslipio = wildcard DNS for any IP, no account)
+- key: service_ports
+  type: list
+  default: gitea=3001,portainer=9000,grafana=3002,hermes=9119
+  description: 'Ports mode: service=hostport pairs published on the same server name'
+- key: subdomains
+  type: list
+  description: 'Subdomains mode: optional service=hostname overrides; default is <service>.<domain>'
+- key: http_port
+  type: int
+  default: 8080
+  description: Host port for plain HTTP
+- key: https_port
+  type: int
+  default: 4430
+  description: Host port for HTTPS
+- key: tls
+  type: enum
+  values:
+  - tailscale
+  - acme
+  - 'off'
+  default: tailscale
+  description: TLS/ingress mode (off = plain HTTP, e.g. ports mode or behind an external TLS terminator)
+actions:
+  install:
+  - render:
+      template: network/nginx.conf.tpl
+      dest: "{{lab_root}}/infra/nginx/nginx.conf"
+      mode: "644"
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" up -d nginx
+  update:
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" pull nginx
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" up -d nginx
+  verify:
+  - cmd: 'docker inspect nginx | grep -q ''"Running": true'''
+  - cmd: test -f "{{lab_root}}/infra/nginx/nginx.conf"
+  remove:
+  - run: docker compose -f "{{lab_root}}/infra/docker-compose.yml" stop nginx

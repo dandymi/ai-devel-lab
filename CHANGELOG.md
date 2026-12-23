@@ -20,6 +20,24 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
   which CLI tools exist and when to prefer them (`rg` over `grep`, `fd` over `find`, `jq`/`yq`,
   `gh`, `uv`, …). `init-host/baseline` verify checks `rg`, `jq`, `fd`, `bat`.
 
+### Added — richer configuration (proxies, multi-server, sudo, Docker, addressing)
+
+- **Reverse proxy choice**: `network` module now offers `caddy` (reference), `nginx` and `ingress`
+  (Traefik); each provides `network.proxy`/`network.tls`, renders its config template
+  (`network/nginx.conf.tpl`, `network/ingress.yaml.tpl`) and shares the ingress options.
+- **Addressing model**: `ingress_mode = subdomains | ports`, optional `domain`, `dns_provider`
+  (`none`, `desec`, `duckdns`, `cloudflare`, `nipio`, `sslipio` — free DNS/wildcard options),
+  `service_ports`, `subdomains`, per-proxy `http_port`/`https_port`, `tls = tailscale|acme|off`.
+  Domain + subdomains is optional: ports mode needs no DNS at all.
+- **Multiple servers**: one `[targets.<id>]` per VPS (SSH user required in ssh mode);
+  `devera targets test <id> --strict` checks SSH, Docker, Compose and sudo access
+  (`passwordless` / `password-required` / `not-allowed` / `missing`); dashboard summarises every
+  target independently (new multi-target test).
+- **Docker and sudo in step 01**: `scripts/01-initial-config.sh` installs Docker Engine when missing
+  (`get.docker.com` + `docker-compose-plugin`), uses `SSH_USER` instead of hardcoded `agent` (creates
+  the user, adds it to `docker` and `sudo` groups) and reports passwordless-sudo status;
+  `init-host/baseline` verify checks Docker, Compose, sudo access, `rg`/`jq`/`fd`/`bat`.
+
 ### Added
 
 - **INSTALL.md**: installation and source-build guide (requirements, pnpm commands, run from source CLI/web/desktop, electron-builder packaging for AppImage/deb/rpm/exe/dmg, release workflow, package install and uninstall, troubleshooting).

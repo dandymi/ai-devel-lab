@@ -140,8 +140,12 @@ base host packages, a CLI tool belt for the AI agents running on the server:
   catalog asset `packages/catalog/assets/init-host/agent-cli-tools.md`, rendered by the
   `init-host/baseline` tool (render action) and copied by legacy step 01
   (`publish_agent_tool_notes`). When setting up a new agent, point its instructions at that file.
-- `init-host/baseline` verify checks: Docker reachable, `$LAB_ROOT` present, `rg`/`jq`/`fd`/`bat`
-  on PATH.
+- Step 01 also checks the **SSH user** (`SSH_USER` in `.env`): creates it when missing, adds it to
+  the `docker` and `sudo` groups and reports whether sudo works **passwordless** (non-interactive
+  apply over SSH needs it; the script prints the `/etc/sudoers.d` line to add).
+- Step 01 installs **Docker Engine** when missing (`get.docker.com`) and the Compose plugin, then
+  enables the service. `init-host/baseline` verify checks `docker info`, `docker compose version`,
+  that the SSH user can use sudo, `$LAB_ROOT` and `rg`/`jq`/`fd`/`bat` on PATH.
 - The module was renamed from `host` to `init-host` (id and blueprint key); `stack` requires it.
 
 ### Packaging native artifacts (electron-builder)
@@ -228,6 +232,65 @@ Key-derived fields: `[targets.<id>]` → `id`, `[blueprints.<name>]` → `name`,
 | **State** | `[state.<target>]` entry in `devera.toml`: applied tools, resolved options, rendered file hashes. |
 | **Plan** | Ordered changes (install/update/remove) from blueprint + catalog + state; previewable. |
 
+## Servers (targets), sudo and Docker
+
+- **One or more VPS**: add a `[targets.<id>]` table per machine (`mode = "ssh"` with `host`, `port`,
+  `user`, `key`, `workdir`; `mode = "local"` for the machine running Devera). The SSH **user is
+  required** in ssh mode (schema validation fails otherwise). Each blueprint points to one target
+  (`[blueprints.<name>] target = "<id>"`); `plan`/`apply` accept `--target <id>` to reuse a blueprint
+  on another machine, and the dashboard shows every target with its own resource prerequisites.
+- **Check a target before applying**: `devera targets test <id>` reports OS, host, SSH user, Docker,
+  Compose and sudo access:
+  - `sudo=passwordless` — non-interactive apply can run privileged steps;
+  - `sudo=password-required` — the user may sudo but needs a password: grant `NOPASSWD`
+    (`/etc/sudoers.d/<user>`) for unattended runs (step 01 prints the exact line);
+  - `sudo=not-allowed` / `missing` — add the user to `sudo`/`wheel` or install sudo.
+  With `--strict` the command exits 1 unless Docker, Compose and passwordless sudo are available.
+- **Docker**: `init-host/baseline` installs Docker Engine when missing (`get.docker.com` script, plus
+  `docker-compose-plugin`), enables the service and adds the SSH user to the `docker` group; its
+  verify checks `docker info`/`docker compose version` and that the SSH user can sudo.
+
+## Ingress — reverse proxy and addressing (`network` module)
+
+The `network` module is single-tool: pick the reverse proxy you know.
+
+| Tool | Service | Notes |
+|---|---|---|
+| `caddy` | `caddy` | reference implementation (legacy step 02); option `caddy_port` (default 4430) |
+| `nginx` | `nginx` | renders `infra/nginx/nginx.conf` from `network/nginx.conf.tpl` |
+| `ingress` | `ingress` | Traefik ingress controller; renders `infra/ingress/traefik.yml` from `network/ingress.yaml.tpl` |
+
+Shared options on every proxy:
+
+| Option | Values | Meaning |
+|---|---|---|
+| `ingress_mode` | `subdomains` (default) \| `ports` | `subdomains`: one hostname per service under `domain`; `ports`: each service on its own host port of the same server name — no subdomains and no DNS needed |
+| `domain` | string (optional) | base domain for subdomains mode; omit it in ports mode |
+| `dns_provider` | `none` (default), `desec`, `duckdns`, `cloudflare`, `nipio`, `sslipio` | where the name resolves: deSEC/DuckDNS/Cloudflare = free DNS with API (DNS-01 wildcard); nip.io/sslip.io = free wildcard DNS for any IP, no account (`<ip>.nip.io`, `<ip>.sslip.io`) |
+| `service_ports` | list `service=port` | ports mode map, default `gitea=3001,portainer=9000,grafana=3002,hermes=9119` |
+| `subdomains` | list `service=hostname` (optional) | override single hostnames; default `<service>.<domain>` |
+| `tls` | `tailscale` (default), `acme`, `off` | `off` for plain HTTP ports mode or behind an external TLS terminator |
+| `http_port` / `https_port` | int (nginx, ingress; defaults 8080 / 4430) | host ports of the proxy |
+
+Example configurations (in `devera.toml`, under the chosen blueprint):
+
+```toml
+# domain + subdomains (caddy, like the reference lab)
+[blueprints.lab.modules.network]
+tool = "caddy"
+options = { ingress_mode = "subdomains", domain = "lab.example.org", dns_provider = "desec", tls = "acme" }
+
+# no domain: services on ports of the same host, plain HTTP
+[blueprints.lab.modules.network]
+tool = "nginx"
+options = { ingress_mode = "ports", tls = "off", service_ports = "gitea=3001,grafana=3002" }
+
+# free wildcard DNS for an IP (or tailnet IP), subdomain mode
+[blueprints.lab.modules.network]
+tool = "ingress"
+options = { ingress_mode = "subdomains", domain = "100.89.99.65.nip.io", dns_provider = "nipio", tls = "off" }
+```
+
 ## CLI walkthrough
 
 ```bash
@@ -240,7 +303,7 @@ $D catalog show llm                 # module + all its tools
 
 $D targets add vps-1 --host 100.64.0.10 --user agent --port 22 --key ~/.ssh/id_ed25519
 $D targets list
-$D targets test vps-1               # real SSH round-trip: uname + docker --version
+$D targets test vps-1 [--strict]    # SSH round-trip + Docker/Compose + sudo access checks
 $D targets remove vps-1
 
 $D import-legacy --env .env --state config/lab-state.json --seed-state

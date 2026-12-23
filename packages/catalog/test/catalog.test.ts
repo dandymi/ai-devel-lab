@@ -17,13 +17,38 @@ describe("reference catalog", () => {
     const toolIds = (moduleId: string) => [...(catalog.modules.get(moduleId)?.tools.keys() ?? [])].sort();
 
     expect(toolIds("init-host")).toEqual(["baseline"]);
-    expect(toolIds("network")).toEqual(["caddy"]);
+    expect(toolIds("network")).toEqual(["caddy", "ingress", "nginx"]);
     expect(toolIds("llm")).toEqual(["freellmapi", "litellm"]);
     expect(toolIds("git")).toEqual(["gitea"]);
     expect(toolIds("agents")).toEqual(["codex", "dev", "hermes", "multica", "opencode", "pi"]);
     expect(toolIds("ide")).toEqual(["openchamber", "paseo", "vscode-remote"]);
     expect(toolIds("backup")).toEqual(["restic-backup"]);
     expect(toolIds("updates")).toEqual(["builtin-updates"]);
+  });
+
+  it("offers alternative reverse proxies with the shared ingress options", async () => {
+    const catalog = await loadCatalog();
+    const network = catalog.modules.get("network");
+    for (const toolId of ["caddy", "nginx", "ingress"]) {
+      const tool = network?.tools.get(toolId);
+      expect(tool, `network/${toolId}`).toBeDefined();
+      const keys = (tool?.options ?? []).map((option) => option.key);
+      expect(keys).toEqual(
+        expect.arrayContaining([
+          "ingress_mode",
+          "domain",
+          "dns_provider",
+          "service_ports",
+          "subdomains",
+          "tls",
+        ]),
+      );
+      expect(tool?.provides).toContain("network.proxy");
+      const mode = tool?.options.find((option) => option.key === "ingress_mode");
+      expect(mode?.values).toEqual(["subdomains", "ports"]);
+      const dns = tool?.options.find((option) => option.key === "dns_provider");
+      expect(dns?.values).toEqual(["none", "desec", "duckdns", "cloudflare", "nipio", "sslipio"]);
+    }
   });
 
   it("marks lifecycle modules as mandatory and single-tool", async () => {
