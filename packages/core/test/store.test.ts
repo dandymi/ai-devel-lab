@@ -55,7 +55,7 @@ target = "vps-1"
 lab_root = "/opt/arch"
 domain = "lab.example.test"
 
-[blueprints.lab.modules.host]
+[blueprints.lab.modules."init-host"]
 tool = "baseline"
 
 [blueprints.lab.modules.network]
@@ -112,7 +112,7 @@ options = { caddy_port = 4430 }
         name: "lab",
         target: "vps-1",
         vars: { lab_root: "/opt/arch" },
-        modules: { host: { tool: "baseline" } },
+        modules: { "init-host": { tool: "baseline" } },
       }),
     );
     const state = { ...emptyState("vps-1"), updatedAt: "2026-12-22T18:00:00.000Z" };

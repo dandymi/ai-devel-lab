@@ -13,7 +13,8 @@
 # - Prepares directory structure
 # - Configures UFW firewall
 # - Checks Tailscale (only if NETWORK_MODE=tailscale; direct network supported)
-# - Installs the agent CLI tool belt (rg, fd, bat, jq, yq, gh, fzf, zoxide, delta, ...)
+# - Installs the agent CLI tool belt (rg, fd, bat, jq, yq, gh, uv/uvx, mise, cargo, ast-grep/sg,
+#   difftastic, hurl, lnav, oha, bun, hyperfine, git-cliff, dive, direnv, chezmoi, ...)
 # - Publishes AGENT-CLI-TOOLS.md to the shared workspace (agents read it)
 # ============================================================================
 
@@ -187,6 +188,247 @@ check_sudo() {
 # Override with AGENT_CLI_PACKAGES in .env (space-separated list).
 DEFAULT_AGENT_CLI_PACKAGES="fd-find bat yq shellcheck fzf zoxide direnv git-delta sqlite3 just hyperfine gh pipx"
 
+# Host architecture tag used by upstream release assets (x86_64 / aarch64 / debian names).
+detect_arch() {
+    case "$(uname -m)" in
+        x86_64|amd64) echo "x86_64" ;;
+        aarch64|arm64) echo "aarch64" ;;
+        *) echo "" ;;
+    esac
+}
+detect_deb_arch() {
+    case "$(uname -m)" in
+        x86_64|amd64) echo "amd64" ;;
+        aarch64|arm64) echo "arm64" ;;
+        *) echo "" ;;
+    esac
+}
+
+# Latest GitHub release tag (kept verbatim: some projects tag with "v", some without).
+github_latest_tag() {
+    curl -fsSL "https://api.github.com/repos/$1/releases/latest" 2>/dev/null |
+        sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1
+}
+
+# Install one binary from a GitHub release into /usr/local/bin (idempotent).
+# Usage: install_github_release <binary> <repo> <asset-template> <raw|tar.gz> <member-template>
+# Placeholders: @TAG@, @VERSION@ (tag without leading v), @ARCH@ (x86_64), @ARCH2@ (amd64).
+install_github_release() {
+    local binary="$1" repo="$2" template="$3" kind="$4" member="$5"
+    if command -v "$binary" >/dev/null 2>&1; then
+        return 0
+    fi
+    local arch arch2 tag version asset url tmpdir member_path
+    arch="$(detect_arch)"
+    arch2="$(detect_deb_arch)"
+    if [ -z "$arch" ] || [ -z "$arch2" ]; then
+        log_warn "Unsupported architecture ($(uname -m)) - skipping ${binary}"
+        return 0
+    fi
+    tag="$(github_latest_tag "$repo")"
+    if [ -z "$tag" ]; then
+        log_warn "Could not resolve the latest ${repo} release - skipping ${binary}"
+        return 0
+    fi
+    version="${tag#v}"
+    asset="$template"
+    asset="${asset//@TAG@/$tag}"
+    asset="${asset//@VERSION@/$version}"
+    asset="${asset//@ARCH2@/$arch2}"
+    asset="${asset//@ARCH@/$arch}"
+    member_path="$member"
+    member_path="${member_path//@VERSION@/$version}"
+    url="https://github.com/${repo}/releases/download/${tag}/${asset}"
+    tmpdir="$(mktemp -d)"
+    log_info "Installing ${binary} ${version}..."
+    if ! curl -fsSL -o "${tmpdir}/${asset}" "$url"; then
+        log_warn "Download failed for ${binary}: ${url}"
+        rm -rf "$tmpdir"
+        return 0
+    fi
+    if [ "$kind" = "tar.gz" ]; then
+        tar -xzf "${tmpdir}/${asset}" -C "$tmpdir"
+        if [ -f "${tmpdir}/${member_path}" ]; then
+            install -m 0755 "${tmpdir}/${member_path}" "/usr/local/bin/${binary}"
+        else
+            log_warn "${asset}: ${member_path} not found in archive"
+        fi
+    elif [ -f "${tmpdir}/${asset}" ]; then
+        install -m 0755 "${tmpdir}/${asset}" "/usr/local/bin/${binary}"
+    fi
+    rm -rf "$tmpdir"
+}
+
+install_mise() {
+    if command -v mise >/dev/null 2>&1; then return 0; fi
+    log_info "Installing mise (apt repository)..."
+    install -dm 755 /etc/apt/keyrings
+    if curl -fsSL https://mise.jdx.dev/gpg.key | gpg --dearmor -o /etc/apt/keyrings/mise-archive-keyring.gpg 2>/dev/null; then
+        echo "deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.gpg] https://mise.jdx.dev/deb stable main" > /etc/apt/sources.list.d/mise.list
+        if apt-get update -qq && apt-get install -y -qq mise; then
+            log_info "mise installed"
+        else
+            log_warn "mise apt installation failed"
+        fi
+    else
+        log_warn "Could not fetch the mise repository key - skipping mise"
+    fi
+}
+
+install_rust_toolchain() {
+    if command -v cargo >/dev/null 2>&1 && command -v rustc >/dev/null 2>&1; then return 0; fi
+    log_info "Installing Rust toolchain (cargo, rustc) system-wide..."
+    if curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs |
+        CARGO_HOME=/usr/local/cargo RUSTUP_HOME=/usr/local/rustup sh -s -- -y --profile minimal --no-modify-path >/dev/null; then
+        local bin
+        for bin in cargo rustc rustup; do
+            if [ -x "/usr/local/cargo/bin/${bin}" ]; then
+                ln -sf "/usr/local/cargo/bin/${bin}" "/usr/local/bin/${bin}"
+            fi
+        done
+        if id "$SSH_USER" &>/dev/null; then
+            chown -R "$SSH_USER:$SSH_USER" /usr/local/cargo /usr/local/rustup 2>/dev/null || true
+        fi
+    else
+        log_warn "Rust toolchain installation failed"
+    fi
+}
+
+install_bun() {
+    if command -v bun >/dev/null 2>&1; then return 0; fi
+    log_info "Installing Bun..."
+    if curl -fsSL https://bun.sh/install | BUN_INSTALL=/usr/local bash >/dev/null 2>&1; then
+        if [ ! -x /usr/local/bin/bun ]; then
+            log_warn "bun installer finished but /usr/local/bin/bun is missing"
+        fi
+    else
+        log_warn "Bun installation failed"
+    fi
+}
+
+install_chezmoi() {
+    if command -v chezmoi >/dev/null 2>&1; then return 0; fi
+    log_info "Installing chezmoi..."
+    if ! sh -c "$(curl -fsLS https://get.chezmoi.io)" -- -b /usr/local/bin >/dev/null 2>&1; then
+        log_warn "chezmoi installation failed"
+    fi
+}
+
+install_ast_grep() {
+    if command -v ast-grep >/dev/null 2>&1 && command -v sg >/dev/null 2>&1; then return 0; fi
+    local arch tag version asset tmpdir
+    arch="$(detect_arch)"
+    if [ -z "$arch" ]; then
+        log_warn "Unsupported architecture ($(uname -m)) - skipping ast-grep"
+        return 0
+    fi
+    tag="$(github_latest_tag ast-grep/ast-grep)"
+    version="${tag#v}"
+    if [ -z "$tag" ]; then
+        log_warn "Could not resolve the latest ast-grep release - skipping"
+        return 0
+    fi
+    asset="app-${arch}-unknown-linux-gnu.zip"
+    tmpdir="$(mktemp -d)"
+    log_info "Installing ast-grep ${version}..."
+    if curl -fsSL -o "${tmpdir}/ast-grep.zip" "https://github.com/ast-grep/ast-grep/releases/download/${tag}/${asset}" &&
+        unzip -q -o "${tmpdir}/ast-grep.zip" -d "$tmpdir"; then
+        if [ -f "${tmpdir}/ast-grep" ]; then
+            install -m 0755 "${tmpdir}/ast-grep" /usr/local/bin/ast-grep
+        fi
+        if [ -f "${tmpdir}/sg" ]; then
+            install -m 0755 "${tmpdir}/sg" /usr/local/bin/sg
+        fi
+    else
+        log_warn "ast-grep installation failed"
+    fi
+    rm -rf "$tmpdir"
+}
+
+install_hurl() {
+    if command -v hurl >/dev/null 2>&1 && command -v hurlfmt >/dev/null 2>&1; then return 0; fi
+    local arch tag version asset tmpdir bindir bin
+    arch="$(detect_arch)"
+    if [ -z "$arch" ]; then
+        log_warn "Unsupported architecture ($(uname -m)) - skipping hurl"
+        return 0
+    fi
+    tag="$(github_latest_tag Orange-OpenSource/hurl)"
+    version="${tag#v}"
+    if [ -z "$tag" ]; then
+        log_warn "Could not resolve the latest hurl release - skipping"
+        return 0
+    fi
+    asset="hurl-${version}-${arch}-unknown-linux-gnu.tar.gz"
+    bindir="hurl-${version}-${arch}-unknown-linux-gnu/bin"
+    tmpdir="$(mktemp -d)"
+    log_info "Installing hurl ${version}..."
+    if curl -fsSL -o "${tmpdir}/${asset}" "https://github.com/Orange-OpenSource/hurl/releases/download/${tag}/${asset}" &&
+        tar -xzf "${tmpdir}/${asset}" -C "$tmpdir"; then
+        for bin in hurl hurlfmt; do
+            if [ -f "${tmpdir}/${bindir}/${bin}" ]; then
+                install -m 0755 "${tmpdir}/${bindir}/${bin}" "/usr/local/bin/${bin}"
+            fi
+        done
+    else
+        log_warn "hurl installation failed"
+    fi
+    rm -rf "$tmpdir"
+}
+
+install_lnav() {
+    if command -v lnav >/dev/null 2>&1; then return 0; fi
+    local arch tag version asset tmpdir
+    arch="$(detect_arch)"
+    if [ -z "$arch" ]; then
+        log_warn "Unsupported architecture ($(uname -m)) - skipping lnav"
+        return 0
+    fi
+    tag="$(github_latest_tag tstack/lnav)"
+    version="${tag#v}"
+    if [ -z "$tag" ]; then
+        log_warn "Could not resolve the latest lnav release - skipping"
+        return 0
+    fi
+    asset="lnav-${version}-linux-musl-${arch}.zip"
+    tmpdir="$(mktemp -d)"
+    log_info "Installing lnav ${version}..."
+    if curl -fsSL -o "${tmpdir}/lnav.zip" "https://github.com/tstack/lnav/releases/download/${tag}/${asset}" &&
+        unzip -q -o "${tmpdir}/lnav.zip" -d "$tmpdir"; then
+        if [ -f "${tmpdir}/lnav-${version}/lnav" ]; then
+            install -m 0755 "${tmpdir}/lnav-${version}/lnav" /usr/local/bin/lnav
+        else
+            log_warn "lnav binary not found in archive"
+        fi
+    else
+        log_warn "lnav installation failed (asset ${asset} may not exist for this architecture)"
+    fi
+    rm -rf "$tmpdir"
+}
+
+# Extra agent CLIs installed outside apt (static release binaries and official installers).
+install_agent_cli_extras() {
+    log_info "Installing extended agent CLI tools..."
+
+    # uvx ships with uv; provide a wrapper if the installer did not create the command.
+    if command -v uv >/dev/null 2>&1 && ! command -v uvx >/dev/null 2>&1; then
+        printf '#!/bin/sh\nexec uv tool run "$@"\n' > /usr/local/bin/uvx
+        chmod 0755 /usr/local/bin/uvx
+    fi
+
+    install_mise
+    install_rust_toolchain
+    install_bun
+    install_chezmoi
+    install_ast_grep
+    install_hurl
+    install_lnav
+    install_github_release difft Wilfred/difftastic 'difft-@VERSION@-@ARCH@-unknown-linux-gnu.tar.gz' tar.gz 'difft'
+    install_github_release git-cliff orhun/git-cliff 'git-cliff-@VERSION@-@ARCH@-unknown-linux-gnu.tar.gz' tar.gz 'git-cliff-@VERSION@/git-cliff'
+    install_github_release oha hatoo/oha 'oha-linux-@ARCH2@' raw ''
+    install_github_release dive wagoodman/dive 'dive_@VERSION@_linux_@ARCH2@.tar.gz' tar.gz 'dive'
+}
+
 # Install system dependencies (host base + agent CLI tool belt)
 install_dependencies() {
     log_info "Updating packages and installing dependencies..."
@@ -262,6 +504,8 @@ install_dependencies() {
     if command -v batcat >/dev/null 2>&1 && ! command -v bat >/dev/null 2>&1; then
         ln -sf "$(command -v batcat)" /usr/local/bin/bat
     fi
+
+    install_agent_cli_extras
 
     log_info "Dependencies installed"
 }

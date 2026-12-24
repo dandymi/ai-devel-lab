@@ -269,6 +269,31 @@ describe("catalog loading errors", () => {
     );
   });
 
+  it("checks the extended agent CLI tool belt in init-host/baseline verify", async () => {
+    const catalog = await loadCatalog();
+    const verify = catalog.modules.get("init-host")?.tools.get("baseline")?.actions.verify ?? [];
+    const command = verify.flatMap((check) => ("cmd" in check ? [check.cmd] : [])).join(" ");
+    for (const tool of [
+      "uvx",
+      "mise",
+      "cargo",
+      "sg",
+      "ast-grep",
+      "difft",
+      "hurl",
+      "lnav",
+      "oha",
+      "bun",
+      "hyperfine",
+      "git-cliff",
+      "dive",
+      "direnv",
+      "chezmoi",
+    ]) {
+      expect(command).toContain(tool);
+    }
+  });
+
   it("unifies monitoring and observability in one multi-tool module with ELK, Grafana and agents", async () => {
     const catalog = await loadCatalog();
     const monitoring = catalog.modules.get("monitoring");

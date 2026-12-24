@@ -131,11 +131,17 @@ base host packages, a CLI tool belt for the AI agents running on the server:
 | Search / navigate | `ripgrep` (`rg`), `fd-find` (`fd` via `/usr/local/bin` symlink), `fzf`, `tree`, `zoxide` |
 | Read / parse | `bat` (`bat` symlink — Debian ships `batcat`), `jq`, `yq`, `sqlite3`, `shellcheck` |
 | Git / GitHub / build | `git`, `git-delta` (`delta`), `gh`, `just`, `hyperfine`, `direnv`, `tmux`, `htop`, `rsync`, `zip`, `unzip`, `curl`, `wget`, `build-essential`, `pkg-config` |
-| Python | `python3`, `python3-venv`, `pipx`, `uv` (system-wide, `UV_INSTALL_DIR=/usr/local/bin`) |
+| Python | `python3`, `python3-venv`, `pipx`, `uv` + `uvx` (system-wide, `UV_INSTALL_DIR=/usr/local/bin`; wrapper if uvx missing) |
+| Toolchains | `mise` (official apt repo), `cargo`/`rustc` (rustup system-wide `/usr/local/cargo`, profile minimal), `bun` (`BUN_INSTALL=/usr/local`), `chezmoi` (`get.chezmoi.io`) |
+| Structural & HTTP | `ast-grep`/`sg`, `difft` (difftastic), `hurl`/`hurlfmt`, `lnav`, `oha`, `git-cliff`, `dive` — latest GitHub release assets for `x86_64`/`aarch64` |
 
 - The list is parameterized in `.env` as `AGENT_CLI_PACKAGES` (space-separated apt packages;
   default in `config/config.example.env`, schema in `config/config.schema.conf`). Each package is
   installed on its own, so a package missing from the distribution only logs a warning.
+- Tools outside apt are installed by `install_agent_cli_extras` into `/usr/local/bin` (idempotent:
+  skipped when the command already exists); release assets are resolved from the GitHub API with
+  `github_latest_tag` and installed by `install_github_release` / per-tool helpers. Failures only
+  log a warning, never abort the step.
 - **Agents are made aware of the tools** through `AGENT-CLI-TOOLS.md` in the shared workspace
   (`$LAB_ROOT/devel/workspace/AGENT-CLI-TOOLS.md`, next to `AGENTS.md`): the single source is the
   catalog asset `packages/catalog/assets/init-host/agent-cli-tools.md`, rendered by the

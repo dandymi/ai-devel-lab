@@ -38,6 +38,16 @@ Format based on [Keep a Changelog](https://keepachangelog.com/it/1.0.0/) and [Se
   the user, adds it to `docker` and `sudo` groups) and reports passwordless-sudo status;
   `init-host/baseline` verify checks Docker, Compose, sudo access, `rg`/`jq`/`fd`/`bat`.
 
+### Added — extended agent CLI tool belt in `init-host`
+
+- Step 01 (`scripts/01-initial-config.sh`) installs more CLIs for agents: `uvx`, `mise` (apt repo),
+  `cargo`/`rustc` (rustup system-wide), `bun`, `chezmoi`, `ast-grep`/`sg`, `difftastic` (`difft`),
+  `hurl`/`hurlfmt`, `lnav`, `oha`, `git-cliff`, `dive` — release assets resolved via GitHub API for
+  `x86_64`/`aarch64`, installed in `/usr/local/bin`, idempotent and warning-only on failure.
+  `hyperfine` and `direnv` were already in the apt belt.
+- `init-host/baseline` verify checks all of them; `AGENT-CLI-TOOLS.md` (rendered by the tool)
+  documents usage rows and the install/refresh behaviour.
+
 ### Added — database library for the data module
 
 - Relational: `mariadb`, `oracle` (23ai Free slim image, heavy), `mssql` (SQL Server 2022 Express);
